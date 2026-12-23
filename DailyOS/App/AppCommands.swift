@@ -16,6 +16,8 @@ struct AppCommands: Commands {
         }
         CommandGroup(replacing: .appInfo) {
             Button("About DailyOS") { app.showAbout() }
+            Button("Check for Updates…") { Task { await app.checkForUpdates() } }
+                .disabled(app.isCheckingForUpdates)
         }
         CommandGroup(replacing: .help) {
             Button("Welcome to DailyOS") { app.showWelcome() }

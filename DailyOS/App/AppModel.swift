@@ -36,6 +36,11 @@ final class AppModel {
     var restoreRequest: RestoreRequest?
     var welcome: WelcomeRequest?
     @ObservationIgnored var aboutWindow: NSWindow?
+    /// A newer release than this one, once a check has found it.
+    var availableUpdate: ReleaseInfo?
+    var isCheckingForUpdates = false
+    @ObservationIgnored var updateWindow: NSWindow?
+    @ObservationIgnored var updateTask: Task<Void, Never>?
     var activeAlert: ReminderAlert?
     var toast: String?
     var storageError: String?
@@ -122,6 +127,7 @@ final class AppModel {
         SoundService.shared.installNotificationSounds()
         runAutomaticBackupIfDue()
         showWelcomeIfNeeded()
+        startAutomaticUpdateChecks()
 
         Task {
             await notifications.refreshAuthorization()

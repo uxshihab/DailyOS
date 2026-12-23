@@ -55,6 +55,12 @@ struct LaunchCheck {
         try? await Task.sleep(for: .seconds(0.5))
         print("LAUNCH-CHECK about visible=\(app.aboutWindow?.isVisible ?? false) version=\(Bundle.main.shortVersion)")
         app.aboutWindow?.close()
+        do {
+            let release = try await UpdateService.latestRelease()
+            print("LAUNCH-CHECK updates repository=\(UpdateService.repository ?? "none") network=ok latest=\(release?.tag ?? "none")")
+        } catch {
+            print("LAUNCH-CHECK updates repository=\(UpdateService.repository ?? "none") network=failed \(error.localizedDescription)")
+        }
         NSApp.terminate(nil)
     }
 
@@ -165,6 +171,16 @@ struct SnapshotRunner {
                 await pause(1)
             }
 
+            if let sample = Self.sampleRelease {
+                app.showUpdate(sample, activating: true)
+                await pause(1)
+                if let window = app.updateWindow { save(window, as: "\(mode)-update-1") }
+                app.showUpdate(sample, activating: true, phase: .ready(URL(fileURLWithPath: "/tmp/DailyOS 1.2.0.dmg")))
+                await pause(1)
+                if let window = app.updateWindow { save(window, as: "\(mode)-update-2") }
+                app.closeUpdateWindow()
+            }
+
             app.showAbout()
             await pause(1)
             if let about = app.aboutWindow { save(about, as: "\(mode)-about") }
@@ -229,6 +245,12 @@ struct SnapshotRunner {
         }
         print("INTENT whats-next-after: \(app.whatsNextText())")
     }
+
+    private static let sampleRelease = try? ReleaseInfo.decode(Data("""
+        {"tag_name": "v1.2.0", "name": "DailyOS 1.2.0", "draft": false, "prerelease": false, "assets": [],
+         "html_url": "https://github.com/uxshihab/DailyOS-Releases/releases/tag/v1.2.0", "published_at": "2026-12-23T10:00:00Z",
+         "body": "## What's new\\n- **Notifications one by one**, each with Done, Snooze and Skip\\n- Setup asks for notifications first\\n- DailyOS tells you when a new version is out\\n\\n## Install\\n1. Hidden here"}
+        """.utf8))
 
     private func pause(_ seconds: Double) async {
         try? await Task.sleep(for: .seconds(seconds))

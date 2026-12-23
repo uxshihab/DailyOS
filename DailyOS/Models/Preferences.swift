@@ -115,11 +115,17 @@ enum Prefs {
     static let catchUpStyle = "catchUpStyle"
     static let automaticBackups = "automaticBackups"
     static let exportRange = "exportRange"
+    static let automaticUpdateChecks = "automaticUpdateChecks"
     /// Set once the first-launch welcome is finished or skipped. Not part of `defaults`,
     /// so backups don't carry it to another Mac.
     static let hasSeenWelcome = "hasSeenWelcome"
     /// "Not Now" on the tip to make alerts persistent.
     static let dismissedBannerTip = "dismissedBannerTip"
+    /// Update state for this Mac.
+    static let lastUpdateCheck = "lastUpdateCheck"
+    static let skippedUpdateVersion = "skippedUpdateVersion"
+    static let remindUpdateVersion = "remindUpdateVersion"
+    static let remindUpdateUntil = "remindUpdateUntil"
 
     static var defaults: [String: Any] {
         [
@@ -153,6 +159,7 @@ enum Prefs {
             catchUpStyle: CatchUpStyle.each.rawValue,
             automaticBackups: true,
             exportRange: ExportRange.month.rawValue,
+            automaticUpdateChecks: true,
         ]
     }
 

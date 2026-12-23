@@ -49,6 +49,7 @@ struct SettingsView: View {
             quietHoursSection
             BackupSettingsSection()
             dataSection
+            UpdatesSettingsSection()
             aboutSection
         }
         .formStyle(.grouped)

@@ -59,6 +59,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Welcome** | On a first launch with no data: what DailyOS does and your name; then notification setup, before anything else (1. allow notifications, 2. set the alert style to Persistent, each with a live check and the button that does it, plus menu bar and open at login); then a starter set of reminders to pick from. Help → Welcome to DailyOS shows it again |
 | **Notification check** | Until notifications can actually reach you, Today and the menu bar panel show what's wrong and the one button that fixes it: Allow Notifications, Open Notification Settings (blocked, or alert style None) or Turn On (switched off in DailyOS). A softer tip on Today suggests Persistent over banners. Settings → Notifications shows the permission and the alert style. It updates as soon as you come back from System Settings |
 | **About** | DailyOS → About DailyOS: version and build, privacy promises, and shortcuts to the welcome and to Backup & Export |
+| **Updates** | When a new version is published, a popup shows what's new and downloads it, with Skip This Version and Remind Me Later. DailyOS → Check for Updates…, or Settings → Updates. See [Publishing an update](#publishing-an-update) |
 | **Accessibility** | Every icon-only button has a VoiceOver label. Rows have an "Edit Reminder" action in place of double-click. Month days are buttons the keyboard can reach, read as "Monday, December 21, 2 of 3 done". Chart bars read their date and completion. Alert animations follow Reduce Motion |
 | **Notifications** | Real `UNUserNotificationCenter` scheduling: one notification for each reminder, each time it's due, with **Done**, **Snooze** and **Skip** (under the notification's **Options**). Clicking the notification opens DailyOS on that reminder with all its buttons. New installs default to persistent alerts that stay on screen until you choose. While DailyOS is frontmost, an animated in-app alert replaces the banner |
 
@@ -146,11 +147,7 @@ DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doi
 
 Every push builds a universal (Apple silicon and Intel) Release app and packages it as
 `DailyOS.dmg`. You can download it from the run's **Artifacts** on the Actions page.
-A version tag such as `v1.0.0` also publishes it as a GitHub Release, with the version taken
-from the tag and the build number from the run. Push the tag with git, or on GitHub open
-**Releases → Draft a new release**, type `v1.0.0` as a new tag on `main`, paste
-`.github/release-notes.md` as the description and publish: CI attaches `DailyOS.dmg` to it
-in about ten minutes.
+Version tags also publish it as a release: see [Publishing an update](#publishing-an-update).
 
 1. Open `DailyOS.dmg` and drag DailyOS to Applications.
 2. This build is signed ad hoc, not notarized, so the first time you open it macOS says it
@@ -165,6 +162,39 @@ The app has a privacy manifest (`PrivacyInfo.xcprivacy`) that declares no tracki
 collected data, and gives the reason it reads its own settings (`CA92.1`).
 `Localizable.xcstrings` is the string catalog: Xcode fills it with every interface string
 when you build in Xcode, ready for translation.
+
+## Publishing an update
+
+Installed copies look for updates in a **public** repository, `uxshihab/DailyOS-Releases`,
+because an app can't read this private one without a token anyone could extract. It holds
+only the DMGs and release notes, never the source code.
+
+**Set up once**
+
+1. Create the public repository `DailyOS-Releases` with a README (a release needs a commit).
+2. On GitHub: **Settings → Developer settings → Fine-grained tokens → Generate new token**.
+   Give it access to only `DailyOS-Releases`, with **Contents: Read and write**.
+3. In this repository: **Settings → Secrets and variables → Actions → New repository
+   secret**, named `RELEASES_TOKEN`, with that token as its value.
+
+**Each release**
+
+1. Edit the "What's new" list in `.github/release-notes.md`.
+2. In this repository, open **Releases → Draft a new release**, type a new tag on `main` that's
+   higher than the last one, such as `v1.2.0`, paste the notes and click **Publish release**.
+3. CI builds that version, attaches `DailyOS.dmg` here and publishes it to `DailyOS-Releases`.
+
+Installed copies check when they open and every 6 hours after that. The popup comes forward
+without taking the keyboard, and waits while you're away, in full screen or mirroring. It shows the notes
+up to the "Install" heading. **Download Update** saves the DMG to Downloads, and **Quit and
+Install** opens it: drag DailyOS onto Applications and choose Replace. Data and settings are
+kept. DailyOS can't replace itself, because it's sandboxed, and until builds are notarized
+macOS asks for **Open Anyway** on each new version.
+
+Only a higher version counts, so tag every release above the last. Drafts and pre-releases are
+ignored. Copies from before 1.1.0 have no update check and need one manual install. The rules
+are in `Models/UpdateCheck.swift` (unit tested); `Services/UpdateService.swift` talks to
+GitHub, over HTTPS, and downloads only from that repository's releases.
 
 ## Backup and export
 
@@ -287,6 +317,8 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Automatic backups: after launch, **Show in Finder** shows today's backup
 - [ ] First launch (delete the app's container, or run `defaults delete com.dailyos.DailyOS hasSeenWelcome` with no data): the welcome appears, and finishing it adds the chosen reminders
 - [ ] DailyOS → About DailyOS shows the version and build
+- [ ] Publish a version higher than the installed one, then reopen DailyOS: within a few seconds the update popup appears, and Download Update then Quit and Install opens the DMG
+- [ ] Skip This Version: it isn't shown again until a newer one, or Check for Updates…
 - [ ] Turn DailyOS notifications off in System Settings: Today and the menu bar panel show "Notifications are blocked", and the card goes away when you turn them back on and return to DailyOS
 - [ ] Set the alert style to Banners: Today shows the Persistent tip; Not Now hides it
 - [ ] VoiceOver (⌘F5): every button on Today, Habits and Schedule is announced by name, and VO-Space on a month day opens it
