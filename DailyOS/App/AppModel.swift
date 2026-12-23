@@ -42,23 +42,42 @@ final class AppModel {
     let reminderStore: ReminderStore
     let habitStore: HabitStore
     let isPreview: Bool
+    /// Debug-only demo run with in-memory sample data and no system notifications.
+    let isDemo: Bool
+
+    /// The menu bar companion, while it's turned on.
+    @ObservationIgnored private(set) var menuBar: MenuBarController?
+    @ObservationIgnored let hotKeys = HotKeyService()
+    /// Whether macOS accepted the global shortcut (`false` if another app owns it).
+    var shortcutRegistrationFailed = false
+    /// The main window, while it's open. Registered by `RootView`.
+    @ObservationIgnored private(set) weak var mainWindow: NSWindow?
+    /// Opens a new main window; captured from SwiftUI's environment by `RootView`.
+    @ObservationIgnored var openMainWindowAction: (() -> Void)?
+    @ObservationIgnored private var closeObserver: NSObjectProtocol?
+    @ObservationIgnored private var hidesFirstWindow = false
 
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var hasStarted = false
 
-    init(container: ModelContainer? = nil, isPreview: Bool = false) {
+    init(container: ModelContainer? = nil, isPreview: Bool = false, isDemo: Bool = false) {
         Prefs.register()
         let made: (container: ModelContainer, error: String?) = container.map { ($0, nil) } ?? Persistence.makeContainer()
         self.container = made.container
         self.isPreview = isPreview
-        self.notifications = NotificationService(isEnabled: !isPreview)
+        self.isDemo = isDemo
+        self.notifications = NotificationService(isEnabled: !isPreview && !isDemo)
         self.reminderStore = ReminderStore(context: made.container.mainContext)
         self.habitStore = HabitStore(context: made.container.mainContext)
         self.storageError = made.error
 
-        reminderStore.onChange = { [weak self] in self?.scheduleNotificationRefresh() }
+        reminderStore.onChange = { [weak self] in
+            self?.scheduleNotificationRefresh()
+            self?.menuBar?.refresh()
+        }
+        hotKeys.onPress = { [weak self] in self?.shortcutPressed() }
         notifications.onAction = { [weak self] action in self?.handle(action) }
         notifications.onPresent = { [weak self] id, occurrence in
             self?.presentInApp(reminderID: id, occurrence: occurrence) ?? false
@@ -73,6 +92,9 @@ final class AppModel {
         guard !hasStarted, !isPreview else { return }
         hasStarted = true
         applyAppearance()
+        applyMenuBarSettings()
+        applyShortcut()
+        guard !isDemo else { return }
         SoundService.shared.installNotificationSounds()
 
         Task {
@@ -83,7 +105,10 @@ final class AppModel {
 
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.scheduleNotificationRefresh() }
+            Task { @MainActor in
+                self?.scheduleNotificationRefresh()
+                self?.menuBar?.refresh()
+            }
         })
         observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
@@ -92,7 +117,10 @@ final class AppModel {
             }
         })
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.scheduleNotificationRefresh() }
+            Task { @MainActor in
+                self?.scheduleNotificationRefresh()
+                self?.menuBar?.refresh()
+            }
         })
     }
 
@@ -103,6 +131,110 @@ final class AppModel {
         case .light: NSApp.appearance = NSAppearance(named: .aqua)
         case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
         }
+    }
+
+    // MARK: Menu bar, Dock and windows
+
+    /// The Dock icon can only be hidden while the menu bar item is shown; otherwise DailyOS
+    /// would have no visible way back in.
+    private var showsDockIcon: Bool {
+        defaults.bool(forKey: Prefs.showInDock) || !defaults.bool(forKey: Prefs.showMenuBarItem)
+    }
+
+    /// Called before launch finishes, so a menu-bar-only DailyOS never shows a Dock icon. Its
+    /// main window is still created (Open DailyOS needs it) but kept hidden.
+    func prepareForLaunch() {
+        hidesFirstWindow = !showsDockIcon
+        NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
+    }
+
+    /// Applies the menu bar and Dock preferences. Safe to call repeatedly.
+    func applyMenuBarSettings() {
+        guard !isPreview else { return }
+        if defaults.bool(forKey: Prefs.showMenuBarItem) {
+            if menuBar == nil { menuBar = MenuBarController(app: self) } else { menuBar?.redraw() }
+        } else {
+            menuBar?.invalidate()
+            menuBar = nil
+        }
+        applyActivationPolicy()
+    }
+
+    private func applyActivationPolicy() {
+        let policy: NSApplication.ActivationPolicy = showsDockIcon ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        let bringWindowBack = isMainWindowVisible
+        NSApp.setActivationPolicy(policy)
+        // Changing the policy deactivates the app; bring back the window that made the change.
+        if bringWindowBack {
+            DispatchQueue.main.async { [weak self] in
+                NSApp.activate()
+                self?.mainWindow?.makeKeyAndOrderFront(nil)
+            }
+        }
+    }
+
+    /// Registers the saved global shortcut, or removes it when turned off.
+    func applyShortcut() {
+        guard !isPreview else { return }
+        let combo = Prefs.shortcut(from: defaults)
+        shortcutRegistrationFailed = !hotKeys.register(combo)
+    }
+
+    /// Lets the shortcut recorder see the current combination instead of the hot key firing.
+    func suspendShortcut() {
+        hotKeys.unregister()
+    }
+
+    private func shortcutPressed() {
+        if let menuBar {
+            menuBar.togglePanel()
+        } else if NSApp.isActive, mainWindow?.isKeyWindow == true {
+            NSApp.hide(nil)
+        } else {
+            showMainWindow()
+        }
+    }
+
+    /// Brings the main window forward, opening it if it was closed.
+    func showMainWindow(selecting item: SidebarItem? = nil) {
+        if let item { selection = item }
+        menuBar?.closePanel()
+        NSApp.activate()
+        if let window = mainWindow {
+            window.alphaValue = 1
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openMainWindowAction?()
+        }
+    }
+
+    /// Called by `RootView` once its window exists.
+    func registerMainWindow(_ window: NSWindow) {
+        guard mainWindow !== window else { return }
+        mainWindow = window
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+        closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
+                                                               queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.mainWindow = nil }
+        }
+        if hidesFirstWindow {
+            // Keep the window but out of sight, so "Open DailyOS" can show it instantly.
+            hidesFirstWindow = false
+            window.alphaValue = 0
+            DispatchQueue.main.async { window.orderOut(nil) }
+            // SwiftUI may order the window in again while launch finishes; hide it again
+            // unless it has been shown on purpose since (which restores full opacity).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                if window.alphaValue == 0 { window.orderOut(nil) }
+            }
+        }
+    }
+
+    private var isMainWindowVisible: Bool {
+        guard let window = mainWindow else { return false }
+        return window.isVisible && !window.isMiniaturized
     }
 
     func showToast(_ message: String) {
@@ -169,13 +301,14 @@ final class AppModel {
         case let .snooze(id, occurrence):
             if let reminder = reminderStore.reminder(with: id) { snooze(reminder, occurrence: occurrence) }
         case .open:
-            selection = .today
-            NSApp.activate()
+            showMainWindow(selecting: .today)
         }
     }
 
     private func presentInApp(reminderID: UUID, occurrence: Date) -> Bool {
-        guard defaults.bool(forKey: Prefs.inAppAlerts), NSApp.isActive,
+        // In-app alerts appear in the main window; with only the menu bar panel open, the
+        // system banner (with its Done and Snooze buttons) is the better place.
+        guard defaults.bool(forKey: Prefs.inAppAlerts), NSApp.isActive, isMainWindowVisible,
               let reminder = reminderStore.reminder(with: reminderID) else { return false }
         showAlert(for: reminder, occurrence: occurrence)
         return true
@@ -322,6 +455,19 @@ final class AppModel {
         reminderStore.eraseAll()
         Task { await notifications.removeAllPending() }
         showToast("All data erased")
+    }
+
+    /// The model for a real launch (or, in Debug builds, a `--demo` run with sample data).
+    static func forLaunch() -> AppModel {
+        #if DEBUG
+        LaunchOptions.applyOverrides()
+        if LaunchOptions.isDemo {
+            let container = Persistence.makeContainer(inMemory: true).container
+            SampleData.populate(container.mainContext)
+            return AppModel(container: container, isDemo: true)
+        }
+        #endif
+        return AppModel()
     }
 
     func loadSampleData() {

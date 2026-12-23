@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var app = app
@@ -50,6 +51,12 @@ struct RootView: View {
                     .accessibilityAddTraits(.updatesFrequently)
             }
         }
+        .background(WindowAccessor { [openWindow] window in
+            // Stored as soon as the window exists: a window hidden at launch never appears,
+            // so `onAppear` would be too late.
+            app.openMainWindowAction = { openWindow(id: "main") }
+            app.registerMainWindow(window)
+        })
         .task { app.start() }
     }
 

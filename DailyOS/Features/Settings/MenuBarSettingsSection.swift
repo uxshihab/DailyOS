@@ -1,0 +1,60 @@
+import SwiftUI
+
+/// Settings → Menu Bar: the status item, its label, the Dock icon and the global shortcut.
+struct MenuBarSettingsSection: View {
+    @Environment(AppModel.self) private var app
+    @AppStorage(Prefs.showMenuBarItem) private var showMenuBarItem = true
+    @AppStorage(Prefs.menuBarLabel) private var menuBarLabel = MenuBarLabelStyle.nextReminder.rawValue
+    @AppStorage(Prefs.showInDock) private var showInDock = true
+    @AppStorage(Prefs.globalShortcutEnabled) private var shortcutEnabled = true
+    @AppStorage(Prefs.globalShortcut) private var shortcut = KeyCombo.standard.storageValue
+
+    var body: some View {
+        Section {
+            Toggle("Show DailyOS in the menu bar", isOn: $showMenuBarItem)
+            Picker("Menu bar shows", selection: $menuBarLabel) {
+                ForEach(MenuBarLabelStyle.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .disabled(!showMenuBarItem)
+            Toggle("Show Dock icon", isOn: $showInDock)
+                .disabled(!showMenuBarItem)
+            Toggle("Global shortcut", isOn: $shortcutEnabled)
+            LabeledContent("Shortcut") {
+                ShortcutRecorder(storage: $shortcut)
+            }
+            .disabled(!shortcutEnabled)
+            if shortcutEnabled && app.shortcutRegistrationFailed {
+                Label("Another app is already using this shortcut. Record a different one.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        } header: {
+            Text("Menu Bar")
+        } footer: {
+            Text(footer)
+        }
+        .onChange(of: showMenuBarItem) { _, shown in
+            // Without the menu bar item the Dock icon is the only way back in.
+            if !shown { showInDock = true }
+            app.applyMenuBarSettings()
+        }
+        .onChange(of: showInDock) { _, _ in app.applyMenuBarSettings() }
+        .onChange(of: menuBarLabel) { _, _ in app.menuBar?.redraw() }
+        .onChange(of: shortcutEnabled) { _, _ in app.applyShortcut() }
+    }
+
+    private var footer: String {
+        var lines: [String] = []
+        if shortcutEnabled, let combo = KeyCombo(storageValue: shortcut) {
+            lines.append(showMenuBarItem ? "Press \(combo.displayString) in any app to open the DailyOS panel."
+                                         : "Press \(combo.displayString) in any app to bring up DailyOS.")
+        }
+        if !showInDock {
+            lines.append("Without a Dock icon, DailyOS starts in the menu bar and stays out of ⌘-Tab. Open the main window from the panel.")
+        } else if !showMenuBarItem {
+            lines.append("The Dock icon can be hidden only while DailyOS is in the menu bar.")
+        }
+        return lines.joined(separator: " ")
+    }
+}

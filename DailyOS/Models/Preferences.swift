@@ -101,6 +101,11 @@ enum Prefs {
     static let quietHoursEnabled = "quietHoursEnabled"
     static let quietStart = "quietHoursStart"
     static let quietEnd = "quietHoursEnd"
+    static let showMenuBarItem = "showMenuBarItem"
+    static let menuBarLabel = "menuBarLabel"
+    static let showInDock = "showInDock"
+    static let globalShortcutEnabled = "globalShortcutEnabled"
+    static let globalShortcut = "globalShortcut"
 
     static var defaults: [String: Any] {
         [
@@ -120,11 +125,22 @@ enum Prefs {
             quietHoursEnabled: false,
             quietStart: 22 * 60,
             quietEnd: 7 * 60,
+            showMenuBarItem: true,
+            menuBarLabel: MenuBarLabelStyle.nextReminder.rawValue,
+            showInDock: true,
+            globalShortcutEnabled: true,
+            globalShortcut: KeyCombo.standard.storageValue,
         ]
     }
 
     static func register(in store: UserDefaults = .standard) {
         store.register(defaults: defaults)
+    }
+
+    /// The saved global shortcut, or `nil` when it's turned off or unset.
+    static func shortcut(from store: UserDefaults = .standard) -> KeyCombo? {
+        guard store.bool(forKey: globalShortcutEnabled) else { return nil }
+        return KeyCombo(storageValue: store.string(forKey: globalShortcut) ?? "").flatMap { $0.isValid ? $0 : nil }
     }
 
     static func quietHours(from store: UserDefaults = .standard) -> QuietHours {

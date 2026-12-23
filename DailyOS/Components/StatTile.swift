@@ -27,6 +27,8 @@ struct StatTile: View {
                     .lineLimit(1)
             }
         }
+        // Fills the row height when placed by `TileLayout`, so tiles in a row line up.
+        .frame(maxHeight: .infinity, alignment: .topLeading)
         .cardStyle()
         .accessibilityElement(children: .combine)
     }

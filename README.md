@@ -4,7 +4,7 @@ A native macOS daily wellness assistant: scheduled reminders, real system notifi
 actions, in-app animated alerts, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
-**Status:** Phase 1 (foundation and UI).
+**Status:** Phase 2 (menu bar companion) on top of Phase 1 (foundation and UI).
 
 ## Requirements
 
@@ -46,10 +46,13 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Schedule** | Day (hour by hour), Week (repeating reminders grouped per day) and Month (category dots and completion) views, with previous / today / next navigation |
 | **Insights** | Daily completion bars, completed vs skipped vs missed donut, category performance, 8-week consistency line, habit streaks (Swift Charts) |
 | **Settings** | General (name, launch at login), Appearance (system / light / dark), Notifications (permission, test notification), Sound (default, preview, volume), Animation (style, live preview), reminder defaults, quiet hours, data management |
+| **Menu bar** | A status item whose ring fills as the day's reminders are done (a dot while something is overdue, a check when all are done), with an optional label: next reminder time, completed count or reminders left. Click for the companion panel: today's progress, the reminder that needs attention (Done, Snooze with durations, Skip), the rest of the day, and habit check-ins. Right-click for Open, New Reminder, Settings and Quit |
+| **Menu-bar-only mode** | Settings → Menu Bar → **Show Dock icon** off: DailyOS starts in the menu bar with no Dock icon or window and stays out of ⌘-Tab. The main window opens from the panel |
+| **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
 | **Notifications** | Real `UNUserNotificationCenter` scheduling with **Mark as Done** and **Snooze** actions. While DailyOS is frontmost, an animated in-app alert replaces the banner |
 
 Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘5** sections, **⌘0** all reminders,
-**⌘,** settings.
+**⌘,** settings, and **⌃⌥D** from any app to open the menu bar panel (changeable in Settings).
 
 ## How notifications are scheduled
 
@@ -63,22 +66,52 @@ Reminder sounds use the built-in macOS alert sounds. They are copied into the ap
 `Library/Sounds` folder so notifications can play them. If a copy fails, the system default
 sound is used.
 
+## Menu bar companion
+
+The status item is an `NSStatusItem` with an `NSPopover` hosting SwiftUI
+(`Services/MenuBarController.swift`, `Features/MenuBar/MenuBarPanel.swift`), so the global
+shortcut can open the panel directly. The icon is a template image, so macOS tints it for
+light, dark and highlighted menu bars. The panel follows DailyOS's Theme setting. What the
+item shows is computed by `MenuBarStatus` (Foundation only, unit tested) and refreshed when
+data changes, each minute, on wake and when the day changes.
+
+With the main window closed or hidden, in-app alerts give way to the system notification
+banner, which carries the same Done and Snooze actions.
+
+## Continuous integration
+
+`.github/workflows/build.yml` runs on a GitHub macOS runner for every push:
+
+1. Builds the app and test bundle, then runs the unit tests.
+2. **Launch checks.** Launches DailyOS normally and in menu-bar-only mode, and checks the Dock
+   policy, window, status item and shortcut. It then opens, closes and reopens the main window
+   as the panel's button would.
+3. **Snapshots.** Renders every screen, the reminder editor and the menu bar panel in light and
+   dark mode, plus the minimum window size. They are uploaded as the `snapshots` artifact.
+
+The checks use Debug-only launch arguments (`App/SnapshotRunner.swift`): `--demo` (in-memory
+sample data, no notification prompts), `--snapshots`, `--launch-check` and `--menu-bar-only`.
+
 ## Project structure
 
 ```
 DailyOS/
-├── App/          App entry, AppModel (state + actions), root split view, sidebar, menu commands
+├── App/          App entry and delegate, AppModel (state + actions), root split view, sidebar,
+│                 menu commands, Debug snapshot and launch-check runner
 ├── Core/         Design system (spacing, type, colours, card/hover styles), persistence, sidebar items
 ├── Models/       SwiftData models (Reminder, ReminderLog, Habit, HabitEntry) and value types
 │                 (ReminderSchedule, ReminderDraft, HabitDraft, categories, templates, preferences)
 ├── Services/     RecurrenceEngine, NotificationPlanner, InsightsCalculator, HabitProgress,
-│                 NotificationService, SoundService, LaunchAtLoginService, stores, sample data
-├── Features/     Today, Reminders, Habits, Schedule, Insights, Settings, Alerts
+│                 NotificationService, SoundService, LaunchAtLoginService, MenuBarController,
+│                 HotKeyService, stores, sample data
+├── Features/     Today, Reminders, Habits, Schedule, Insights, Settings, Alerts, MenuBar
 ├── Components/   Reusable views: SymbolTile, CategoryIcon/Badge, ProgressRing, StatTile,
-│                 SectionHeader/PageHeader, WeekdayPicker, FilterChip, empty states
+│                 SectionHeader/PageHeader, WeekdayPicker, FilterChip, TileLayout,
+│                 ShortcutRecorder, WindowAccessor, empty states
 ├── Resources/    Asset catalog (app icon, accent colour)
 └── Utilities/    Date and formatting helpers
-DailyOSTests/     XCTest suites for scheduling, validation, streaks, planning and insights
+DailyOSTests/     XCTest suites for scheduling, validation, streaks, planning, insights,
+                  menu bar status and shortcuts
 Config/           Entitlements (App Sandbox)
 ```
 
@@ -99,3 +132,8 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Settings → Animation → **Preview** each style; check that Reduce Motion is respected
 - [ ] Light, dark and system appearance
 - [ ] Resize the window from the minimum size (920×620) to full screen; Today and Insights switch between one and two columns
+- [ ] Menu bar: the ring fills as you complete reminders; each **Menu bar shows** option updates the label
+- [ ] Panel: Done, Snooze (and its durations), Skip, the later-today checkmarks and habit chips all update Today immediately
+- [ ] Right-click the menu bar item: Open DailyOS, New Reminder, Settings and Quit
+- [ ] Press ⌃⌥D in another app to open and close the panel; record a new shortcut; try one another app already uses
+- [ ] Turn off **Show Dock icon**, quit and relaunch: no Dock icon or window; Open DailyOS from the panel works

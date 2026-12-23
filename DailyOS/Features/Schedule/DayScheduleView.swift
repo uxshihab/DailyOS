@@ -90,8 +90,7 @@ struct EventChip: View {
     private var canLog: Bool { occurrence.date <= Calendar.current.endOfDay(for: Date()) }
 
     var body: some View {
-        HStack(spacing: DS.Spacing.s) {
-            RoundedRectangle(cornerRadius: 1.5).fill(category.color).frame(width: 3)
+        HStack(spacing: style == .full ? DS.Spacing.s : DS.Spacing.xs) {
             if style == .full {
                 Text(Formatters.time(occurrence.date))
                     .font(.dsTime)
@@ -108,10 +107,21 @@ struct EventChip: View {
                     .strikethrough(occurrence.isDone && count == 1, color: .secondary)
                     .lineLimit(style == .full ? 1 : 2)
                 if style == .compact {
-                    Text(count > 1 ? "\(Formatters.time(occurrence.date)) · \(doneCount)/\(count)" : Formatters.time(occurrence.date))
+                    // Separate lines so narrow week columns never break the time mid-word.
+                    Text(Formatters.time(occurrence.date))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    if count > 1 {
+                        Text("\(doneCount) of \(count) done")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.tertiary)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
                 }
             }
             Spacer(minLength: 0)
@@ -122,13 +132,25 @@ struct EventChip: View {
                         withAnimation(.snappy) { app.toggleCompletion(occurrence) }
                     }
                 }
-            } else if count == 1 && occurrence.isDone {
-                Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(category.color)
             }
         }
         .padding(.vertical, style == .full ? DS.Spacing.xs : 5)
         .padding(.trailing, DS.Spacing.s)
-        .padding(.leading, 0)
+        .padding(.leading, 3 + (style == .full ? DS.Spacing.s : DS.Spacing.xs))
+        // The colour bar is an overlay, not a stack item, so it matches the chip's height
+        // without letting the chip stretch to fill a column.
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 1.5).fill(category.color).frame(width: 3)
+        }
+        .overlay(alignment: .topTrailing) {
+            // A corner badge instead of a column, so narrow week columns keep room for the title.
+            if style == .compact && count == 1 && occurrence.isDone {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(category.color)
+                    .padding(3)
+            }
+        }
         .background(RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous).fill(category.color.opacity(style == .full ? 0.07 : 0.1)))
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous))
         .opacity(occurrence.isResolved && count == 1 ? 0.65 : 1)
