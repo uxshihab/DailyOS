@@ -383,7 +383,8 @@ final class AppModel {
     }
 
     /// After a hold or a break: log break reminders that the time away satisfied, and send
-    /// one summary of anything else that came due, a minute after you're back.
+    /// a notification for each other reminder that came due (or one summary, if chosen),
+    /// a minute after you're back.
     private func catchUp(after hold: HoldPeriod?, breakPeriod: BreakPeriod?) {
         guard let earliest = [hold?.start, breakPeriod?.start].compactMap({ $0 }).min() else { return }
         let settings = Prefs.smartTiming(from: defaults)
@@ -408,6 +409,21 @@ final class AppModel {
             if let occurrence = byKey[candidate.key] { complete(occurrence.reminder, occurrence: occurrence.date) }
         }
         guard let hold, !plan.summarize.isEmpty, !isDemo, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
+        if settings.catchUp == .each {
+            // One notification per missed reminder, with Done, Snooze and Skip, a minute after
+            // you're back. They use the snooze identifier, so acting in the app removes them
+            // and the next reschedule leaves them alone.
+            for (index, candidate) in plan.summarize.enumerated() {
+                guard let occurrence = byKey[candidate.key] else { continue }
+                let request = spec(for: occurrence.reminder,
+                                   identifier: NotificationPlanner.snoozeIdentifier(for: occurrence.reminder.uuid,
+                                                                                    occurrence: occurrence.date),
+                                   occurrence: occurrence.date,
+                                   fireDate: now.addingTimeInterval(SmartTimingSettings.catchUpDelay + Double(index) * 2))
+                Task { await notifications.scheduleOneOff(request) }
+            }
+            return
+        }
         let text = CatchUpPlanner.summary(for: plan.summarize, reason: hold.reason)
         let sound = defaults.bool(forKey: Prefs.soundsEnabled)
             ? (ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .system) : nil
@@ -430,14 +446,29 @@ final class AppModel {
             if let reminder = reminderStore.reminder(with: id) { complete(reminder, occurrence: occurrence) }
         case let .snooze(id, occurrence):
             if let reminder = reminderStore.reminder(with: id) { snooze(reminder, occurrence: occurrence) }
-        case .open, .openToday:
+        case let .skip(id, occurrence):
+            if let reminder = reminderStore.reminder(with: id) { skip(reminder, occurrence: occurrence) }
+        case let .open(id, occurrence):
+            // Clicking the notification itself: open DailyOS on that reminder, with all its buttons.
             showMainWindow(selecting: .today)
+            if let reminder = reminderStore.reminder(with: id), !isResolved(reminder, occurrence: occurrence) {
+                showAlert(for: reminder, occurrence: occurrence)
+            }
+        case .openToday:
+            showMainWindow(selecting: .today)
+        }
+    }
+
+    /// Done or skipped already (a snooze still counts as open).
+    private func isResolved(_ reminder: Reminder, occurrence: Date) -> Bool {
+        reminderStore.logs(from: occurrence.addingTimeInterval(-1), to: occurrence.addingTimeInterval(1)).contains {
+            $0.reminderUUID == reminder.uuid && $0.status != .snoozed
         }
     }
 
     private func presentInApp(reminderID: UUID, occurrence: Date) -> Bool {
         // In-app alerts appear in the main window; with only the menu bar panel open, the
-        // system banner (with its Done and Snooze buttons) is the better place.
+        // system banner (with its Done, Snooze and Skip buttons) is the better place.
         guard defaults.bool(forKey: Prefs.inAppAlerts), NSApp.isActive, isMainWindowVisible,
               let reminder = reminderStore.reminder(with: reminderID) else { return false }
         showAlert(for: reminder, occurrence: occurrence)

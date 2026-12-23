@@ -40,6 +40,11 @@ struct ReminderAlertOverlay: View {
                     Spacer()
                     Button("Dismiss") { close() }
                         .keyboardShortcut(.cancelAction)
+                        .help("Close this alert. The reminder stays due on Today.")
+                    Button("Skip") {
+                        if !alert.isPreview { app.skip(reminder, occurrence: alert.occurrence) }
+                        close()
+                    }
                     Button("Snooze \(Formatters.duration(minutes: reminder.snoozeMinutes))") {
                         if !alert.isPreview { app.snooze(reminder, occurrence: alert.occurrence) }
                         close()

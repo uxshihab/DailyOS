@@ -9,12 +9,12 @@ struct SmartTimingSettingsSection: View {
     @AppStorage(Prefs.holdWhileMirroring) private var holdWhileMirroring = true
     @AppStorage(Prefs.countAwayAsBreak) private var countAwayAsBreak = true
     @AppStorage(Prefs.breakMinutes) private var breakMinutes = 5
-    @AppStorage(Prefs.catchUpStyle) private var catchUpStyle = CatchUpStyle.summary.rawValue
+    @AppStorage(Prefs.catchUpStyle) private var catchUpStyle = CatchUpStyle.each.rawValue
 
     private var current: SmartTimingSettings {
         SmartTimingSettings(holdWhenAway: holdWhenAway, awayMinutes: awayMinutes, holdInFullScreen: holdInFullScreen,
                             holdWhileMirroring: holdWhileMirroring, countAwayAsBreak: countAwayAsBreak,
-                            breakMinutes: breakMinutes, catchUp: CatchUpStyle(rawValue: catchUpStyle) ?? .summary)
+                            breakMinutes: breakMinutes, catchUp: CatchUpStyle(rawValue: catchUpStyle) ?? .each)
     }
 
     var body: some View {

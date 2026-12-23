@@ -262,6 +262,17 @@ private struct NotificationSettingsSection: View {
             }
             Toggle("Deliver notifications", isOn: $notificationsEnabled)
             Toggle("Show in-app alerts while DailyOS is open", isOn: $inAppAlerts)
+            LabeledContent {
+                Button("Open Notification Settings") { NotificationService.openSystemSettings() }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Keep reminders on screen")
+                    Text("Set DailyOS's alert style to Persistent (Alerts on macOS 14) so each reminder stays until you choose Done, Snooze or Skip in its Options menu.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             HStack {
                 Text(notificationsEnabled ? "\(notifications.pendingCount) notifications scheduled" : "Notifications are off")
                     .font(.caption)
