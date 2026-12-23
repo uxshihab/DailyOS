@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import SwiftUI
+import WidgetKit
 
 /// Debug launch arguments.
 /// - `--demo`: in-memory sample data, no system notifications or permission prompts.
@@ -43,7 +44,25 @@ struct LaunchCheck {
         app.showMainWindow()
         try? await Task.sleep(for: .seconds(2))
         report("reopen")
+        // A dailyos:// link, delivered as macOS does: an Apple event to the running app.
+        app.selection = .today
+        sendURLEvent("dailyos://habits")
+        try? await Task.sleep(for: .seconds(1))
+        print("LAUNCH-CHECK deeplink selection=\(app.selection?.id ?? "none") window=\(app.mainWindow?.isVisible ?? false) windows=\(NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }.count)")
+        print("LAUNCH-CHECK widgets available=\(app.widgets?.isAvailable ?? false) items=\(app.widgets?.makeSnapshot().items.count ?? -1)")
         NSApp.terminate(nil)
+    }
+
+    private func sendURLEvent(_ url: String) {
+        let event = NSAppleEventDescriptor(eventClass: AEEventClass(kInternetEventClass), eventID: AEEventID(kAEGetURL),
+                                           targetDescriptor: NSAppleEventDescriptor(processIdentifier: getpid()),
+                                           returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+        event.setParam(NSAppleEventDescriptor(string: url), forKeyword: keyDirectObject)
+        do {
+            try event.sendEvent(options: [.noReply], timeout: 5)
+        } catch {
+            print("LAUNCH-DETAIL deeplink send failed: \(error)")
+        }
     }
 
     private func report(_ stage: String) {
@@ -110,6 +129,23 @@ struct SnapshotRunner {
             save(window, as: "light-today-narrow")
         }
 
+        // Widgets, drawn from the same snapshot the widget extension reads.
+        for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            NSApp.appearance = NSAppearance(named: appearance)
+            let snapshot = app.widgets?.makeSnapshot() ?? .gallerySample(now: Date())
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 660),
+                                  styleMask: [.titled], backing: .buffered, defer: false)
+            window.title = "Widgets"
+            window.contentView = NSHostingView(rootView: WidgetGallery(snapshot: snapshot, now: Date()))
+            window.center()
+            window.orderFrontRegardless()
+            await pause(1.5)
+            save(window, as: "\(mode)-widgets")
+            window.orderOut(nil)
+        }
+
+        runIntentsCheck()
+
         NSApp.appearance = nil
         app.menuBar?.refresh()
         await pause(1)
@@ -117,6 +153,24 @@ struct SnapshotRunner {
 
         print("DailyOS snapshots written to \(directory.path)")
         NSApp.terminate(nil)
+    }
+
+    /// Runs the Shortcuts actions' logic against the demo data and prints what Siri would say.
+    private func runIntentsCheck() {
+        print("INTENT whats-next: \(app.whatsNextText())")
+        print("INTENT progress: \(app.progressSummary().text)")
+        print("INTENT complete-hydration: \(app.completeNext(category: .hydration))")
+        print("INTENT complete-next: \(app.completeNext(category: nil))")
+        print("INTENT snooze: \(app.snoozeNext(minutes: 15))")
+        if let habit = app.habitEntities().first {
+            print("INTENT log-habit: \((try? app.logHabit(id: habit.id)) ?? "failed")")
+        }
+        if let item = app.widgets?.makeSnapshot().day(at: Date()).focus {
+            WidgetActionDispatcher.dispatch(.complete(reminderID: item.reminderID, occurrence: item.occurrence))
+            let done = app.widgets?.makeSnapshot().items.first { $0.id == item.id }?.status == .done
+            print("INTENT widget-done: \(item.title) done=\(done)")
+        }
+        print("INTENT whats-next-after: \(app.whatsNextText())")
     }
 
     private func pause(_ seconds: Double) async {
@@ -158,6 +212,40 @@ struct SnapshotRunner {
         let ignoreFramingAndBestResolution: UInt32 = (1 << 0) | (1 << 3)
         return create(.null, includingWindow, UInt32(window.windowNumber), ignoreFramingAndBestResolution)?
             .takeRetainedValue()
+    }
+}
+/// The widgets at their macOS sizes, with the rounded background the desktop gives them.
+private struct WidgetGallery: View {
+    let snapshot: WidgetSnapshot
+    let now: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .top, spacing: 20) {
+                frame(170, 170) { TodayWidgetContent(snapshot: snapshot, date: now, family: .systemSmall) }
+                frame(364, 170) { TodayWidgetContent(snapshot: snapshot, date: now, family: .systemMedium) }
+                frame(170, 170) { HabitsWidgetContent(snapshot: snapshot, date: now, family: .systemSmall) }
+            }
+            HStack(alignment: .top, spacing: 20) {
+                frame(364, 382) { TodayWidgetContent(snapshot: snapshot, date: now, family: .systemLarge) }
+                VStack(spacing: 20) {
+                    frame(364, 170) { HabitsWidgetContent(snapshot: snapshot, date: now, family: .systemMedium) }
+                    frame(170, 170) { TodayWidgetContent(snapshot: nil, date: now, family: .systemSmall) }
+                }
+            }
+        }
+        .padding(20)
+        .frame(width: 800, height: 660, alignment: .topLeading)
+        .background(Color(nsColor: .underPageBackgroundColor))
+    }
+
+    private func frame<Content: View>(_ width: CGFloat, _ height: CGFloat, @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(16)
+            .frame(width: width, height: height)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(nsColor: .windowBackgroundColor)))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
     }
 }
 #endif

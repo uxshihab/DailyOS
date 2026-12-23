@@ -6,9 +6,22 @@ import OSLog
 final class HabitStore {
     private let context: ModelContext
     private let logger = Logger(subsystem: "com.dailyos.DailyOS", category: "HabitStore")
+    /// Called after every successful save.
+    var onChange: (() -> Void)?
 
     init(context: ModelContext) {
         self.context = context
+    }
+
+    func allHabits() -> [Habit] {
+        let descriptor = FetchDescriptor<Habit>(sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)])
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    func habit(with id: UUID) -> Habit? {
+        var descriptor = FetchDescriptor<Habit>(predicate: #Predicate { $0.uuid == id })
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
     }
 
     @discardableResult
@@ -73,6 +86,7 @@ final class HabitStore {
     private func commit() {
         do {
             try context.save()
+            onChange?()
         } catch {
             logger.error("Save failed: \(error.localizedDescription, privacy: .public)")
         }

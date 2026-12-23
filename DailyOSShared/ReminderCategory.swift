@@ -2,9 +2,9 @@ import Foundation
 
 /// The eight wellness areas DailyOS organises reminders into.
 ///
-/// Presentation details (colour) live in `Core/ReminderCategory+Style.swift`
-/// so this type stays free of UI frameworks.
-enum ReminderCategory: String, CaseIterable, Codable, Identifiable, Hashable {
+/// Shared by the app and its widgets. Presentation details (colour) live in
+/// `SharedColors.swift` so this type stays free of UI frameworks.
+enum ReminderCategory: String, CaseIterable, Codable, Identifiable, Hashable, Sendable {
     case hydration
     case eyeCare
     case physicalHealth

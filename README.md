@@ -4,7 +4,7 @@ A native macOS daily wellness assistant: scheduled reminders, real system notifi
 actions, in-app animated alerts, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
-**Status:** Phase 3 (smart timing) on top of Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
+**Status:** Phase 4 (widgets, Shortcuts and Siri), on top of Phase 3 (smart timing), Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
 
 ## Requirements
 
@@ -18,8 +18,9 @@ SwiftData, Swift Charts and native macOS APIs. No web views.
 3. Press **⌘R**.
 
 The project signs with *Sign to Run Locally*, so no Apple developer team is needed. To use
-**Launch at login** reliably, or to distribute the app, set your team under
-*Signing & Capabilities*.
+**widgets**, **Launch at login** reliably, or to distribute the app, set your team under
+*Signing & Capabilities* for both the **DailyOS** and **DailyOSWidgets** targets. A free
+Apple ID added in Xcode → Settings → Accounts is enough for widgets on your own Mac.
 
 On first launch DailyOS is empty. Choose **Add Recommended Reminders** on Today, or start from
 a category's templates. In Debug builds, **Settings → Data → Sample data** loads four weeks of
@@ -50,6 +51,9 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Menu-bar-only mode** | Settings → Menu Bar → **Show Dock icon** off: DailyOS starts in the menu bar with no Dock icon or window and stays out of ⌘-Tab. The main window opens from the panel |
 | **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
 | **Smart timing** | Holds reminders while you're away, in full screen or mirroring, then sends one gentle catch-up. Time away counts as a break for eye care and movement reminders. See [Smart timing](#smart-timing) |
+| **Widgets** | **Today** (small, medium, large): progress, the reminder to act on with a Done button, what's later, habits. **Habits** (small, medium): click a habit to log it. See [Widgets and Shortcuts](#widgets-and-shortcuts) |
+| **Shortcuts and Siri** | What's Next, Complete Next Reminder (optionally one category), Snooze Next Reminder, Log Habit, Get Today's Progress, Open DailyOS. Each has Siri phrases and returns a value for your own shortcuts |
+| **Links** | `dailyos://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open DailyOS at that place, from widgets, Shortcuts or `open` in Terminal |
 | **Notifications** | Real `UNUserNotificationCenter` scheduling with **Mark as Done** and **Snooze** actions. While DailyOS is frontmost, an animated in-app alert replaces the banner |
 
 Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘5** sections, **⌘0** all reminders,
@@ -105,16 +109,48 @@ seconds and on lock, sleep, screen saver and display events. It uses only public
 need no permission: input idle time, window bounds of the frontmost app (not titles or
 contents) and the display mirror set.
 
+## Widgets and Shortcuts
+
+**Widgets** live in a WidgetKit extension (`DailyOSWidgets/`). The extension doesn't open the
+database. DailyOS writes a small JSON snapshot of today's and tomorrow's reminders and
+today's habits to a shared App Group folder whenever something changes, and at midnight and
+on wake. It then asks WidgetKit to reload. The widget plans its own updates for each time a
+reminder comes due and for midnight, so it stays current even when nothing changes in the app.
+
+Pressing **Done** or a habit in a widget:
+
+1. updates the widget at once,
+2. queues the press as a file in the shared folder,
+3. pings DailyOS (a Darwin notification), which applies it right away and publishes the real
+   state. If DailyOS isn't running, it applies queued presses the next time it starts.
+
+The App Group is `<TeamID>.com.dailyos.DailyOS`. macOS lets an app use a group prefixed with
+its own team ID without asking. An ad-hoc signed build (the project default, and CI) has no
+team, so widgets show a message explaining how to sign, and Settings says why they're
+unavailable. Everything else works without a team.
+
+**Shortcuts and Siri** use App Intents in the app itself (`DailyOS/Intents/`). The actions run
+inside DailyOS against your real data; if DailyOS isn't running, macOS starts it. They share
+one rule with the widgets and the menu bar panel: the reminder to act on is the earliest
+overdue one, else the next one due (`WidgetSnapshot.queue`). Phrases include "What's next in
+DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doing in DailyOS".
+**Settings → Widgets & Shortcuts** lists them.
+
 ## Continuous integration
 
 `.github/workflows/build.yml` runs on a GitHub macOS runner for every push:
 
-1. Builds the app and test bundle, then runs the unit tests.
+1. Builds the app, the widget extension and the test bundle, then runs the unit tests.
+   **Bundle checks** confirm the widget extension is embedded, the `dailyos` URL scheme is
+   registered and the App Intents metadata was generated.
 2. **Launch checks.** Launches DailyOS normally and in menu-bar-only mode, and checks the Dock
    policy, window, status item and shortcut. It then opens, closes and reopens the main window
-   as the panel's button would.
+   as the panel's button would. Finally it sends itself a `dailyos://habits` link as an Apple
+   event, as macOS would, and checks that Habits opens in the existing window.
 3. **Snapshots.** Renders every screen, the reminder editor and the menu bar panel in light and
-   dark mode, plus the minimum window size. They are uploaded as the `snapshots` artifact.
+   dark mode, plus the minimum window size and every widget size. They are uploaded as the
+   `snapshots` artifact. The same run exercises the Shortcuts actions on the demo data and
+   prints what Siri would say (`INTENT` lines in the log).
 
 The checks use Debug-only launch arguments (`App/SnapshotRunner.swift`): `--demo` (in-memory
 sample data, no notification prompts), `--snapshots`, `--launch-check` and `--menu-bar-only`.
@@ -123,7 +159,7 @@ sample data, no notification prompts), `--snapshots`, `--launch-check` and `--me
 
 ```
 DailyOS/
-├── App/          App entry and delegate, AppModel (state + actions), root split view, sidebar,
+├── App/          App entry and delegate (including dailyos:// links), AppModel (state + actions), root split view, sidebar,
 │                 menu commands, Debug snapshot and launch-check runner
 ├── Core/         Design system (spacing, type, colours, card/hover styles), persistence, sidebar items
 ├── Models/       SwiftData models (Reminder, ReminderLog, Habit, HabitEntry) and value types
@@ -131,16 +167,22 @@ DailyOS/
 │                 menu bar status, key combos, smart timing rules)
 ├── Services/     RecurrenceEngine, NotificationPlanner, InsightsCalculator, HabitProgress,
 │                 NotificationService, SoundService, LaunchAtLoginService, MenuBarController,
-│                 HotKeyService, PresenceMonitor, stores, sample data
+│                 HotKeyService, PresenceMonitor, WidgetBridge, stores, sample data
 ├── Features/     Today, Reminders, Habits, Schedule, Insights, Settings, Alerts, MenuBar
 ├── Components/   Reusable views: SymbolTile, CategoryIcon/Badge, ProgressRing, StatTile,
 │                 SectionHeader/PageHeader, WeekdayPicker, FilterChip, TileLayout,
 │                 ShortcutRecorder, WindowAccessor, empty states
+├── Intents/      Shortcuts and Siri actions (App Intents), their parameter types and phrases
 ├── Resources/    Asset catalog (app icon, accent colour)
 └── Utilities/    Date and formatting helpers
+DailyOSShared/    Compiled into both the app and the widget extension: categories, habit
+                  colours, WidgetSnapshot (what widgets show, plus the "what's next" rule),
+                  the shared folder store, widget button actions, widget layouts, deep links
+DailyOSWidgets/   The WidgetKit extension: Today and Habits widgets and their timeline
 DailyOSTests/     XCTest suites for scheduling, validation, streaks, planning, insights,
-                  menu bar status and shortcuts
-Config/           Entitlements (App Sandbox)
+                  menu bar status, shortcuts, smart timing and widget snapshots
+Config/           Entitlements (App Sandbox, App Group) and Info.plist additions
+                  (dailyos:// scheme, widget extension point)
 ```
 
 **Architecture.** Views are declarative and send user actions to `AppModel`. `AppModel` calls
@@ -169,3 +211,8 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Set **Away after** to 2 minutes and leave the Mac untouched: the panel says reminders are on hold; touch the mouse and the "At your Mac" timer restarts if you were gone 5+ minutes
 - [ ] Present full screen (Keynote, or a video in full screen) for over 20 seconds: reminders are held; leaving full screen brings them back
 - [ ] Step away across an eye-break reminder for 5+ minutes: it's marked done in Today without a notification
+- [ ] Widgets (with your team set): add Today (each size) and Habits; click Done and a habit; Today in DailyOS updates within a second
+- [ ] Quit DailyOS, click Done in the widget, relaunch: the reminder is done
+- [ ] Shortcuts app: find the DailyOS actions; run What's Next and Complete Next Reminder with a category
+- [ ] Siri: "What's next in DailyOS", "Log Hydration in DailyOS", "Log *habit name* in DailyOS"
+- [ ] Terminal: `open dailyos://habits` opens Habits in the existing window

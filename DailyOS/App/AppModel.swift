@@ -61,6 +61,11 @@ final class AppModel {
     /// When the current stretch at the Mac began (since the last real break).
     var activeSince: Date?
     @ObservationIgnored private(set) var presence: PresenceMonitor?
+    /// Publishes data for widgets and applies widget button presses.
+    @ObservationIgnored private(set) var widgets: WidgetBridge?
+
+    /// The running app's model, for Shortcuts and Siri actions (App Intents).
+    static var shared: AppModel?
     /// Snooze notifications withdrawn by a hold, to restore when it ends.
     @ObservationIgnored private var snoozesWithdrawn = false
     @ObservationIgnored private var hidesFirstWindow = false
@@ -84,12 +89,18 @@ final class AppModel {
         reminderStore.onChange = { [weak self] in
             self?.scheduleNotificationRefresh()
             self?.menuBar?.refresh()
+            self?.widgets?.scheduleRefresh()
+        }
+        habitStore.onChange = { [weak self] in
+            self?.widgets?.scheduleRefresh()
+            self?.habitsChanged()
         }
         hotKeys.onPress = { [weak self] in self?.shortcutPressed() }
         notifications.onAction = { [weak self] action in self?.handle(action) }
         notifications.onPresent = { [weak self] id, occurrence in
             self?.presentInApp(reminderID: id, occurrence: occurrence) ?? false
         }
+        widgets = WidgetBridge(app: self)
     }
 
     private var defaults: UserDefaults { .standard }
@@ -103,6 +114,7 @@ final class AppModel {
         applyMenuBarSettings()
         applyShortcut()
         startPresenceMonitoring()
+        widgets?.start(writes: !isDemo)
         guard !isDemo else { return }
         SoundService.shared.installNotificationSounds()
 
@@ -117,10 +129,12 @@ final class AppModel {
             Task { @MainActor in
                 self?.scheduleNotificationRefresh()
                 self?.menuBar?.refresh()
+                self?.widgets?.scheduleRefresh()
             }
         })
         observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
+                self?.widgets?.processInbox()
                 await self?.notifications.refreshAuthorization()
                 self?.scheduleNotificationRefresh()
             }
@@ -129,6 +143,7 @@ final class AppModel {
             Task { @MainActor in
                 self?.scheduleNotificationRefresh()
                 self?.menuBar?.refresh()
+                self?.widgets?.scheduleRefresh()
             }
         })
     }
@@ -568,6 +583,12 @@ final class AppModel {
 
     /// The model for a real launch (or, in Debug builds, a `--demo` run with sample data).
     static func forLaunch() -> AppModel {
+        let model = makeForLaunch()
+        shared = model
+        return model
+    }
+
+    private static func makeForLaunch() -> AppModel {
         #if DEBUG
         LaunchOptions.applyOverrides()
         if LaunchOptions.isDemo {
@@ -577,6 +598,20 @@ final class AppModel {
         }
         #endif
         return AppModel()
+    }
+
+    /// Opens a `dailyos://` link: from a widget, Shortcuts or `open` in Terminal.
+    func open(_ link: DeepLink) {
+        switch link {
+        case .today: showMainWindow(selecting: .today)
+        case .habits: showMainWindow(selecting: .habits)
+        case .schedule: showMainWindow(selecting: .schedule)
+        case .insights: showMainWindow(selecting: .insights)
+        case .settings: showMainWindow(selecting: .settings)
+        case .newReminder:
+            showMainWindow()
+            newReminder()
+        }
     }
 
     func loadSampleData() {
