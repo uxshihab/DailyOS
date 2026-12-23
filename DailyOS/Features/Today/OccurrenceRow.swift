@@ -86,8 +86,7 @@ struct OccurrenceRow: View {
 
     @ViewBuilder private var statusText: some View {
         if occurrence.isDone {
-            Text("Done\(occurrence.log.map { " at " + Formatters.time($0.loggedAt) } ?? "")")
-                .foregroundStyle(.green)
+            Text(doneText).foregroundStyle(.green)
         } else if occurrence.isSkipped {
             Text("Skipped")
         } else if let until = occurrence.snoozedUntil, until > now {
@@ -97,6 +96,11 @@ struct OccurrenceRow: View {
         } else {
             Text(Formatters.relative(from: now, to: occurrence.date))
         }
+    }
+
+    private var doneText: String {
+        guard let log = occurrence.log else { return "Done" }
+        return "Done at \(Formatters.time(log.loggedAt))"
     }
 
     private var actionsMenu: some View {
