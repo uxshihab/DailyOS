@@ -11,10 +11,10 @@ struct UpNextCard: View {
         let overdue = occurrences.filter { $0.isOverdue(now: now) }.count
 
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Up Next", subtitle: overdue > 0 ? "\(overdue) overdue" : nil)
+            SectionHeader(title: String(localized: "Up Next"), subtitle: overdue > 0 ? String(localized: "\(overdue) overdue") : nil)
             if upcoming.isEmpty {
-                InlineEmptyState(symbol: "checkmark.seal", title: "You're all caught up",
-                                 message: "Nothing else is scheduled for today.")
+                InlineEmptyState(symbol: "checkmark.seal", title: String(localized: "You're all caught up"),
+                                 message: String(localized: "Nothing else is scheduled for today."))
             } else {
                 ForEach(upcoming) { occurrence in
                     HStack(spacing: DS.Spacing.m) {
@@ -47,14 +47,14 @@ struct TodayHabitsCard: View {
         let todays = habits.filter { !$0.isArchived && $0.progress().isScheduled(on: day) }
 
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Habits", subtitle: todays.isEmpty ? nil : "\(todays.filter { $0.progress().isComplete(on: day) }.count) of \(todays.count) done") {
+            SectionHeader(title: String(localized: "Habits"), subtitle: todays.isEmpty ? nil : String(localized: "\(todays.filter { $0.progress().isComplete(on: day) }.count) of \(todays.count) done")) {
                 Button("View All") { app.selection = .habits }
                     .buttonStyle(.link)
                     .font(.caption)
             }
             if todays.isEmpty {
-                InlineEmptyState(symbol: "checkmark.circle", title: "No habits for today",
-                                 message: "Build routines you want to keep.")
+                InlineEmptyState(symbol: "checkmark.circle", title: String(localized: "No habits for today"),
+                                 message: String(localized: "Build routines you want to keep."))
                 Button("New Habit") { app.newHabit() }
                     .frame(maxWidth: .infinity)
             } else {
@@ -81,7 +81,7 @@ private struct HabitQuickRow: View {
             SymbolTile(symbol: habit.symbolName, tint: habit.color.color, size: 30)
             VStack(alignment: .leading, spacing: 1) {
                 Text(habit.name).font(.dsHeadline).lineLimit(1)
-                Text(habit.targetCount > 1 ? "\(count) of \(habit.targetCount) \(habit.unitLabel)" : (isComplete ? "Done" : "Not yet"))
+                Text(habit.targetCount > 1 ? String(localized: "\(count) of \(habit.targetCount) \(habit.unitLabel)") : (isComplete ? String(localized: "Done") : String(localized: "Not yet")))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()

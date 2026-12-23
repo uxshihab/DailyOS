@@ -223,7 +223,7 @@ final class ReminderPopupCenter {
         panel.becomesKeyOnlyIfNeeded = true
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
-        panel.setAccessibilityLabel("DailyOS reminders")
+        panel.setAccessibilityLabel(String(localized: "DailyOS reminders"))
 
         // Inside a plain view, so SwiftUI's size doesn't drive the window's.
         let container = NSView()

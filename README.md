@@ -63,6 +63,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Reminder check** | When reminders can't reach you, Today and the menu bar panel say why and show the one button that fixes it. With DailyOS popups that's only when reminders are turned off. With macOS notifications it also covers permission, blocked notifications and the alert style |
 | **About** | DailyOS → About DailyOS: version and build, privacy promises, and shortcuts to the welcome and to Backup & Export |
 | **Updates** | When a new version is published, a popup shows what's new and downloads it, with Skip This Version and Remind Me Later. DailyOS → Check for Updates…, or Settings → Updates. See [Publishing an update](#publishing-an-update) |
+| **Bangla** | The whole app in Bangla, with Bangla numbers and dates. It follows your Mac's language, or choose it in Settings → General → Language, then **Reopen Now**. Widgets follow the Mac's language. Siri has no Bangla, so its phrases stay English, and spreadsheets keep English column names. Reminders you already added keep the words they were added with |
 | **Accessibility** | Every icon-only button has a VoiceOver label. Rows have an "Edit Reminder" action in place of double-click. Month days are buttons the keyboard can reach, read as "Monday, December 21, 2 of 3 done". Chart bars read their date and completion. Alert animations follow Reduce Motion |
 | **Reminder popups** | DailyOS's own cards, one for each reminder, each time it's due. They float in a corner you choose, in three sizes (Settings → Reminders), over any app without taking the keyboard, with a light entrance and a glow that breathes slowly, and wait for **Done**, **Snooze** (with other durations) or **Skip**. No permission needed. Settings → Reminders can switch to macOS notifications, with the same buttons |
 
@@ -249,6 +250,8 @@ sample data, restores it into an empty store and checks the result is identical.
 1. Builds the app, the widget extension and the test bundle, then runs the unit tests.
    **Bundle checks** confirm the widget extension is embedded, the `dailyos` URL scheme is
    registered and the App Intents metadata was generated.
+   **Translations** gathers every text Xcode finds in the code and fails if one has no Bangla
+   translation, or if its numbers and names don't match (`scripts/check-translations.py`).
 2. **Launch checks.** Launches DailyOS normally and in menu-bar-only mode, and checks the Dock
    policy, window, status item and shortcut. It then opens, closes and reopens the main window
    as the panel's button would. Finally it sends itself a `dailyos://habits` link as an Apple
@@ -259,13 +262,14 @@ sample data, restores it into an empty store and checks the result is identical.
    window and the menu bar panel in light and
    dark mode, plus the minimum window size and every widget size. They are uploaded as the
    `snapshots` artifact. The same run exercises the Shortcuts actions on the demo data and
-   prints what Siri would say (`INTENT` lines in the log).
+   prints what Siri would say (`INTENT` lines in the log). A second run renders the screens in Bangla.
 4. **Release.** Builds the Release configuration for Apple silicon and Intel, verifies the
    signature, launches it for real and checks it stays up, then packages `DailyOS.dmg`
    (uploaded as an artifact, and published as a GitHub Release for `v*` tags).
 
 The checks use Debug-only launch arguments (`App/SnapshotRunner.swift`): `--demo` (in-memory
-sample data, no notification prompts), `--snapshots`, `--launch-check` and `--menu-bar-only`.
+sample data, no notification prompts), `--snapshots`, `--launch-check`, `--menu-bar-only` and
+`--language` (saves a language for the next launch, then quits).
 
 ## Project structure
 
@@ -291,6 +295,7 @@ DailyOS/
 DailyOSShared/    Compiled into both the app and the widget extension: categories, habit
                   colours, WidgetSnapshot (what widgets show, plus the "what's next" rule),
                   the shared folder store, widget button actions, widget layouts, deep links
+                  and `Localizable.xcstrings`, every text with its Bangla translation
 DailyOSWidgets/   The WidgetKit extension: Today and Habits widgets and their timeline
 DailyOSTests/     XCTest suites for scheduling, validation, streaks, planning, insights,
                   menu bar status, shortcuts, smart timing, widget snapshots and backups
@@ -318,6 +323,7 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Popups in full screen (with holding turned off), on a second display and on another Space
 - [ ] Settings → Reminders → **macOS notification**: allow it, **Send Test Notification**, then use the buttons under **Options**. Switch back to popups and check only the popup arrives
 - [ ] Settings → Animation → **Preview** each style; check that Reduce Motion is respected
+- [ ] Settings → General → Language → **বাংলা** → **Reopen Now**: DailyOS closes, opens again in Bangla, and reminders keep coming. Switch back the same way
 - [ ] Light, dark and system appearance
 - [ ] Resize the window from the minimum size (920×620) to full screen; Today and Insights switch between one and two columns
 - [ ] Menu bar: the ring fills as you complete reminders; each **Menu bar shows** option updates the label

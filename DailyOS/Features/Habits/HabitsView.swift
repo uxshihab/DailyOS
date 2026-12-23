@@ -35,9 +35,9 @@ struct HabitsView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                PageHeader(title: "Habits",
-                           subtitle: scheduledToday.isEmpty ? "Small routines, repeated, become who you are."
-                                                            : "\(doneToday) of \(scheduledToday.count) done today") {
+                PageHeader(title: String(localized: "Habits"),
+                           subtitle: scheduledToday.isEmpty ? String(localized: "Small routines, repeated, become who you are.")
+                                                            : String(localized: "\(doneToday) of \(scheduledToday.count) done today")) {
                     Button { app.newHabit() } label: { Label("New Habit", systemImage: "plus") }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
@@ -45,8 +45,8 @@ struct HabitsView: View {
 
                 if active.isEmpty {
                     VStack(spacing: DS.Spacing.m) {
-                        InlineEmptyState(symbol: "checkmark.circle.badge.questionmark", title: "No habits yet",
-                                         message: "Track routines like a morning walk, reading or meditation and build streaks over time.")
+                        InlineEmptyState(symbol: "checkmark.circle.badge.questionmark", title: String(localized: "No habits yet"),
+                                         message: String(localized: "Track routines like a morning walk, reading or meditation and build streaks over time."))
                         Button("Create Your First Habit") { app.newHabit() }
                             .buttonStyle(.borderedProminent)
                     }
@@ -97,7 +97,7 @@ private struct WeekOverview: View {
         let progress = habits.map { $0.progress() }
 
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "This Week", subtitle: "Share of scheduled habits completed each day")
+            SectionHeader(title: String(localized: "This Week"), subtitle: String(localized: "Share of scheduled habits completed each day"))
             HStack(spacing: 0) {
                 ForEach(days, id: \.self) { day in
                     let scheduled = progress.filter { $0.isScheduled(on: day) }

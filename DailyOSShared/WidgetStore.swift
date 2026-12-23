@@ -30,7 +30,7 @@ struct WidgetStore {
 
     /// Why widgets are unavailable, for Settings; `nil` when they're available.
     static var unavailableReason: String? {
-        shared == nil ? "Widgets need DailyOS to be signed with your Apple ID team." : nil
+        shared == nil ? String(localized: "Widgets need DailyOS to be signed with your Apple ID team.") : nil
     }
 
     init(groupID: String, directory: URL) {

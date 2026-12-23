@@ -30,6 +30,9 @@ struct SettingsView: View {
     @AppStorage(Prefs.quietStart) private var quietStart = 22 * 60
     @AppStorage(Prefs.quietEnd) private var quietEnd = 7 * 60
 
+    @State private var language = AppLanguage.saved()
+    /// What DailyOS was showing when it opened; a different choice needs a relaunch.
+    private static let openedLanguage = AppLanguage.saved()
     @State private var launchAtLogin = false
     @State private var launchError: String?
     @State private var confirmErase = false
@@ -80,7 +83,20 @@ struct SettingsView: View {
 
     private var generalSection: some View {
         Section {
-            TextField("Your name", text: $userName, prompt: Text(NSFullUserName().components(separatedBy: " ").first ?? "Name"))
+            TextField("Your name", text: $userName, prompt: Text(NSFullUserName().components(separatedBy: " ").first ?? String(localized: "Name")))
+            Picker("Language", selection: $language) {
+                ForEach(AppLanguage.allCases) { Text(verbatim: $0.title).tag($0) }
+            }
+            .onChange(of: language) { _, new in new.save() }
+            if language != Self.openedLanguage {
+                HStack {
+                    Text("The new language shows after DailyOS reopens.").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Reopen Now") {
+                        Relauncher.relaunch { app.showError(String(localized: "Couldn't reopen DailyOS"), $0) }
+                    }
+                }
+            }
             Toggle("Launch at login", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
             if let launchError {
@@ -154,7 +170,7 @@ struct SettingsView: View {
         } header: {
             Text("Animation")
         } footer: {
-            Text((AlertAnimation(rawValue: defaultAnimation) ?? .gentle).detail + " Reduce Motion in System Settings is always respected.")
+            Text((AlertAnimation(rawValue: defaultAnimation) ?? .gentle).detail + " " + String(localized: "Reduce Motion in System Settings is always respected."))
         }
     }
 
@@ -230,7 +246,7 @@ struct SettingsView: View {
             try LaunchAtLoginService.setEnabled(enabled)
             launchError = nil
         } catch {
-            launchError = "Couldn't update the login item: \(error.localizedDescription)"
+            launchError = String(localized: "Couldn't update the login item: \(error.localizedDescription)")
             launchAtLogin = LaunchAtLoginService.isEnabled
         }
     }
@@ -247,11 +263,11 @@ private struct NotificationSettingsSection: View {
     @AppStorage(Prefs.popupSize) private var popupSize = PopupSize.regular.rawValue
 
     private var alertStyleText: String {
-        guard notifications.isAuthorized else { return "Not allowed yet" }
+        guard notifications.isAuthorized else { return String(localized: "Not allowed yet") }
         switch notifications.alertStyle {
-        case .alert: return "Persistent"
-        case .banner: return "Temporary (banners)"
-        default: return "None: reminders are hidden"
+        case .alert: return String(localized: "Persistent")
+        case .banner: return String(localized: "Temporary (banners)")
+        default: return String(localized: "None: reminders are hidden")
         }
     }
 
@@ -266,15 +282,15 @@ private struct NotificationSettingsSection: View {
             HStack {
                 Text(status).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button(usesPopups ? "Show a Sample" : "Send Test Notification") { Task { await app.sendTestNotification() } }
+                Button(usesPopups ? String(localized: "Show a Sample") : String(localized: "Send Test Notification")) { Task { await app.sendTestNotification() } }
                     .disabled(!usesPopups && notifications.authorizationStatus == .denied)
             }
         } header: {
             Text("Reminders")
         } footer: {
             Text(usesPopups
-                 ? "Popups float in a corner of the screen, over any app, until you choose Done, Snooze or Skip. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus."
-                 : "DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts.")
+                 ? String(localized: "Popups float in a corner of the screen, over any app, until you choose Done, Snooze or Skip. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus.")
+                 : String(localized: "DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts."))
         }
         .task { await notifications.refreshAuthorization() }
     }
@@ -282,8 +298,8 @@ private struct NotificationSettingsSection: View {
     private var usesPopups: Bool { delivery == ReminderDelivery.popup.rawValue }
 
     private var status: String {
-        if !notificationsEnabled { return "Reminders are off" }
-        return usesPopups ? "No permission needed" : "\(notifications.pendingCount) notifications scheduled"
+        if !notificationsEnabled { return String(localized: "Reminders are off") }
+        return usesPopups ? String(localized: "No permission needed") : String(localized: "\(notifications.pendingCount) notifications scheduled")
     }
 
     private var popupOptions: some View {
@@ -338,11 +354,11 @@ private struct NotificationSettingsSection: View {
 
     private var statusText: String {
         switch notifications.authorizationStatus {
-        case .authorized: "Allowed"
-        case .provisional: "Delivered quietly"
-        case .denied: "Not allowed"
-        case .notDetermined: "Not requested"
-        @unknown default: "Unknown"
+        case .authorized: String(localized: "Allowed")
+        case .provisional: String(localized: "Delivered quietly")
+        case .denied: String(localized: "Not allowed")
+        case .notDetermined: String(localized: "Not requested")
+        @unknown default: String(localized: "Unknown")
         }
     }
 

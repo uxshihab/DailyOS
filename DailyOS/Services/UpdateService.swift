@@ -5,12 +5,12 @@ enum UpdateError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: "This build doesn't know where to look for updates."
-        case .nothingPublished: "DailyOS couldn't find any published version. Try again later."
-        case .busy: "GitHub is limiting requests from this network. Try again in an hour."
-        case .server(let code): "GitHub answered with an error (\(code)). Try again later."
-        case .untrustedDownload: "The update isn't hosted where DailyOS publishes its releases, so it wasn't downloaded."
-        case .incompleteDownload: "The download didn't finish. Check your connection and try again."
+        case .notConfigured: String(localized: "This build doesn't know where to look for updates.")
+        case .nothingPublished: String(localized: "DailyOS couldn't find any published version. Try again later.")
+        case .busy: String(localized: "GitHub is limiting requests from this network. Try again in an hour.")
+        case .server(let code): String(localized: "GitHub answered with an error (\(code)). Try again later.")
+        case .untrustedDownload: String(localized: "The update isn't hosted where DailyOS publishes its releases, so it wasn't downloaded.")
+        case .incompleteDownload: String(localized: "The download didn't finish. Check your connection and try again.")
         }
     }
 }

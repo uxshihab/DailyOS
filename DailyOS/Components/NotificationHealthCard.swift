@@ -45,7 +45,7 @@ struct NotificationHealthCard: View {
                 Text(health.title)
                     .font(style == .card ? .dsHeadline : .system(size: 12, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text(style == .card ? health.detail : "For now, reminders only show inside DailyOS.")
+                Text(style == .card ? health.detail : String(localized: "For now, reminders only show inside DailyOS."))
                     .font(style == .card ? .callout : .caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

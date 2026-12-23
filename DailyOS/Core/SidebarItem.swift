@@ -25,12 +25,12 @@ enum SidebarItem: Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .today: "Today"
-        case .habits: "Habits"
-        case .schedule: "Schedule"
-        case .insights: "Insights"
-        case .settings: "Settings"
-        case .allReminders: "All Reminders"
+        case .today: String(localized: "Today")
+        case .habits: String(localized: "Habits")
+        case .schedule: String(localized: "Schedule")
+        case .insights: String(localized: "Insights")
+        case .settings: String(localized: "Settings")
+        case .allReminders: String(localized: "All Reminders")
         case .category(let category): category.title
         }
     }

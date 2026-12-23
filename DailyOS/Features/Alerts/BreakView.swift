@@ -34,7 +34,7 @@ struct BreakView: View {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: session.isFinished)) { context in
                 VStack(spacing: 36) {
                     ring(session, now: context.date)
-                    Text(session.isFinished ? "Well done" : session.guide.step(at: session.elapsed(at: context.date), of: session.duration))
+                    Text(session.isFinished ? String(localized: "Well done") : session.guide.step(at: session.elapsed(at: context.date), of: session.duration))
                         .font(.system(size: 30, weight: .semibold))
                         .multilineTextAlignment(.center)
                         .contentTransition(.opacity)
@@ -85,6 +85,6 @@ struct BreakView: View {
         }
         .frame(width: 260, height: 260)
         .accessibilityElement()
-        .accessibilityLabel(session.isFinished ? "Break finished" : "\(session.remainingText(at: now)) left")
+        .accessibilityLabel(session.isFinished ? String(localized: "Break finished") : String(localized: "\(session.remainingText(at: now)) left"))
     }
 }

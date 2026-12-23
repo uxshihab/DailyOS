@@ -35,6 +35,16 @@ jobs:
           grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u
           exit $status
 
+      # Every text Xcode finds in the code must have a Bangla translation.
+      - name: Translations
+        run: |
+          mkdir synced && cp DailyOSShared/Localizable.xcstrings synced/ # The name says which table to fill.
+          args=()
+          while IFS= read -r file; do args+=(--stringsdata "$file"); done < <(find build -name "*.stringsdata")
+          echo "${#args[@]} arguments"
+          xcrun xcstringstool sync synced/Localizable.xcstrings "${args[@]}"
+          python3 scripts/check-translations.py synced/Localizable.xcstrings
+
       - name: Test
         run: |
           set +e
@@ -112,7 +122,20 @@ jobs:
           tail -20 snapshots.log
           mkdir -p snapshots
           cp "$HOME/Library/Containers/com.dailyos.DailyOS/Data/Library/Caches/Snapshots/"*.png snapshots/
+          # Once more in Bangla, chosen as Settings does.
+          "$APP/Contents/MacOS/DailyOS" --demo --language bn
+          "$APP/Contents/MacOS/DailyOS" --snapshots > snapshots-bn.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 150); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
+          kill "$PID" 2>/dev/null && echo "Bangla snapshot run timed out"
+          "$APP/Contents/MacOS/DailyOS" --demo --language system
+          cp "$HOME/Library/Containers/com.dailyos.DailyOS/Data/Library/Caches/Snapshots/"*.png snapshots/
+          grep -hE "LANGUAGE-CHECK" snapshots.log snapshots-bn.log
+          grep "INTENT" snapshots-bn.log || true
           ls snapshots
+
+      - name: Bangla check
+        run: grep -q "localization=bn .*number=২৭" snapshots-bn.log
 
       # Compressed copies in the log, for reviewing screenshots where artifact storage isn't reachable.
       - name: Snapshot previews

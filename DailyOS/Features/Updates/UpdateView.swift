@@ -57,13 +57,13 @@ struct UpdateView: View {
     }
 
     private var title: String {
-        if case .ready = phase { return "Ready to install" }
-        return "Update available"
+        if case .ready = phase { return String(localized: "Ready to install") }
+        return String(localized: "Update available")
     }
 
     private var subtitle: String {
-        if case .ready(let url) = phase { return "“\(url.lastPathComponent)” is in your Downloads folder." }
-        return "DailyOS \(version) is out. You have \(Bundle.main.shortVersion)."
+        if case .ready(let url) = phase { return String(localized: "“\(url.lastPathComponent)” is in your Downloads folder.") }
+        return String(localized: "DailyOS \(version) is out. You have \(Bundle.main.shortVersion).")
     }
 
     @ViewBuilder private var notes: some View {
@@ -104,9 +104,9 @@ struct UpdateView: View {
 
     private var installSteps: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            step(1, "Click Quit and Install. DailyOS closes and the disk image opens.")
-            step(2, "Drag DailyOS onto Applications and choose Replace.")
-            step(3, "Open DailyOS. If macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway.")
+            step(1, String(localized: "Click Quit and Install. DailyOS closes and the disk image opens."))
+            step(2, String(localized: "Drag DailyOS onto Applications and choose Replace."))
+            step(3, String(localized: "Open DailyOS. If macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway."))
             Text("Your reminders, habits, history and settings are kept.")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
@@ -135,7 +135,7 @@ struct UpdateView: View {
         VStack(spacing: DS.Spacing.s) {
             switch phase {
             case .prompt, .failed:
-                Button(phase == .prompt ? "Download Update" : "Try Again") { download() }
+                Button(phase == .prompt ? String(localized: "Download Update") : String(localized: "Try Again")) { download() }
                     .buttonStyle(.popup(.primary, fillsWidth: true, height: 38))
                     .keyboardShortcut(.defaultAction)
                 HStack(spacing: DS.Spacing.s) {

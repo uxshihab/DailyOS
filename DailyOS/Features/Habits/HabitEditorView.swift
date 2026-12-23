@@ -22,7 +22,7 @@ struct HabitEditorView: View {
         VStack(spacing: 0) {
             HStack(spacing: DS.Spacing.m) {
                 SymbolTile(symbol: draft.symbolName, tint: draft.color.color, size: 34)
-                Text(isNew ? "New Habit" : "Edit Habit").font(.dsTitle)
+                Text(isNew ? String(localized: "New Habit") : String(localized: "Edit Habit")).font(.dsTitle)
                 Spacer()
             }
             .padding(DS.Spacing.l)
@@ -69,7 +69,7 @@ struct HabitEditorView: View {
                                     .overlay(Circle().strokeBorder(Color.primary.opacity(draft.color == color ? 0.6 : 0), lineWidth: 2).padding(-3))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(color.rawValue.capitalized)
+                            .accessibilityLabel(color.title)
                             .accessibilityAddTraits(draft.color == color ? .isSelected : [])
                         }
                     }
@@ -79,7 +79,7 @@ struct HabitEditorView: View {
                     Stepper(value: $draft.targetCount, in: HabitDraft.targetRange) {
                         Text("\(draft.targetCount) per day").monospacedDigit()
                     }
-                    TextField("Unit", text: $draft.unit, prompt: Text(draft.targetCount == 1 ? "time" : "times, glasses, pages…"))
+                    TextField("Unit", text: $draft.unit, prompt: Text(draft.targetCount == 1 ? String(localized: "time") : String(localized: "times, glasses, pages…")))
                     LabeledContent("Days") { WeekdayPicker(selection: $draft.weekdays) }
                     IssueList(issues: issues.filter { $0 == .noDays || $0 == .invalidTarget })
                 }
@@ -93,7 +93,7 @@ struct HabitEditorView: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(isNew ? "Add Habit" : "Save") {
+                Button(isNew ? String(localized: "Add Habit") : String(localized: "Save")) {
                     app.saveHabit(draft, editing: request.habit)
                     dismiss()
                 }

@@ -21,6 +21,12 @@ enum LaunchOptions {
     static func applyOverrides() {
         // Each check shows up in the log as it happens, so a hang shows where it stopped.
         if isDemo { setvbuf(stdout, nil, _IOLBF, 0) }
+        // `--language bn`: saves a language as Settings does, for the next launch, and quits.
+        if let index = arguments.firstIndex(of: "--language"), arguments.indices.contains(index + 1) {
+            (AppLanguage(rawValue: arguments[index + 1]) ?? .system).save()
+            UserDefaults.standard.synchronize()
+            exit(0)
+        }
         guard menuBarOnly else { return }
         var overrides = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         overrides[Prefs.showInDock] = false
@@ -207,11 +213,16 @@ struct SnapshotRunner {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         await pause(2)
 
+        // One appearance is enough to review a translation.
+        let language = Bundle.main.preferredLocalizations.first ?? "en"
+        let modes: [(String, NSAppearance.Name)] = language == "en" ? [("light", .aqua), ("dark", .darkAqua)] : [(language, .aqua)]
+        print("LANGUAGE-CHECK localization=\(language) locale=\(Locale.current.identifier) number=\(Formatters.number(27)) time=\(Formatters.time(Date()))")
+
         let screens: [(String, SidebarItem)] = [
             ("today", .today), ("habits", .habits), ("schedule", .schedule), ("insights", .insights),
             ("reminders", .allReminders), ("hydration", .category(.hydration)), ("settings", .settings),
         ]
-        for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+        for (mode, appearance) in modes {
             NSApp.appearance = NSAppearance(named: appearance)
             for (name, item) in screens {
                 app.showMainWindow(selecting: item)
@@ -304,11 +315,11 @@ struct SnapshotRunner {
             window.setContentSize(NSSize(width: 920, height: 620))
             app.showMainWindow(selecting: .today)
             await pause(1.5)
-            save(window, as: "light-today-narrow")
+            save(window, as: "\(modes[0].0)-today-narrow")
         }
 
         // Widgets, drawn from the same snapshot the widget extension reads.
-        for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+        for (mode, appearance) in modes {
             NSApp.appearance = NSAppearance(named: appearance)
             let snapshot = app.widgets?.makeSnapshot() ?? .gallerySample(now: Date())
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 660),
@@ -327,7 +338,7 @@ struct SnapshotRunner {
         NSApp.appearance = nil
         app.menuBar?.refresh()
         await pause(1)
-        if let button = app.menuBar?.statusButton { save(button, as: "status-item") }
+        if let button = app.menuBar?.statusButton { save(button, as: language == "en" ? "status-item" : "\(language)-status-item") }
 
         print("DailyOS snapshots written to \(directory.path)")
         NSApp.terminate(nil)

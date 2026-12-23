@@ -47,7 +47,7 @@ final class Habit {
 
     var unitLabel: String {
         if !unit.isEmpty { return unit }
-        return targetCount == 1 ? "time" : "times"
+        return targetCount == 1 ? String(localized: "time") : String(localized: "times")
     }
 
     func entry(on day: Date, calendar: Calendar = .current) -> HabitEntry? {

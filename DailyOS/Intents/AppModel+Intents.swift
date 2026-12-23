@@ -11,7 +11,7 @@ extension AppModel {
 
     func whatsNextText(now: Date = Date()) -> String {
         guard !reminderStore.allReminders().isEmpty else {
-            return "You don't have any reminders yet. Open DailyOS to add some."
+            return String(localized: "You don't have any reminders yet. Open DailyOS to add some.")
         }
         return WidgetSnapshot.summary(of: todayForIntents(now: now), now: now, timeFormatter: { Formatters.time($0) })
     }
@@ -21,22 +21,22 @@ extension AppModel {
         let candidates = category.map { wanted in day.items.filter { $0.category == wanted } } ?? day.items
         guard let item = WidgetSnapshot.queue(candidates, at: now).first,
               let reminder = reminderStore.reminder(with: item.reminderID) else {
-            if let category { return "There are no \(category.title.lowercased()) reminders left today." }
-            return "There's nothing left to do today."
+            if let category { return String(localized: "There are no \(category.title.lowercased()) reminders left today.") }
+            return String(localized: "There's nothing left to do today.")
         }
         complete(reminder, occurrence: item.occurrence)
         let updated = todayForIntents(now: now)
-        return "Marked \(item.title) as done. \(updated.completed) of \(updated.total) done today."
+        return String(localized: "Marked \(item.title) as done. \(updated.completed) of \(updated.total) done today.")
     }
 
     func snoozeNext(minutes: Int, now: Date = Date()) -> String {
         let day = todayForIntents(now: now)
         guard let item = day.focus, let reminder = reminderStore.reminder(with: item.reminderID) else {
-            return "There's nothing left to snooze today."
+            return String(localized: "There's nothing left to snooze today.")
         }
         let duration = min(max(minutes, 1), 240)
         snooze(reminder, occurrence: item.occurrence, minutes: duration)
-        return "Snoozed \(item.title) for \(Formatters.duration(minutes: duration))."
+        return String(localized: "Snoozed \(item.title) for \(Formatters.duration(minutes: duration)).")
     }
 
     func logHabit(id: UUID, now: Date = Date()) throws -> String {
@@ -45,22 +45,22 @@ extension AppModel {
         let progress = habit.progress()
         let count = progress.count(on: now)
         let goal = max(habit.targetCount, 1)
-        if goal == 1 { return "Logged \(habit.name)." }
+        if goal == 1 { return String(localized: "Logged \(habit.name).") }
         let unit = habit.unit.isEmpty ? "" : " \(habit.unit)"
-        return count >= goal ? "Logged \(habit.name): \(count) of \(goal)\(unit). Goal reached!"
-                             : "Logged \(habit.name): \(count) of \(goal)\(unit)."
+        return count >= goal ? String(localized: "Logged \(habit.name): \(count) of \(goal)\(unit). Goal reached!")
+                             : String(localized: "Logged \(habit.name): \(count) of \(goal)\(unit).")
     }
 
     func progressSummary(now: Date = Date()) -> (percent: Int, text: String) {
         let day = todayForIntents(now: now)
         let percent = Int((day.progress * 100).rounded())
-        guard day.total > 0 else { return (0, "Nothing is scheduled for today.") }
-        var text = "\(day.completed) of \(day.total) done today (\(percent)%)."
-        if day.overdue > 0 { text += " \(day.overdue) overdue." }
+        guard day.total > 0 else { return (0, String(localized: "Nothing is scheduled for today.")) }
+        var text = String(localized: "\(day.completed) of \(day.total) done today (\(Formatters.percent(Double(percent) / 100))).")
+        if day.overdue > 0 { text += " " + String(localized: "\(day.overdue) overdue.") }
         let habits = habitStore.allHabits().filter { !$0.isArchived && $0.progress().isScheduled(on: now) }
         if !habits.isEmpty {
             let done = habits.filter { $0.progress().isComplete(on: now) }.count
-            text += " Habits: \(done) of \(habits.count)."
+            text += " " + String(localized: "Habits: \(done) of \(habits.count).")
         }
         return (percent, text)
     }

@@ -64,9 +64,9 @@ struct WelcomeView: View {
 
     private var primaryTitle: String {
         switch step {
-        case .hello: "Continue"
-        case .notifications: "Continue"
-        case .reminders: chosen.isEmpty ? "Start Without Reminders" : "Start Using DailyOS"
+        case .hello: String(localized: "Continue")
+        case .notifications: String(localized: "Continue")
+        case .reminders: chosen.isEmpty ? String(localized: "Start Without Reminders") : String(localized: "Start Using DailyOS")
         }
     }
 
@@ -75,7 +75,7 @@ struct WelcomeView: View {
             try LaunchAtLoginService.setEnabled(opensAtLogin)
         } catch {
             opensAtLogin = LaunchAtLoginService.isEnabled
-            app.showToast("macOS didn't allow opening at login. Try again in Settings → General.")
+            app.showToast(String(localized: "macOS didn't allow opening at login. Try again in Settings → General."))
         }
     }
 
@@ -121,12 +121,12 @@ private struct HelloStep: View {
             }
 
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
-                Feature(symbol: "bell.badge", tint: .blue, title: "Reminders that fit your day",
-                        detail: "Water, movement, eye breaks, meals and rest. They hold while you're away or presenting, then catch up gently.")
-                Feature(symbol: "checkmark.circle", tint: .green, title: "Habits and history",
-                        detail: "Check in from the window, the menu bar, widgets or Siri, and see how your week went.")
-                Feature(symbol: "lock.shield", tint: .orange, title: "Private by design",
-                        detail: "No account and no tracking. Everything stays on this Mac, with daily backups.")
+                Feature(symbol: "bell.badge", tint: .blue, title: String(localized: "Reminders that fit your day"),
+                        detail: String(localized: "Water, movement, eye breaks, meals and rest. They hold while you're away or presenting, then catch up gently."))
+                Feature(symbol: "checkmark.circle", tint: .green, title: String(localized: "Habits and history"),
+                        detail: String(localized: "Check in from the window, the menu bar, widgets or Siri, and see how your week went."))
+                Feature(symbol: "lock.shield", tint: .orange, title: String(localized: "Private by design"),
+                        detail: String(localized: "No account and no tracking. Everything stays on this Mac, with daily backups."))
             }
 
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {

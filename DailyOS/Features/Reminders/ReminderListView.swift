@@ -27,7 +27,7 @@ struct ReminderListView: View {
             }
             .pageLayout()
         }
-        .navigationTitle(category?.title ?? "All Reminders")
+        .navigationTitle(category?.title ?? String(localized: "All Reminders"))
         .searchable(text: $search, placement: .toolbar, prompt: "Search reminders")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -58,8 +58,8 @@ struct ReminderListView: View {
                     .controlSize(.large)
             }
         } else {
-            PageHeader(title: "All Reminders",
-                       subtitle: "\(reminders.count) reminders · \(reminders.filter(\.isEnabled).count) active") {
+            PageHeader(title: String(localized: "All Reminders"),
+                       subtitle: String(localized: "\(reminders.count) reminders · \(reminders.filter(\.isEnabled).count) active")) {
                 Button { app.newReminder() } label: { Label("Add Reminder", systemImage: "plus") }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
@@ -69,7 +69,7 @@ struct ReminderListView: View {
 
     private func templatesCard(_ category: ReminderCategory) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Templates", subtitle: "Start from a suggestion and adjust it to fit your day.")
+            SectionHeader(title: String(localized: "Templates"), subtitle: String(localized: "Start from a suggestion and adjust it to fit your day."))
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: DS.Spacing.m)], spacing: DS.Spacing.m) {
                 ForEach(category.templates) { template in
                     Button { app.newReminder(template: template) } label: {
@@ -99,11 +99,11 @@ struct ReminderListView: View {
 
     private func remindersCard(_ items: [Reminder]) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            SectionHeader(title: "Reminders", subtitle: items.isEmpty ? nil : "\(items.count) total")
+            SectionHeader(title: String(localized: "Reminders"), subtitle: items.isEmpty ? nil : String(localized: "\(items.count) total"))
             if items.isEmpty {
                 InlineEmptyState(symbol: search.isEmpty ? "bell.badge" : "magnifyingglass",
-                                 title: search.isEmpty ? "No reminders yet" : "No matches",
-                                 message: search.isEmpty ? "Add one, or start from a template." : "Try a different search.")
+                                 title: search.isEmpty ? String(localized: "No reminders yet") : String(localized: "No matches"),
+                                 message: search.isEmpty ? String(localized: "Add one, or start from a template.") : String(localized: "Try a different search."))
             } else {
                 ForEach(items) { reminder in
                     ReminderRow(reminder: reminder, onDelete: { pendingDelete = reminder })
@@ -143,7 +143,7 @@ struct ReminderRow: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .labelsHidden()
-                .help(reminder.isEnabled ? "Disable reminder" : "Enable reminder")
+                .help(reminder.isEnabled ? String(localized: "Disable reminder") : String(localized: "Enable reminder"))
             Menu {
                 menuItems
             } label: {
@@ -168,7 +168,7 @@ struct ReminderRow: View {
     @ViewBuilder private var menuItems: some View {
         Button("Edit…", systemImage: "pencil") { app.edit(reminder) }
         Button("Duplicate", systemImage: "plus.square.on.square") { app.duplicate(reminder) }
-        Button(reminder.isEnabled ? "Disable" : "Enable", systemImage: reminder.isEnabled ? "bell.slash" : "bell") {
+        Button(reminder.isEnabled ? String(localized: "Disable") : String(localized: "Enable"), systemImage: reminder.isEnabled ? "bell.slash" : "bell") {
             app.setEnabled(!reminder.isEnabled, for: reminder)
         }
         Divider()

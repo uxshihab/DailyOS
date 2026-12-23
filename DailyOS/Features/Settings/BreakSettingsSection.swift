@@ -31,6 +31,6 @@ struct BreakSettingsSection: View {
     }
 
     private func length(_ seconds: Int) -> String {
-        seconds < 60 ? "\(seconds) seconds" : (seconds == 60 ? "1 minute" : "\(seconds / 60) minutes")
+        seconds < 60 ? String(localized: "\(seconds) seconds") : (seconds == 60 ? String(localized: "1 minute") : String(localized: "\(seconds / 60) minutes"))
     }
 }

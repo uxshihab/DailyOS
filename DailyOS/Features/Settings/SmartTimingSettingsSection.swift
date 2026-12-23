@@ -60,10 +60,10 @@ struct PresenceStatusLine: View {
                     .foregroundStyle(.secondary)
             } else if let since = app.activeSince {
                 let minutes = max(Int(context.date.timeIntervalSince(since) / 60), 0)
-                Label(minutes < 1 ? "At your Mac" : "At your Mac for \(Formatters.duration(minutes: minutes))",
+                Label(minutes < 1 ? String(localized: "At your Mac") : String(localized: "At your Mac for \(Formatters.duration(minutes: minutes))"),
                       systemImage: minutes >= 90 ? "figure.stand" : "desktopcomputer")
                     .foregroundStyle(minutes >= 90 ? Color.orange : Color.secondary)
-                    .help(minutes >= 90 ? "It's been a while since your last break" : "Time since your last break")
+                    .help(minutes >= 90 ? String(localized: "It's been a while since your last break") : String(localized: "Time since your last break"))
             }
         }
         .font(.caption)

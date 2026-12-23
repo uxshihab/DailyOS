@@ -13,8 +13,8 @@ enum ReminderDelivery: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .popup: "DailyOS popup"
-        case .system: "macOS notification"
+        case .popup: String(localized: "DailyOS popup")
+        case .system: String(localized: "macOS notification")
         }
     }
 }

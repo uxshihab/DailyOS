@@ -15,8 +15,8 @@ struct TodayWidgetContent: View {
     var body: some View {
         if let snapshot {
             if !snapshot.hasReminders {
-                WidgetMessage(symbol: "bell.badge", title: "No reminders yet",
-                              detail: family == .systemSmall ? "Add some in DailyOS" : "Open DailyOS to add recommended reminders or your own.")
+                WidgetMessage(symbol: "bell.badge", title: String(localized: "No reminders yet"),
+                              detail: family == .systemSmall ? String(localized: "Add some in DailyOS") : String(localized: "Open DailyOS to add recommended reminders or your own."))
             } else {
                 let day = snapshot.day(at: date)
                 switch family {
@@ -27,7 +27,7 @@ struct TodayWidgetContent: View {
             }
         } else {
             WidgetMessage(symbol: "sun.max", title: "DailyOS",
-                          detail: WidgetStore.unavailableReason ?? "Open DailyOS once to set up this widget.")
+                          detail: WidgetStore.unavailableReason ?? String(localized: "Open DailyOS once to set up this widget."))
         }
     }
 }
@@ -119,8 +119,8 @@ private struct TodayLarge: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(now, format: .dateTime.weekday(.wide).month().day())
                         .font(.headline)
-                    Text(day.overdue > 0 ? "\(day.completed) of \(day.total) done · \(day.overdue) overdue"
-                                         : "\(day.completed) of \(day.total) done")
+                    Text(day.overdue > 0 ? String(localized: "\(day.completed) of \(day.total) done · \(day.overdue) overdue")
+                                         : String(localized: "\(day.completed) of \(day.total) done"))
                         .font(.caption)
                         .foregroundStyle(day.overdue > 0 ? Color.orange : Color.secondary)
                 }
@@ -179,8 +179,8 @@ struct HabitsWidgetContent: View {
         if let snapshot {
             let habits = snapshot.habits(at: date)
             if habits.isEmpty {
-                WidgetMessage(symbol: "checkmark.seal", title: "No habits today",
-                              detail: family == .systemSmall ? "Add some in DailyOS" : "Open DailyOS to add habits you want to build.")
+                WidgetMessage(symbol: "checkmark.seal", title: String(localized: "No habits today"),
+                              detail: family == .systemSmall ? String(localized: "Add some in DailyOS") : String(localized: "Open DailyOS to add habits you want to build."))
             } else if family == .systemSmall {
                 let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
                 LazyVGrid(columns: columns, spacing: 8) {
@@ -210,7 +210,7 @@ struct HabitsWidgetContent: View {
             }
         } else {
             WidgetMessage(symbol: "checkmark.seal", title: "DailyOS",
-                          detail: WidgetStore.unavailableReason ?? "Open DailyOS once to set up this widget.")
+                          detail: WidgetStore.unavailableReason ?? String(localized: "Open DailyOS once to set up this widget."))
         }
     }
 }
@@ -252,7 +252,7 @@ private struct FocusLabel: View {
 
     var body: some View {
         let overdue = item.isOverdue(at: now)
-        Text(overdue ? "OVERDUE" : "UP NEXT")
+        Text(overdue ? String(localized: "OVERDUE") : String(localized: "UP NEXT"))
             .font(.caption2.weight(.bold))
             .foregroundStyle(overdue ? Color.orange : Color.secondary)
     }
@@ -371,7 +371,7 @@ private struct HabitButton: View {
                     Text(habit.name)
                         .font(.caption2)
                         .lineLimit(1)
-                    Text(habit.goal > 1 ? "\(habit.count)/\(habit.goal)" : (habit.isComplete ? "Done" : "To do"))
+                    Text(habit.goal > 1 ? "\(habit.count.formatted())/\(habit.goal.formatted())" : (habit.isComplete ? String(localized: "Done") : String(localized: "To do")))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }

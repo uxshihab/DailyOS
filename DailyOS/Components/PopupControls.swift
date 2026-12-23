@@ -109,11 +109,11 @@ struct ReminderActionRow: View {
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
             Button(action: onStart ?? onDone) {
-                Label(onStart == nil ? "Done" : "Start", systemImage: onStart == nil ? "checkmark" : "play.fill")
+                Label(onStart == nil ? String(localized: "Done") : String(localized: "Start"), systemImage: onStart == nil ? "checkmark" : "play.fill")
             }
             .buttonStyle(.popup(.primary, fillsWidth: true, height: height))
             .keyboardShortcut(doneIsDefault ? .defaultAction : nil)
-            .help(onStart == nil ? "Mark as done" : "Start a guided break")
+            .help(onStart == nil ? String(localized: "Mark as done") : String(localized: "Start a guided break"))
 
             HStack(spacing: 0) {
                 Button { onSnooze(nil) } label: {

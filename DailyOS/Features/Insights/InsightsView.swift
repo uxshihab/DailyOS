@@ -7,7 +7,7 @@ enum InsightsRange: Int, CaseIterable, Identifiable {
     case month = 30
 
     var id: Int { rawValue }
-    var title: String { self == .week ? "7 Days" : "30 Days" }
+    var title: String { self == .week ? String(localized: "7 Days") : String(localized: "30 Days") }
 }
 
 struct InsightsView: View {
@@ -51,7 +51,7 @@ private struct InsightsContent: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                PageHeader(title: "Insights", subtitle: "How your days have been going.") {
+                PageHeader(title: String(localized: "Insights"), subtitle: String(localized: "How your days have been going.")) {
                     Picker("Range", selection: $range) {
                         ForEach(InsightsRange.allCases) { Text($0.title).tag($0) }
                     }
@@ -61,25 +61,25 @@ private struct InsightsContent: View {
                 }
 
                 if reminders.isEmpty && logs.isEmpty && activeHabits.isEmpty {
-                    InlineEmptyState(symbol: "chart.bar.xaxis", title: "No insights yet",
-                                     message: "Add reminders or habits and complete them — your trends will appear here.")
+                    InlineEmptyState(symbol: "chart.bar.xaxis", title: String(localized: "No insights yet"),
+                                     message: String(localized: "Add reminders or habits and complete them — your trends will appear here."))
                         .cardStyle(padding: DS.Spacing.xl)
                 } else {
                     TileLayout {
-                        StatTile(title: "Avg. completion", value: Formatters.percent(average), caption: "Last \(days) days",
+                        StatTile(title: String(localized: "Avg. completion"), value: Formatters.percent(average), caption: String(localized: "Last \(days) days"),
                                  symbol: "gauge.with.dots.needle.67percent", tint: .accentColor)
-                        StatTile(title: "Completed", value: "\(outcomes.completed)", caption: "Reminders done",
+                        StatTile(title: String(localized: "Completed"), value: Formatters.number(outcomes.completed), caption: String(localized: "Reminders done"),
                                  symbol: "checkmark.circle.fill", tint: .green)
-                        StatTile(title: "Skipped", value: "\(outcomes.skipped)", caption: "\(outcomes.missed) missed",
+                        StatTile(title: String(localized: "Skipped"), value: Formatters.number(outcomes.skipped), caption: String(localized: "\(outcomes.missed) missed"),
                                  symbol: "forward.end.fill", tint: .orange)
-                        StatTile(title: "Best active streak", value: "\(bestStreak)", caption: bestStreak == 1 ? "day" : "days",
+                        StatTile(title: String(localized: "Best active streak"), value: Formatters.number(bestStreak), caption: bestStreak == 1 ? String(localized: "day") : String(localized: "days"),
                                  symbol: "flame.fill", tint: .red)
                     }
 
                     let week = app.weeklySummary(now: now)
                     if !week.isEmpty {
                         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-                            SectionHeader(title: "Your Week", subtitle: "The last 7 days")
+                            SectionHeader(title: String(localized: "Your Week"), subtitle: String(localized: "The last 7 days"))
                             WeeklySummaryContent(summary: week)
                         }
                         .cardStyle()
@@ -114,7 +114,7 @@ private struct DailyCompletionChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Daily Completion", subtitle: "Share of scheduled reminders completed each day")
+            SectionHeader(title: String(localized: "Daily Completion"), subtitle: String(localized: "Share of scheduled reminders completed each day"))
             Chart {
                 ForEach(summaries) { summary in
                     BarMark(x: .value("Day", summary.day, unit: .day),
@@ -139,7 +139,7 @@ private struct DailyCompletionChart: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: [0.0, 50.0, 100.0]) { value in
                     AxisGridLine()
-                    AxisValueLabel { if let v = value.as(Double.self) { Text("\(Int(v))%") } }
+                    AxisValueLabel { if let v = value.as(Double.self) { Text(Formatters.percent(v / 100)) } }
                 }
             }
             .chartXAxis {
@@ -157,14 +157,14 @@ private struct OutcomeChart: View {
     let outcomes: OutcomeTotals
 
     private var slices: [(name: String, value: Int, color: Color)] {
-        [("Completed", outcomes.completed, .green), ("Skipped", outcomes.skipped, .orange), ("Missed", outcomes.missed, .gray)]
+        [(String(localized: "Completed"), outcomes.completed, .green), (String(localized: "Skipped"), outcomes.skipped, .orange), (String(localized: "Missed"), outcomes.missed, .gray)]
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Completed vs Skipped", subtitle: "Past reminders in this range")
+            SectionHeader(title: String(localized: "Completed vs Skipped"), subtitle: String(localized: "Past reminders in this range"))
             if outcomes.total == 0 {
-                InlineEmptyState(symbol: "chart.pie", title: "No activity yet")
+                InlineEmptyState(symbol: "chart.pie", title: String(localized: "No activity yet"))
             } else {
                 HStack(spacing: DS.Spacing.xl) {
                     Chart(slices, id: \.name) { slice in
@@ -203,9 +203,9 @@ private struct CategoryChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Category Performance", subtitle: "Completion rate by category")
+            SectionHeader(title: String(localized: "Category Performance"), subtitle: String(localized: "Completion rate by category"))
             if stats.isEmpty {
-                InlineEmptyState(symbol: "square.grid.2x2", title: "No scheduled reminders")
+                InlineEmptyState(symbol: "square.grid.2x2", title: String(localized: "No scheduled reminders"))
             } else {
                 Chart(stats) { stat in
                     BarMark(x: .value("Completion", stat.rate * 100), y: .value("Category", stat.category.title))
@@ -229,7 +229,7 @@ private struct ConsistencyChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Weekly Consistency", subtitle: "Average daily completion over the last 8 weeks")
+            SectionHeader(title: String(localized: "Weekly Consistency"), subtitle: String(localized: "Average daily completion over the last 8 weeks"))
             Chart(weeks) { week in
                 AreaMark(x: .value("Week", week.weekStart, unit: .weekOfYear), y: .value("Completion", week.rate * 100))
                     .foregroundStyle(Color.accentColor.opacity(0.12))
@@ -246,7 +246,7 @@ private struct ConsistencyChart: View {
             .chartYAxis {
                 AxisMarks(position: .leading, values: [0.0, 50.0, 100.0]) { value in
                     AxisGridLine()
-                    AxisValueLabel { if let v = value.as(Double.self) { Text("\(Int(v))%") } }
+                    AxisValueLabel { if let v = value.as(Double.self) { Text(Formatters.percent(v / 100)) } }
                 }
             }
             .chartXAxis {
@@ -273,9 +273,9 @@ private struct HabitStreaksCard: View {
         let maxStreak = max(rows.map(\.best).max() ?? 1, 1)
 
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Habit Streaks", subtitle: "Current streak against personal best")
+            SectionHeader(title: String(localized: "Habit Streaks"), subtitle: String(localized: "Current streak against personal best"))
             if rows.isEmpty {
-                InlineEmptyState(symbol: "flame", title: "No habits yet")
+                InlineEmptyState(symbol: "flame", title: String(localized: "No habits yet"))
             } else {
                 ForEach(rows, id: \.habit.uuid) { row in
                     HStack(spacing: DS.Spacing.m) {

@@ -8,10 +8,10 @@ enum MenuBarLabelStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .iconOnly: "Icon only"
-        case .nextReminder: "Next reminder time"
-        case .progress: "Completed today"
-        case .remaining: "Reminders left"
+        case .iconOnly: String(localized: "Icon only")
+        case .nextReminder: String(localized: "Next reminder time")
+        case .progress: String(localized: "Completed today")
+        case .remaining: String(localized: "Reminders left")
         }
     }
 }
@@ -63,22 +63,22 @@ struct MenuBarStatus: Equatable {
         case .iconOnly:
             return nil
         case .nextReminder:
-            if overdue > 0 { return "\(overdue) due" }
+            if overdue > 0 { return String(localized: "\(overdue) due") }
             return nextDue.map { Formatters.time($0, calendar: calendar) }
         case .progress:
-            return total == 0 ? nil : "\(completed)/\(total)"
+            return total == 0 ? nil : "\(Formatters.number(completed))/\(Formatters.number(total))"
         case .remaining:
             guard total > 0 else { return nil }
-            return remaining == 0 ? "Done" : "\(remaining) left"
+            return remaining == 0 ? String(localized: "Done") : String(localized: "\(remaining) left")
         }
     }
 
     /// Spoken description of the menu bar item for VoiceOver.
     func accessibilityDescription(calendar: Calendar = .current) -> String {
-        guard total > 0 else { return "DailyOS, nothing scheduled today" }
-        var parts = ["DailyOS, \(completed) of \(total) done"]
-        if overdue > 0 { parts.append("\(overdue) overdue") }
-        if let nextDue { parts.append("next at \(Formatters.time(nextDue, calendar: calendar))") }
+        guard total > 0 else { return String(localized: "DailyOS, nothing scheduled today") }
+        var parts = [String(localized: "DailyOS, \(completed) of \(total) done")]
+        if overdue > 0 { parts.append(String(localized: "\(overdue) overdue")) }
+        if let nextDue { parts.append(String(localized: "next at \(Formatters.time(nextDue, calendar: calendar))")) }
         return parts.joined(separator: ", ")
     }
 }

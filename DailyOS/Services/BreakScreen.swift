@@ -23,7 +23,7 @@ final class BreakScreen {
             panel.isReleasedWhenClosed = false
             panel.animationBehavior = .none
             panel.backgroundColor = .windowBackgroundColor
-            panel.setAccessibilityLabel("DailyOS break")
+            panel.setAccessibilityLabel(String(localized: "DailyOS break"))
             let container = NSView()
             let hosting = FirstClickHostingView(rootView: AnyView(
                 BreakView(showsCountdown: screen == main).environment(app)))

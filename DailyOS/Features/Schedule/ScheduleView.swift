@@ -4,7 +4,27 @@ import SwiftData
 enum ScheduleMode: String, CaseIterable, Identifiable {
     case day, week, month
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .day: String(localized: "Day")
+        case .week: String(localized: "Week")
+        case .month: String(localized: "Month")
+        }
+    }
+    var previous: String {
+        switch self {
+        case .day: String(localized: "Previous day")
+        case .week: String(localized: "Previous week")
+        case .month: String(localized: "Previous month")
+        }
+    }
+    var next: String {
+        switch self {
+        case .day: String(localized: "Next day")
+        case .week: String(localized: "Next week")
+        case .month: String(localized: "Next month")
+        }
+    }
 }
 
 struct ScheduleView: View {
@@ -34,7 +54,7 @@ struct ScheduleView: View {
             return anchor.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
         case .week:
             let end = calendar.date(byAdding: .day, value: 6, to: range.start) ?? range.start
-            return "\(range.start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day().year()))"
+            return String(localized: "\(range.start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day().year()))")
         case .month:
             return anchor.formatted(.dateTime.month(.wide).year())
         }
@@ -55,12 +75,12 @@ struct ScheduleView: View {
                 .frame(width: 210)
                 ControlGroup {
                     Button { step(-1) } label: { Image(systemName: "chevron.left") }
-                        .help("Previous \(mode.rawValue)")
-                        .accessibilityLabel("Previous \(mode.rawValue)")
+                        .help(mode.previous)
+                        .accessibilityLabel(mode.previous)
                     Button("Today") { withAnimation(.snappy) { anchor = Date() } }
                     Button { step(1) } label: { Image(systemName: "chevron.right") }
-                        .help("Next \(mode.rawValue)")
-                        .accessibilityLabel("Next \(mode.rawValue)")
+                        .help(mode.next)
+                        .accessibilityLabel(mode.next)
                 }
                 .fixedSize()
             }

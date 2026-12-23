@@ -7,10 +7,10 @@ enum PopupCorner: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .topRight: "Top right"
-        case .topLeft: "Top left"
-        case .bottomRight: "Bottom right"
-        case .bottomLeft: "Bottom left"
+        case .topRight: String(localized: "Top right")
+        case .topLeft: String(localized: "Top left")
+        case .bottomRight: String(localized: "Bottom right")
+        case .bottomLeft: String(localized: "Bottom left")
         }
     }
 
@@ -33,9 +33,9 @@ enum PopupSize: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .compact: "Compact"
-        case .regular: "Regular"
-        case .large: "Large"
+        case .compact: String(localized: "Compact")
+        case .regular: String(localized: "Regular")
+        case .large: String(localized: "Large")
         }
     }
 }

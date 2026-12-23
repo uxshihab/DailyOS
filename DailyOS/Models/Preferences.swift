@@ -7,8 +7,8 @@ enum ReminderSound: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .none: "None"
-        case .system: "System Default"
+        case .none: String(localized: "None")
+        case .system: String(localized: "System Default")
         default: systemName ?? rawValue.capitalized
         }
     }
@@ -38,21 +38,21 @@ enum AlertAnimation: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .gentle: "Gentle fade"
-        case .slide: "Slide in"
-        case .bounce: "Bounce"
-        case .pulse: "Pulse"
-        case .none: "None"
+        case .gentle: String(localized: "Gentle fade")
+        case .slide: String(localized: "Slide in")
+        case .bounce: String(localized: "Bounce")
+        case .pulse: String(localized: "Pulse")
+        case .none: String(localized: "None")
         }
     }
 
     var detail: String {
         switch self {
-        case .gentle: "Drifts in softly and settles."
-        case .slide: "Slides in from the edge of the screen."
-        case .bounce: "Pops in with a playful spring."
-        case .pulse: "Fades in, then the icon pulses until you respond."
-        case .none: "Appears instantly without motion."
+        case .gentle: String(localized: "Drifts in softly and settles.")
+        case .slide: String(localized: "Slides in from the edge of the screen.")
+        case .bounce: String(localized: "Pops in with a playful spring.")
+        case .pulse: String(localized: "Fades in, then the icon pulses until you respond.")
+        case .none: String(localized: "Appears instantly without motion.")
         }
     }
 }
@@ -61,7 +61,13 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     case system, light, dark
 
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .system: String(localized: "System")
+        case .light: String(localized: "Light")
+        case .dark: String(localized: "Dark")
+        }
+    }
 }
 
 /// A daily window during which DailyOS holds back notifications.
@@ -132,6 +138,8 @@ enum Prefs {
     static let hasSeenWelcome = "hasSeenWelcome"
     /// "Not Now" on the tip to make alerts persistent.
     static let dismissedBannerTip = "dismissedBannerTip"
+    /// `AppLanguage`. For this Mac, so backups don't carry it.
+    static let language = "language"
     /// When a pause ends. For this Mac, so backups don't carry it.
     static let pausedUntil = "pausedUntil"
     /// When the last weekly summary was shown.

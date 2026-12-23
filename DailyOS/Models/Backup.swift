@@ -71,17 +71,17 @@ enum BackupError: Error, Equatable, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notABackup: "This file isn't a DailyOS backup."
-        case .newerVersion: "This backup was made by a newer version of DailyOS."
-        case .damaged: "This backup is damaged and can't be read."
+        case .notABackup: String(localized: "This file isn't a DailyOS backup.")
+        case .newerVersion: String(localized: "This backup was made by a newer version of DailyOS.")
+        case .damaged: String(localized: "This backup is damaged and can't be read.")
         }
     }
 
     var recoverySuggestion: String? {
         switch self {
-        case .notABackup: "Choose a file ending in .\(BackupArchive.fileExtension), made with Back Up Now or by automatic backups."
-        case .newerVersion: "Update DailyOS, then try again."
-        case .damaged: "Try another backup, such as one of the automatic daily backups."
+        case .notABackup: String(localized: "Choose a file ending in .\(BackupArchive.fileExtension), made with Back Up Now or by automatic backups.")
+        case .newerVersion: String(localized: "Update DailyOS, then try again.")
+        case .damaged: String(localized: "Try another backup, such as one of the automatic daily backups.")
         }
     }
 }
@@ -270,26 +270,27 @@ struct RestorePlan: Equatable {
 
     /// One sentence for the restore sheet.
     func summary(existing: ExistingKeys) -> String {
-        func count(_ n: Int, _ singular: String, _ plural: String) -> String { "\(n) \(n == 1 ? singular : plural)" }
+        func reminderCount(_ n: Int) -> String { n == 1 ? String(localized: "1 reminder") : String(localized: "\(n) reminders") }
+        func habitCount(_ n: Int) -> String { n == 1 ? String(localized: "1 habit") : String(localized: "\(n) habits") }
         var parts: [String] = []
-        if !reminders.isEmpty { parts.append(count(reminders.count, "reminder", "reminders")) }
-        if !habits.isEmpty { parts.append(count(habits.count, "habit", "habits")) }
-        if historyCount > 0 { parts.append(count(historyCount, "history entry", "history entries")) }
+        if !reminders.isEmpty { parts.append(reminderCount(reminders.count)) }
+        if !habits.isEmpty { parts.append(habitCount(habits.count)) }
+        if historyCount > 0 { parts.append(historyCount == 1 ? String(localized: "1 history entry") : String(localized: "\(historyCount) history entries")) }
         let list = Self.join(parts)
 
         if erasesExisting {
-            let current = Self.join([existing.reminderCount > 0 ? count(existing.reminderCount, "reminder", "reminders") : nil,
-                                     existing.habitCount > 0 ? count(existing.habitCount, "habit", "habits") : nil].compactMap { $0 })
-            let restored = list.isEmpty ? "nothing" : list
-            return current.isEmpty ? "Restores \(restored)." : "Replaces your \(current) and their history with \(restored)."
+            let current = Self.join([existing.reminderCount > 0 ? reminderCount(existing.reminderCount) : nil,
+                                     existing.habitCount > 0 ? habitCount(existing.habitCount) : nil].compactMap { $0 })
+            let restored = list.isEmpty ? String(localized: "nothing") : list
+            return current.isEmpty ? String(localized: "Restores \(restored).") : String(localized: "Replaces your \(current) and their history with \(restored).")
         }
-        if list.isEmpty && !preferences.isEmpty { return "Restores settings only: this Mac already has everything else in the backup." }
-        var text = list.isEmpty ? "Nothing to add: this Mac already has everything in the backup." : "Adds \(list)."
+        if list.isEmpty && !preferences.isEmpty { return String(localized: "Restores settings only: this Mac already has everything else in the backup.") }
+        var text = list.isEmpty ? String(localized: "Nothing to add: this Mac already has everything in the backup.") : String(localized: "Adds \(list).")
         let kept = keptReminders + keptHabits
         if kept > 0, !list.isEmpty {
-            text += " \(count(kept, "item is", "items are")) already here and won't change."
+            text += " " + (kept == 1 ? String(localized: "1 item is already here and won't change.") : String(localized: "\(kept) items are already here and won't change."))
         }
-        if !preferences.isEmpty { text += " Settings are restored too." }
+        if !preferences.isEmpty { text += " " + String(localized: "Settings are restored too.") }
         return text
     }
 
@@ -297,7 +298,7 @@ struct RestorePlan: Equatable {
         switch parts.count {
         case 0: ""
         case 1: parts[0]
-        default: parts.dropLast().joined(separator: ", ") + " and " + parts[parts.count - 1]
+        default: String(localized: "\(parts.dropLast().joined(separator: ", ")) and \(parts[parts.count - 1])")
         }
     }
 }
@@ -311,11 +312,11 @@ enum ExportRange: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .week: "Last 7 days"
-        case .month: "Last 30 days"
-        case .quarter: "Last 90 days"
-        case .year: "Last 12 months"
-        case .all: "All time"
+        case .week: String(localized: "Last 7 days")
+        case .month: String(localized: "Last 30 days")
+        case .quarter: String(localized: "Last 90 days")
+        case .year: String(localized: "Last 12 months")
+        case .all: String(localized: "All time")
         }
     }
 
@@ -348,7 +349,7 @@ enum HistoryCSV {
     }
 
     private static func reminderRow(_ log: LogRecord, _ calendar: Calendar) -> [String] {
-        let category: String = ReminderCategory(rawValue: log.category)?.title ?? log.category
+        let category: String = ReminderCategory(rawValue: log.category)?.exportName ?? log.category
         var snoozed = ""
         if let until = log.snoozedUntil { snoozed = date(until, calendar) + " " + time(until, calendar) }
         let logged: String = date(log.loggedAt, calendar) + " " + time(log.loggedAt, calendar)
