@@ -48,8 +48,8 @@ enum AlertAnimation: String, CaseIterable, Identifiable, Codable {
 
     var detail: String {
         switch self {
-        case .gentle: "Fades and settles softly into place."
-        case .slide: "Slides down from the top of the window."
+        case .gentle: "Drifts in softly and settles."
+        case .slide: "Slides down from the top of the screen."
         case .bounce: "Pops in with a playful spring."
         case .pulse: "Fades in, then the icon pulses until you respond."
         case .none: "Appears instantly without motion."
@@ -90,6 +90,8 @@ enum Prefs {
     static let showCompleted = "showCompletedInToday"
     static let showSidebarCounts = "showSidebarCounts"
     static let notificationsEnabled = "notificationsEnabled"
+    /// DailyOS's own popup, or macOS notifications.
+    static let reminderDelivery = "reminderDelivery"
     static let inAppAlerts = "inAppAlerts"
     static let soundsEnabled = "soundsEnabled"
     static let defaultSound = "defaultSound"
@@ -134,6 +136,7 @@ enum Prefs {
             showCompleted: true,
             showSidebarCounts: true,
             notificationsEnabled: true,
+            reminderDelivery: ReminderDelivery.popup.rawValue,
             inAppAlerts: true,
             soundsEnabled: true,
             defaultSound: ReminderSound.glass.rawValue,
@@ -207,6 +210,10 @@ enum Prefs {
     static func shortcut(from store: UserDefaults = .standard) -> KeyCombo? {
         guard store.bool(forKey: globalShortcutEnabled) else { return nil }
         return KeyCombo(storageValue: store.string(forKey: globalShortcut) ?? "").flatMap { $0.isValid ? $0 : nil }
+    }
+
+    static func delivery(from store: UserDefaults = .standard) -> ReminderDelivery {
+        ReminderDelivery(rawValue: store.string(forKey: reminderDelivery) ?? "") ?? .popup
     }
 
     static func smartTiming(from store: UserDefaults = .standard) -> SmartTimingSettings {

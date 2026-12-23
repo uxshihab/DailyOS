@@ -91,7 +91,12 @@ extension AppModel {
         let window = NSWindow(contentViewController: NSHostingController(
             rootView: UpdateView(release: release, phase: phase).environment(self)))
         window.title = "DailyOS Update"
-        window.styleMask = [.titled, .closable]
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
         window.isReleasedWhenClosed = false
         window.center()
         updateWindow = window

@@ -17,7 +17,10 @@ enum NotificationHealth: Equatable {
     /// Works, but banners slide away after a few seconds.
     case banners
 
-    static func evaluate(status: UNAuthorizationStatus, alertStyle: UNAlertStyle, enabledInApp: Bool) -> NotificationHealth {
+    static func evaluate(delivery: ReminderDelivery, status: UNAuthorizationStatus, alertStyle: UNAlertStyle,
+                         enabledInApp: Bool) -> NotificationHealth {
+        // DailyOS's own popups need nothing from macOS.
+        if delivery == .popup { return enabledInApp ? .ready : .offInApp }
         switch status {
         case .notDetermined: return .notAsked
         case .denied: return .denied
@@ -45,7 +48,7 @@ enum NotificationHealth: Equatable {
         case .notAsked: "Allow notifications so DailyOS can remind you"
         case .denied: "Notifications are blocked"
         case .silenced: "DailyOS notifications are hidden"
-        case .offInApp: "Notifications are turned off in DailyOS"
+        case .offInApp: "Reminders are turned off"
         case .banners: "Reminders disappear after a few seconds"
         }
     }
@@ -56,7 +59,7 @@ enum NotificationHealth: Equatable {
         case .notAsked: "Reminders arrive as notifications with Done, Snooze and Skip. Without them you'd only see reminders inside the app."
         case .denied: "macOS isn't showing DailyOS reminders. Turn on Allow Notifications for DailyOS in System Settings."
         case .silenced: "DailyOS is allowed, but its alert style is None. Choose Persistent in System Settings so reminders appear."
-        case .offInApp: "Reminders only appear inside DailyOS until you turn notifications back on."
+        case .offInApp: "Nothing pops up when a reminder is due. You'll only see it inside DailyOS."
         case .banners: "Set DailyOS's alert style to Persistent in System Settings, so each reminder waits until you choose Done, Snooze or Skip."
         }
     }

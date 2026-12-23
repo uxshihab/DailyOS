@@ -84,6 +84,10 @@ jobs:
           grep -q "deeplink selection=habits window=true windows=1" launch-dock.log
           grep -q "deeplink selection=habits window=true windows=1" launch-menubar.log
           grep -q "backup equal=true .* merge-again-adds=0" launch-dock.log
+          grep "LAUNCH-CHECK popup" launch-dock.log launch-menubar.log
+          grep -q "popup early=0 shown=1 visible=true key=false" launch-dock.log
+          grep -q "popup early=0 shown=1 visible=true key=false" launch-menubar.log
+          grep -q "popup-answered cards=0 visible=false" launch-dock.log
           grep -q "about visible=true version=" launch-dock.log
           grep "LAUNCH-CHECK updates" launch-dock.log
           grep -q "updates repository=uxshihab/DailyOS-Releases" launch-dock.log

@@ -5,13 +5,20 @@ import XCTest
 
 final class NotificationHealthTests: XCTestCase {
     private func health(_ status: UNAuthorizationStatus, _ style: UNAlertStyle = .alert, app: Bool = true) -> NotificationHealth {
-        NotificationHealth.evaluate(status: status, alertStyle: style, enabledInApp: app)
+        NotificationHealth.evaluate(delivery: .system, status: status, alertStyle: style, enabledInApp: app)
     }
 
     func testPermissionComesFirst() {
         XCTAssertEqual(health(.notDetermined), .notAsked)
         XCTAssertEqual(health(.denied, .alert, app: false), .denied)
         XCTAssertEqual(health(.authorized, .alert, app: false), .offInApp)
+    }
+
+    func testPopupsNeedNoPermission() {
+        for status in [UNAuthorizationStatus.notDetermined, .denied, .authorized] {
+            XCTAssertEqual(NotificationHealth.evaluate(delivery: .popup, status: status, alertStyle: .none, enabledInApp: true), .ready)
+        }
+        XCTAssertEqual(NotificationHealth.evaluate(delivery: .popup, status: .authorized, alertStyle: .alert, enabledInApp: false), .offInApp)
     }
 
     func testAlertStyle() {

@@ -1,7 +1,7 @@
 # DailyOS
 
-A native macOS daily wellness assistant: scheduled reminders, real system notifications with
-actions, in-app animated alerts, habit tracking and insights. Built with Swift, SwiftUI,
+A native macOS daily wellness assistant: scheduled reminders that pop up in their own
+animated cards, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
 **Status:** Phase 6 (release readiness), on top of Phase 5 (backup, restore and export), Phase 4 (widgets, Shortcuts and Siri), Phase 3 (smart timing), Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
@@ -46,7 +46,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Habits** | Daily goals with counts (for example 8 glasses), chosen days, current and best streaks, a weekly progress strip, tappable week days, archive and restore |
 | **Schedule** | Day (hour by hour), Week (repeating reminders grouped per day) and Month (category dots and completion) views, with previous / today / next navigation |
 | **Insights** | Daily completion bars, completed vs skipped vs missed donut, category performance, 8-week consistency line, habit streaks (Swift Charts) |
-| **Settings** | General (name, launch at login), Appearance (system / light / dark), Notifications (permission, test notification), Sound (default, preview, volume), Animation (style, live preview), reminder defaults, quiet hours, data management |
+| **Settings** | General (name, launch at login), Appearance (system / light / dark), Reminders (popup or macOS notification, sample), Sound (default, preview, volume), Animation (style, live preview), reminder defaults, quiet hours, data management |
 | **Menu bar** | A status item whose ring fills as the day's reminders are done (a dot while something is overdue, a check when all are done), with an optional label: next reminder time, completed count or reminders left. Click for the companion panel: today's progress, the reminder that needs attention (Done, Snooze with durations, Skip), the rest of the day, and habit check-ins. Right-click for Open, New Reminder, Settings and Quit |
 | **Menu-bar-only mode** | Settings → Menu Bar → **Show Dock icon** off: DailyOS starts in the menu bar with no Dock icon or window and stays out of ⌘-Tab. The main window opens from the panel |
 | **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
@@ -56,17 +56,33 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Links** | `dailyos://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open DailyOS at that place, from widgets, Shortcuts or `open` in Terminal |
 | **Backup and restore** | One `.dailyosbackup` file with every reminder, habit, history entry and setting. Restore shows what a backup contains, then either adds what's missing or replaces everything (after saving a safety copy). Automatic daily backups keep the last 7 days. See [Backup and export](#backup-and-export) |
 | **History export** | Reminder and habit history as CSV for Numbers, Excel or Google Sheets, for the last 7, 30 or 90 days, 12 months or all time |
-| **Welcome** | On a first launch with no data: what DailyOS does and your name; then notification setup, before anything else (1. allow notifications, 2. set the alert style to Persistent, each with a live check and the button that does it, plus menu bar and open at login); then a starter set of reminders to pick from. Help → Welcome to DailyOS shows it again |
-| **Notification check** | Until notifications can actually reach you, Today and the menu bar panel show what's wrong and the one button that fixes it: Allow Notifications, Open Notification Settings (blocked, or alert style None) or Turn On (switched off in DailyOS). A softer tip on Today suggests Persistent over banners. Settings → Notifications shows the permission and the alert style. It updates as soon as you come back from System Settings |
+| **Welcome** | On a first launch with no data: what DailyOS does and your name; then how popups look (**Show Me** pops up a sample), with open at login and the menu bar item; then a starter set of reminders to pick from. Help → Welcome to DailyOS shows it again |
+| **Reminder check** | When reminders can't reach you, Today and the menu bar panel say why and show the one button that fixes it. With DailyOS popups that's only when reminders are turned off. With macOS notifications it also covers permission, blocked notifications and the alert style |
 | **About** | DailyOS → About DailyOS: version and build, privacy promises, and shortcuts to the welcome and to Backup & Export |
 | **Updates** | When a new version is published, a popup shows what's new and downloads it, with Skip This Version and Remind Me Later. DailyOS → Check for Updates…, or Settings → Updates. See [Publishing an update](#publishing-an-update) |
 | **Accessibility** | Every icon-only button has a VoiceOver label. Rows have an "Edit Reminder" action in place of double-click. Month days are buttons the keyboard can reach, read as "Monday, December 21, 2 of 3 done". Chart bars read their date and completion. Alert animations follow Reduce Motion |
-| **Notifications** | Real `UNUserNotificationCenter` scheduling: one notification for each reminder, each time it's due, with **Done**, **Snooze** and **Skip** (under the notification's **Options**). Clicking the notification opens DailyOS on that reminder with all its buttons. New installs default to persistent alerts that stay on screen until you choose. While DailyOS is frontmost, an animated in-app alert replaces the banner |
+| **Reminder popups** | DailyOS's own cards, one for each reminder, each time it's due. They float at the top right over any app without taking the keyboard, with a light entrance and a glow that breathes slowly, and wait for **Done**, **Snooze** (with other durations) or **Skip**. No permission needed. Settings → Reminders can switch to macOS notifications, with the same buttons |
 
 Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘5** sections, **⌘0** all reminders,
 **⌘,** settings, and **⌃⌥D** from any app to open the menu bar panel (changeable in Settings).
 
-## How notifications are scheduled
+## How reminders reach you
+
+**DailyOS popups** (the default) need no permission. `ReminderPopupCenter` waits for each
+reminder's time and floats its card in a non-activating `NSPanel`; `PopupQueue` decides what's
+due and how cards stack (Foundation only, unit tested):
+
+- Up to three cards show at once and the rest wait their turn. A reminder never has two
+  cards: a newer time takes the older one's place.
+- Closing a card leaves the reminder due on Today. Answering anywhere, such as in the menu bar
+  or a widget, closes its card.
+- Cards hide in full screen and while mirroring, and come back afterwards.
+- DailyOS must be running. Closing its window is fine, but nothing pops up after you quit it,
+  so the welcome offers to open it at login. Snoozes are restored at the next launch.
+- They also appear during a Focus, because DailyOS can't tell which one is on.
+
+**macOS notifications** are the other choice in Settings → Reminders. They need permission, and
+arrive even after DailyOS has quit. Only one of the two is ever scheduled, from the same plan.
 
 macOS keeps a limited number of pending notifications per app, so DailyOS plans a **rolling
 window**: the soonest 60 occurrences over the next 7 days, skipping quiet hours and anything
@@ -87,9 +103,6 @@ light, dark and highlighted menu bars. The panel follows DailyOS's Theme setting
 item shows is computed by `MenuBarStatus` (Foundation only, unit tested) and refreshed when
 data changes, each minute, on wake and when the day changes.
 
-With the main window closed or hidden, in-app alerts give way to the system notification
-banner, which carries the same Done, Snooze and Skip actions.
-
 ## Smart timing
 
 DailyOS holds reminders back when they can't help, and catches up gently afterwards.
@@ -97,18 +110,18 @@ Configure it in **Settings → Smart Timing**.
 
 | When | What happens |
 |---|---|
-| **You're away**: locked, asleep, the screen saver, or no keyboard or mouse input for 5 minutes (2–15, configurable) | Pending notifications are withdrawn, and the menu bar ring shows pause bars |
+| **You're away**: locked, asleep, the screen saver, or no keyboard or mouse input for 5 minutes (2–15, configurable) | Reminders waiting to pop up are withdrawn, and the menu bar ring shows pause bars |
 | **A full-screen app is in front** for more than 20 seconds (presentations, video, games) | Same, so nothing pops up over your slides |
 | **You're mirroring a display** | Same |
-| **You come back** | Notifications are planned again. A minute later, each reminder that came due in the last 3 hours of the hold arrives as its own notification with Done, Snooze and Skip, once per reminder at its latest time. **When I'm back** can instead send **One summary of what I missed** (no buttons) or **Stay quiet**. Withdrawn snoozes come back |
+| **You come back** | Reminders are planned again. A minute later, each reminder that came due in the last 3 hours of the hold arrives on its own with Done, Snooze and Skip, once per reminder at its latest time. **When I'm back** can instead send **One summary of what I missed** (no buttons) or **Stay quiet**. Withdrawn snoozes come back |
 | **Your time away was a real break** (5 minutes or more, configurable) | Eye care and movement reminders that came due while you were away are logged as done. A repeating break reminder due again within ¾ of its interval also counts |
 
 The panel and Settings show how long you've been at your Mac since your last break. After
 90 minutes it turns orange.
 
-**Focus modes:** macOS already silences DailyOS notifications during a Focus that doesn't
-allow it, and keeps them in Notification Center. Sandboxed apps can't read which Focus is
-on without asking for extra permission, so DailyOS doesn't hold reminders for Focus.
+**Focus modes:** DailyOS popups appear during a Focus. macOS notifications are silenced by a
+Focus that doesn't allow DailyOS. Sandboxed apps can't read which Focus is on without asking
+for extra permission, so DailyOS doesn't hold reminders for one.
 
 The rules live in `Models/SmartTiming.swift` (`PresenceTracker`, `CatchUpPlanner`) as plain
 Foundation code with unit tests. `Services/PresenceMonitor.swift` samples macOS every 10
@@ -260,12 +273,13 @@ DailyOS/
 │                 (ReminderSchedule, ReminderDraft, HabitDraft, categories, templates, preferences,
 │                 menu bar status, key combos, smart timing rules, backup format and CSV export)
 ├── Services/     RecurrenceEngine, NotificationPlanner, InsightsCalculator, HabitProgress,
-│                 NotificationService, SoundService, LaunchAtLoginService, MenuBarController,
+│                 ReminderPopupCenter, NotificationService, SoundService, LaunchAtLoginService, MenuBarController,
 │                 HotKeyService, PresenceMonitor, WidgetBridge, BackupService, stores, sample data
 ├── Features/     Today, Reminders, Habits, Schedule, Insights, Settings, Alerts, MenuBar
 ├── Components/   Reusable views: SymbolTile, CategoryIcon/Badge, ProgressRing, StatTile,
 │                 SectionHeader/PageHeader, WeekdayPicker, FilterChip, TileLayout,
-│                 ShortcutRecorder, WindowAccessor, empty states
+│                 ShortcutRecorder, WindowAccessor, empty states; GlowCard and PopupControls
+│                 (the look shared by the panel, the reminder alert and the update window)
 ├── Intents/      Shortcuts and Siri actions (App Intents), their parameter types and phrases
 ├── Resources/    Asset catalog (app icon, accent colour)
 └── Utilities/    Date and formatting helpers
@@ -280,8 +294,8 @@ Config/           Entitlements (App Sandbox, App Group) and Info.plist additions
 ```
 
 **Architecture.** Views are declarative and send user actions to `AppModel`. `AppModel` calls
-the stores (`ReminderStore`, `HabitStore`) for persistence and `NotificationService` for
-scheduling. Scheduling, validation, streak and analytics rules are plain Swift value types
+the stores (`ReminderStore`, `HabitStore`) for persistence and `ReminderPopupCenter`
+or `NotificationService` for delivery. Scheduling, validation, streak and analytics rules are plain Swift value types
 (Foundation only) in `Models/` and `Services/`, so they can be unit tested without UI.
 Editors work on drafts (`ReminderDraft`, `HabitDraft`) and only write to SwiftData on Save.
 History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay accurate.
@@ -292,7 +306,9 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Create a reminder with each repeat type, edit it, disable it and delete it
 - [ ] Validation: empty title, no days selected, an end time before the start time, a one-time date in the past
 - [ ] Complete, skip, snooze and undo from Today, Schedule (Day) and the context menus
-- [ ] Settings → Notifications → **Send Test Notification**, then use **Done** / **Snooze** / **Skip** from a real reminder notification's **Options**, and click one to open it in DailyOS
+- [ ] Set a reminder a minute ahead and switch to another app: its card animates in at the top right, your typing isn't interrupted, and the first click on **Done**, **Snooze** or **Skip** works
+- [ ] Popups in full screen (with holding turned off), on a second display and on another Space
+- [ ] Settings → Reminders → **macOS notification**: allow it, **Send Test Notification**, then use the buttons under **Options**. Switch back to popups and check only the popup arrives
 - [ ] Settings → Animation → **Preview** each style; check that Reduce Motion is respected
 - [ ] Light, dark and system appearance
 - [ ] Resize the window from the minimum size (920×620) to full screen; Today and Insights switch between one and two columns
@@ -301,10 +317,10 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Right-click the menu bar item: Open DailyOS, New Reminder, Settings and Quit
 - [ ] Press ⌃⌥D in another app to open and close the panel; record a new shortcut; try one another app already uses
 - [ ] Turn off **Show Dock icon**, quit and relaunch: no Dock icon or window; Open DailyOS from the panel works
-- [ ] Smart timing: lock the Mac across a reminder's time; on unlock the ring loses its pause bars and, a minute later, that reminder arrives as its own notification with Done, Snooze and Skip
+- [ ] Smart timing: lock the Mac across a reminder's time; on unlock the ring loses its pause bars and, a minute later, that reminder's card pops up
 - [ ] Set **Away after** to 2 minutes and leave the Mac untouched: the panel says reminders are on hold; touch the mouse and the "At your Mac" timer restarts if you were gone 5+ minutes
 - [ ] Present full screen (Keynote, or a video in full screen) for over 20 seconds: reminders are held; leaving full screen brings them back
-- [ ] Step away across an eye-break reminder for 5+ minutes: it's marked done in Today without a notification
+- [ ] Step away across an eye-break reminder for 5+ minutes: it's marked done in Today without popping up
 - [ ] Widgets (with your team set): add Today (each size) and Habits; click Done and a habit; Today in DailyOS updates within a second
 - [ ] Quit DailyOS, click Done in the widget, relaunch: the reminder is done
 - [ ] Shortcuts app: find the DailyOS actions; run What's Next and Complete Next Reminder with a category
@@ -319,7 +335,7 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] DailyOS → About DailyOS shows the version and build
 - [ ] Publish a version higher than the installed one, then reopen DailyOS: within a few seconds the update popup appears, and Download Update then Quit and Install opens the DMG
 - [ ] Skip This Version: it isn't shown again until a newer one, or Check for Updates…
-- [ ] Turn DailyOS notifications off in System Settings: Today and the menu bar panel show "Notifications are blocked", and the card goes away when you turn them back on and return to DailyOS
+- [ ] With macOS notifications chosen, turn DailyOS off in System Settings: Today and the menu bar panel show "Notifications are blocked", and the card goes away when you turn them back on and return to DailyOS
 - [ ] Set the alert style to Banners: Today shows the Persistent tip; Not Now hides it
 - [ ] VoiceOver (⌘F5): every button on Today, Habits and Schedule is announced by name, and VO-Space on a month day opens it
 - [ ] Full Keyboard Access (System Settings → Keyboard): Tab reaches the month days and the row buttons

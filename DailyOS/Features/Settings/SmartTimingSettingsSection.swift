@@ -38,7 +38,7 @@ struct SmartTimingSettingsSection: View {
         } header: {
             Text("Smart Timing")
         } footer: {
-            Text("Away means locked, asleep, the screen saver, or no keyboard or mouse input. Eye care and movement reminders that come due during a break count as done. During a Focus, macOS already silences DailyOS notifications and keeps them in Notification Center.")
+            Text("Away means locked, asleep, the screen saver, or no keyboard or mouse input. Eye care and movement reminders that come due during a break count as done.")
         }
         .onChange(of: current) { _, _ in app.applySmartTimingSettings() }
     }
