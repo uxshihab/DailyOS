@@ -4,7 +4,7 @@ A native macOS daily wellness assistant: scheduled reminders, real system notifi
 actions, in-app animated alerts, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
-**Status:** Phase 5 (backup, restore and export), on top of Phase 4 (widgets, Shortcuts and Siri), Phase 3 (smart timing), Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
+**Status:** Phase 6 (release readiness), on top of Phase 5 (backup, restore and export), Phase 4 (widgets, Shortcuts and Siri), Phase 3 (smart timing), Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
 
 ## Requirements
 
@@ -56,6 +56,9 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Links** | `dailyos://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open DailyOS at that place, from widgets, Shortcuts or `open` in Terminal |
 | **Backup and restore** | One `.dailyosbackup` file with every reminder, habit, history entry and setting. Restore shows what a backup contains, then either adds what's missing or replaces everything (after saving a safety copy). Automatic daily backups keep the last 7 days. See [Backup and export](#backup-and-export) |
 | **History export** | Reminder and habit history as CSV for Numbers, Excel or Google Sheets, for the last 7, 30 or 90 days, 12 months or all time |
+| **Welcome** | On a first launch with no data: what DailyOS does, your name, a starter set of reminders to pick from, notification permission, menu bar and open-at-login. Help → Welcome to DailyOS shows it again |
+| **About** | DailyOS → About DailyOS: version and build, privacy promises, and shortcuts to the welcome and to Backup & Export |
+| **Accessibility** | Every icon-only button has a VoiceOver label. Rows have an "Edit Reminder" action in place of double-click. Month days are buttons the keyboard can reach, read as "Monday, December 21, 2 of 3 done". Chart bars read their date and completion. Alert animations follow Reduce Motion |
 | **Notifications** | Real `UNUserNotificationCenter` scheduling with **Mark as Done** and **Snooze** actions. While DailyOS is frontmost, an animated in-app alert replaces the banner |
 
 Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘5** sections, **⌘0** all reminders,
@@ -138,6 +141,27 @@ overdue one, else the next one due (`WidgetSnapshot.queue`). Phrases include "Wh
 DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doing in DailyOS".
 **Settings → Widgets & Shortcuts** lists them.
 
+## Download and install
+
+Every push builds a universal (Apple silicon and Intel) Release app and packages it as
+`DailyOS.dmg`. You can download it from the run's **Artifacts** on the Actions page.
+Pushing a version tag such as `v1.0.0` also publishes it as a GitHub Release, with the
+version taken from the tag and the build number from the run.
+
+1. Open `DailyOS.dmg` and drag DailyOS to Applications.
+2. This build is signed ad hoc, not notarized, so the first time you open it macOS says it
+   can't check it for malicious software. Click **Done**, then go to **System Settings →
+   Privacy & Security**, scroll down and click **Open Anyway** next to DailyOS.
+
+To ship a notarized build that opens without that step, and gets working widgets, sign it
+with a Developer ID from a paid Apple Developer account and notarize it with
+`xcrun notarytool`.
+
+The app has a privacy manifest (`PrivacyInfo.xcprivacy`) that declares no tracking and no
+collected data, and gives the reason it reads its own settings (`CA92.1`).
+`Localizable.xcstrings` is the string catalog: Xcode fills it with every interface string
+when you build in Xcode, ready for translation.
+
 ## Backup and export
 
 **Settings → Backup & Export**, or **File → Back Up… / Restore from Backup… / Export History**.
@@ -179,10 +203,14 @@ sample data, restores it into an empty store and checks the result is identical.
    event, as macOS would, and checks that Habits opens in the existing window. It also backs
    up the sample data, restores it into a fresh store, checks the two match exactly, and
    checks that restoring the same backup again adds nothing.
-3. **Snapshots.** Renders every screen, the reminder editor and the menu bar panel in light and
+3. **Snapshots.** Renders every screen, the reminder editor, the restore sheet, each welcome step, the About
+   window and the menu bar panel in light and
    dark mode, plus the minimum window size and every widget size. They are uploaded as the
    `snapshots` artifact. The same run exercises the Shortcuts actions on the demo data and
    prints what Siri would say (`INTENT` lines in the log).
+4. **Release.** Builds the Release configuration for Apple silicon and Intel, verifies the
+   signature, launches it for real and checks it stays up, then packages `DailyOS.dmg`
+   (uploaded as an artifact, and published as a GitHub Release for `v*` tags).
 
 The checks use Debug-only launch arguments (`App/SnapshotRunner.swift`): `--demo` (in-memory
 sample data, no notification prompts), `--snapshots`, `--launch-check` and `--menu-bar-only`.
@@ -253,3 +281,8 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Restore a file that isn't a backup (any .json): a clear message, nothing changes
 - [ ] Export reminder and habit history and open both in Numbers or Excel
 - [ ] Automatic backups: after launch, **Show in Finder** shows today's backup
+- [ ] First launch (delete the app's container, or run `defaults delete com.dailyos.DailyOS hasSeenWelcome` with no data): the welcome appears, and finishing it adds the chosen reminders
+- [ ] DailyOS → About DailyOS shows the version and build
+- [ ] VoiceOver (⌘F5): every button on Today, Habits and Schedule is announced by name, and VO-Space on a month day opens it
+- [ ] Full Keyboard Access (System Settings → Keyboard): Tab reaches the month days and the row buttons
+- [ ] The downloaded `DailyOS.dmg` installs and opens after **Open Anyway**

@@ -37,6 +37,8 @@ struct HabitCard: View {
                 .buttonStyle(.borderless)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .help("More actions")
+                .accessibilityLabel("More actions for \(habit.name)")
             }
 
             HStack(spacing: DS.Spacing.l) {
@@ -63,6 +65,7 @@ struct HabitCard: View {
                         .buttonStyle(.icon)
                         .disabled(count == 0)
                         .help("Remove one")
+                        .accessibilityLabel("Remove one from \(habit.name)")
                     Text("\(count) / \(habit.targetCount) \(habit.unitLabel)")
                         .font(.system(size: 12, weight: .medium))
                         .monospacedDigit()
@@ -70,6 +73,7 @@ struct HabitCard: View {
                     Button { app.habitStore.increment(habit, on: today) } label: { Image(systemName: "plus") }
                         .buttonStyle(.icon)
                         .help("Add one")
+                        .accessibilityLabel("Add one to \(habit.name)")
                 } else {
                     Text(isComplete ? "Completed today" : (isScheduledToday ? "Not done yet" : "Rest day"))
                         .font(.system(size: 12, weight: .medium))

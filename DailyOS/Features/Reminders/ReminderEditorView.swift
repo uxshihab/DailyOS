@@ -177,6 +177,7 @@ struct ReminderEditorView: View {
                 .buttonStyle(.icon)
                 .disabled(draft.sound == .none)
                 .help("Preview sound")
+                .accessibilityLabel("Preview sound")
             }
             Picker("Animation", selection: $draft.alertAnimation) {
                 ForEach(AlertAnimation.allCases) { Text($0.title).tag($0) }

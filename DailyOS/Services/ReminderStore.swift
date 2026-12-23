@@ -84,10 +84,11 @@ final class ReminderStore {
 
     /// Adds the recommended starter reminders that aren't already present. Returns how many were added.
     @discardableResult
-    func addRecommended(defaults: ReminderDraft, calendar: Calendar = .current) -> Int {
+    func addRecommended(defaults: ReminderDraft, templates: [ReminderTemplate] = ReminderCategory.recommendedTemplates,
+                        calendar: Calendar = .current) -> Int {
         let existing = Set(allReminders().map { $0.title.lowercased() })
         var added = 0
-        for template in ReminderCategory.recommendedTemplates where !existing.contains(template.title.lowercased()) {
+        for template in templates where !existing.contains(template.title.lowercased()) {
             var draft = defaults
             draft.schedule.startDate = calendar.startOfDay(for: Date())
             draft.apply(template, calendar: calendar)

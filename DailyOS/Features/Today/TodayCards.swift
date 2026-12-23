@@ -91,6 +91,7 @@ private struct HabitQuickRow: View {
                 Button { app.habitStore.increment(habit, on: day) } label: { Image(systemName: "plus") }
                     .buttonStyle(.icon)
                     .help("Add one")
+                    .accessibilityLabel("Add one to \(habit.name)")
             }
             CompletionButton(isDone: isComplete, tint: habit.color.color) {
                 withAnimation(.snappy) { app.habitStore.toggle(habit, on: day) }

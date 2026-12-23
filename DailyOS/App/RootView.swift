@@ -30,6 +30,11 @@ struct RootView: View {
             RestoreSheet(request: request)
                 .environment(app)
         }
+        .sheet(item: $app.welcome) { request in
+            WelcomeView(request: request)
+                .environment(app)
+                .interactiveDismissDisabled()
+        }
         .overlay(alignment: .top) {
             ZStack {
                 if let alert = app.activeAlert {

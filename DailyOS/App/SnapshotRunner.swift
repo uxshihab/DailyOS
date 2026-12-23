@@ -51,6 +51,10 @@ struct LaunchCheck {
         print("LAUNCH-CHECK deeplink selection=\(app.selection?.id ?? "none") window=\(app.mainWindow?.isVisible ?? false) windows=\(NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }.count)")
         print("LAUNCH-CHECK widgets available=\(app.widgets?.isAvailable ?? false) items=\(app.widgets?.makeSnapshot().items.count ?? -1)")
         backupCheck()
+        app.showAbout()
+        try? await Task.sleep(for: .seconds(0.5))
+        print("LAUNCH-CHECK about visible=\(app.aboutWindow?.isVisible ?? false) version=\(Bundle.main.shortVersion)")
+        app.aboutWindow?.close()
         NSApp.terminate(nil)
     }
 
@@ -143,6 +147,19 @@ struct SnapshotRunner {
             if let sheet = app.mainWindow?.attachedSheet { save(sheet, as: "\(mode)-restore") }
             app.restoreRequest = nil
             await pause(1)
+
+            for step in WelcomeStep.allCases {
+                app.welcome = WelcomeRequest(step: step)
+                await pause(1.5)
+                if let sheet = app.mainWindow?.attachedSheet { save(sheet, as: "\(mode)-welcome-\(step.rawValue + 1)") }
+                app.welcome = nil
+                await pause(1)
+            }
+
+            app.showAbout()
+            await pause(1)
+            if let about = app.aboutWindow { save(about, as: "\(mode)-about") }
+            app.aboutWindow?.close()
 
             app.menuBar?.showPanel()
             await pause(1.5)

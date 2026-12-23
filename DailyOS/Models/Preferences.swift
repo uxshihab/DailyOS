@@ -115,6 +115,9 @@ enum Prefs {
     static let catchUpStyle = "catchUpStyle"
     static let automaticBackups = "automaticBackups"
     static let exportRange = "exportRange"
+    /// Set once the first-launch welcome is finished or skipped. Not part of `defaults`,
+    /// so backups don't carry it to another Mac.
+    static let hasSeenWelcome = "hasSeenWelcome"
 
     static var defaults: [String: Any] {
         [
