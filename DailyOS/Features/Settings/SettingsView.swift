@@ -39,6 +39,7 @@ struct SettingsView: View {
             generalSection
             MenuBarSettingsSection()
             SmartTimingSettingsSection()
+            BreakSettingsSection()
             WidgetsSettingsSection()
             appearanceSection
             NotificationSettingsSection(notifications: app.notifications,

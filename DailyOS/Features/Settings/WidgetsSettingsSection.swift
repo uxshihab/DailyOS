@@ -12,6 +12,7 @@ struct WidgetsSettingsSection: View {
         "Log Hydration in DailyOS",
         "Log <habit> in DailyOS",
         "Snooze my next reminder in DailyOS",
+        "Pause my DailyOS reminders",
         "How am I doing in DailyOS",
     ]
 

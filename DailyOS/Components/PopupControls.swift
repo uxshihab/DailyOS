@@ -92,11 +92,13 @@ extension ButtonStyle where Self == PopupButtonStyle {
     }
 }
 
-/// Done, Snooze (with other durations behind the arrow) and Skip, in one row.
+/// Done, Snooze (with other durations behind the arrow) and Skip, in one row. With `onStart`,
+/// Start takes Done's place and Done moves behind the arrow.
 struct ReminderActionRow: View {
     let snoozeMinutes: Int
     /// Return marks the reminder done. Only where nothing else could be typing.
     var doneIsDefault = false
+    var onStart: (() -> Void)?
     let onDone: () -> Void
     /// `nil` means the reminder's own snooze time.
     let onSnooze: (Int?) -> Void
@@ -105,11 +107,12 @@ struct ReminderActionRow: View {
 
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
-            Button(action: onDone) {
-                Label("Done", systemImage: "checkmark")
+            Button(action: onStart ?? onDone) {
+                Label(onStart == nil ? "Done" : "Start", systemImage: onStart == nil ? "checkmark" : "play.fill")
             }
             .buttonStyle(.popup(.primary, fillsWidth: true))
             .keyboardShortcut(doneIsDefault ? .defaultAction : nil)
+            .help(onStart == nil ? "Mark as done" : "Start a guided break")
 
             HStack(spacing: 0) {
                 Button { onSnooze(nil) } label: {
@@ -119,9 +122,16 @@ struct ReminderActionRow: View {
                 .help("Snooze for \(Formatters.duration(minutes: snoozeMinutes))")
                 .accessibilityLabel("Snooze for \(Formatters.duration(minutes: snoozeMinutes))")
                 Menu {
-                    ForEach(ReminderDraft.snoozeOptions, id: \.self) { minutes in
-                        Button(Formatters.duration(minutes: minutes)) { onSnooze(minutes) }
+                    if onStart != nil {
+                        Button("Mark as Done", action: onDone)
+                        Divider()
                     }
+                    Section("Snooze For") {
+                        ForEach(ReminderDraft.snoozeOptions, id: \.self) { minutes in
+                            Button(Formatters.duration(minutes: minutes)) { onSnooze(minutes) }
+                        }
+                    }
+                    PauseMenuItems()
                 } label: {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .bold))
@@ -133,8 +143,8 @@ struct ReminderActionRow: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("Snooze for longer or shorter")
-                .accessibilityLabel("Snooze for another time")
+                .help("Other snooze times, and pause")
+                .accessibilityLabel("More choices")
             }
             .font(.system(size: 13, weight: .medium))
             .background(Capsule().fill(isOnGlow ? Color.dsGlowControl.opacity(0.85) : Color.primary.opacity(0.075)))

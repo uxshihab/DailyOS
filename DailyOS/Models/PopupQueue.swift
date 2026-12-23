@@ -39,9 +39,15 @@ struct PopupQueue {
 
     mutating func add(_ item: PopupItem) { pending[item.identifier] = item }
 
-    /// Replaces planned occurrences; snoozes and catch-ups are left alone.
-    mutating func replaceOccurrences(with items: [PopupItem]) {
-        removePending(prefix: NotificationPlanner.occurrencePrefix)
+    /// Drops everything due after `now`, and keeps what's already waiting to be shown.
+    mutating func removeUpcoming(after now: Date) {
+        pending = pending.filter { $0.value.fireDate <= now }
+    }
+
+    /// Replaces planned occurrences; snoozes and catch-ups are left alone. So is anything
+    /// already due by `now` and waiting for you to stop typing, which a new plan leaves out.
+    mutating func replaceOccurrences(with items: [PopupItem], now: Date = .distantPast) {
+        pending = pending.filter { !$0.key.hasPrefix(NotificationPlanner.occurrencePrefix) || $0.value.fireDate <= now }
         items.forEach { add($0) }
     }
 

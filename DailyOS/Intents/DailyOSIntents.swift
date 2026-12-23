@@ -72,6 +72,36 @@ struct SnoozeNextReminderIntent: AppIntent {
     }
 }
 
+struct PauseRemindersIntent: AppIntent {
+    static var title: LocalizedStringResource = "Pause Reminders"
+    static var description = IntentDescription("Stops DailyOS reminders for a number of minutes. They start again on their own.")
+
+    @Parameter(title: "Minutes", default: 60, inclusiveRange: (1, 1440)) var minutes: Int
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Pause reminders for \(\.$minutes) minutes")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let app = try runningModel()
+        app.pauseReminders(until: Date().addingTimeInterval(Double(minutes) * 60))
+        let text = "Reminders are paused \(app.pauseText ?? "")."
+        return .result(value: text, dialog: "\(text)")
+    }
+}
+
+struct ResumeRemindersIntent: AppIntent {
+    static var title: LocalizedStringResource = "Resume Reminders"
+    static var description = IntentDescription("Ends a pause, so DailyOS reminders pop up again.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        try runningModel().resumeReminders()
+        return .result(dialog: "Reminders are back on.")
+    }
+}
+
 struct LogHabitIntent: AppIntent {
     static var title: LocalizedStringResource = "Log Habit"
     static var description = IntentDescription("Adds one check-in to a DailyOS habit for today.")
@@ -204,6 +234,10 @@ struct DailyOSShortcuts: AppShortcutsProvider {
         AppShortcut(intent: SnoozeNextReminderIntent(),
                     phrases: ["Snooze my next reminder in \(.applicationName)"],
                     shortTitle: "Snooze Next", systemImageName: "zzz")
+        AppShortcut(intent: PauseRemindersIntent(),
+                    phrases: ["Pause \(.applicationName)",
+                              "Pause my \(.applicationName) reminders"],
+                    shortTitle: "Pause Reminders", systemImageName: "pause.circle")
         AppShortcut(intent: LogHabitIntent(),
                     phrases: ["Log \(\.$habit) in \(.applicationName)",
                               "Log a habit in \(.applicationName)"],

@@ -71,14 +71,15 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         guard let button = statusItem.button else { return }
         let style = MenuBarLabelStyle(rawValue: UserDefaults.standard.string(forKey: Prefs.menuBarLabel) ?? "") ?? .nextReminder
         button.image = StatusIcon.image(progress: status.progress, isAllDone: status.isAllDone,
-                                        hasOverdue: status.overdue > 0, isHeld: app.holdReason != nil)
+                                        hasOverdue: status.overdue > 0, isHeld: app.holdReason != nil || app.isPaused)
         if let label = status.label(style: style) {
             button.title = label
             button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         } else {
             button.title = ""
         }
-        let held = app.holdReason.map { ", reminders on hold \($0.phrase)" } ?? ""
+        let held = app.pauseText.map { ", reminders paused \($0)" }
+            ?? app.holdReason.map { ", reminders on hold \($0.phrase)" } ?? ""
         button.setAccessibilityLabel(status.accessibilityDescription() + held)
     }
 
@@ -130,6 +131,20 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         menu.addItem(item("Open DailyOS", action: #selector(openApp)))
         menu.addItem(item("New Reminder…", action: #selector(newReminder)))
         menu.addItem(.separator())
+        if app.isPaused {
+            menu.addItem(item("Resume Reminders", action: #selector(resume)))
+        } else {
+            let choices = NSMenu()
+            for option in PauseOption.allCases {
+                let choice = item(option.title, action: #selector(pause(_:)))
+                choice.representedObject = option.rawValue
+                choices.addItem(choice)
+            }
+            let pauseItem = NSMenuItem(title: "Pause Reminders", action: nil, keyEquivalent: "")
+            pauseItem.submenu = choices
+            menu.addItem(pauseItem)
+        }
+        menu.addItem(.separator())
         menu.addItem(item("Settings…", action: #selector(openSettings)))
         menu.addItem(.separator())
         menu.addItem(item("Quit DailyOS", action: #selector(quit)))
@@ -147,6 +162,11 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     @objc private func openApp() { app.showMainWindow() }
     @objc private func newReminder() { app.showMainWindow(); app.newReminder() }
     @objc private func openSettings() { app.showMainWindow(selecting: .settings) }
+    @objc private func resume() { app.resumeReminders() }
+    @objc private func pause(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let option = PauseOption(rawValue: raw) else { return }
+        app.pauseReminders(option)
+    }
     @objc private func quit() { NSApp.terminate(nil) }
 }
 

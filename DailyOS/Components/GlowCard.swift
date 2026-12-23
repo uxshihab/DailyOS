@@ -65,21 +65,22 @@ struct GlowBackground: View {
 private struct DotTexture: View {
     let isDark: Bool
 
-    private static let spacing: CGFloat = 5
     private static let dotsPerPatch = 5
 
     var body: some View {
         Canvas { context, size in
             let strengths = isDark ? [0.05, 0.10, 0.16, 0.24] : [0.04, 0.07, 0.11, 0.16]
+            // Coarser across a whole screen, where a fine grid would be needless work.
+            let spacing: CGFloat = size.width > 900 ? 9 : 5
             // One path for each strength keeps this to four fills, however large the card.
             var paths = Array(repeating: Path(), count: strengths.count)
-            let columns = Int(size.width / Self.spacing) + 1
-            let rows = Int(size.height / Self.spacing) + 1
+            let columns = Int(size.width / spacing) + 1
+            let rows = Int(size.height / spacing) + 1
             for row in 0..<rows {
                 for column in 0..<columns {
                     let patch = Self.patch(column / Self.dotsPerPatch, row / Self.dotsPerPatch)
-                    let x = (CGFloat(column) + 0.5) * Self.spacing
-                    let y = (CGFloat(row) + 0.5) * Self.spacing
+                    let x = (CGFloat(column) + 0.5) * spacing
+                    let y = (CGFloat(row) + 0.5) * spacing
                     paths[patch].addEllipse(in: CGRect(x: x - 0.6, y: y - 0.6, width: 1.2, height: 1.2))
                 }
             }

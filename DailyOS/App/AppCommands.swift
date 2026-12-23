@@ -30,6 +30,17 @@ struct AppCommands: Commands {
                 Button("Habit History (CSV)…") { app.exportHistory(.habits, range: currentRange) }
             }
         }
+        CommandMenu("Reminders") {
+            if app.isPaused {
+                Button("Resume Reminders") { app.resumeReminders() }
+            } else {
+                Menu("Pause Reminders") {
+                    ForEach(PauseOption.allCases) { option in
+                        Button(option.title) { app.pauseReminders(option) }
+                    }
+                }
+            }
+        }
         CommandMenu("Go") {
             ForEach(Array(SidebarItem.primary.enumerated()), id: \.element) { index, item in
                 Button(item.title) { app.selection = item }

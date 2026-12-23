@@ -9,6 +9,7 @@ struct SmartTimingSettingsSection: View {
     @AppStorage(Prefs.holdWhileMirroring) private var holdWhileMirroring = true
     @AppStorage(Prefs.countAwayAsBreak) private var countAwayAsBreak = true
     @AppStorage(Prefs.breakMinutes) private var breakMinutes = 5
+    @AppStorage(Prefs.waitWhileTyping) private var waitWhileTyping = true
     @AppStorage(Prefs.catchUpStyle) private var catchUpStyle = CatchUpStyle.each.rawValue
 
     private var current: SmartTimingSettings {
@@ -27,6 +28,7 @@ struct SmartTimingSettingsSection: View {
             .disabled(!holdWhenAway)
             Toggle("Hold while a full-screen app is in front", isOn: $holdInFullScreen)
             Toggle("Hold while mirroring a display", isOn: $holdWhileMirroring)
+            Toggle("Wait for a gap when I'm typing", isOn: $waitWhileTyping)
             Toggle("Count time away as a break", isOn: $countAwayAsBreak)
             Picker("A break is at least", selection: $breakMinutes) {
                 ForEach(SmartTimingSettings.breakOptions, id: \.self) { Text("\($0) minutes").tag($0) }
@@ -38,7 +40,7 @@ struct SmartTimingSettingsSection: View {
         } header: {
             Text("Smart Timing")
         } footer: {
-            Text("Away means locked, asleep, the screen saver, or no keyboard or mouse input. Eye care and movement reminders that come due during a break count as done.")
+            Text("Away means locked, asleep, the screen saver, or no keyboard or mouse input. Eye care and movement reminders that come due during a break count as done. While you type, a popup waits for a gap of 3 seconds, up to a minute.")
         }
         .onChange(of: current) { _, _ in app.applySmartTimingSettings() }
     }
@@ -50,7 +52,10 @@ struct PresenceStatusLine: View {
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            if let hold = app.holdReason {
+            if let pause = app.pauseText {
+                Label("Reminders paused \(pause)", systemImage: "pause.circle.fill")
+                    .foregroundStyle(.secondary)
+            } else if let hold = app.holdReason {
                 Label("Reminders on hold \(hold.phrase)", systemImage: "pause.circle.fill")
                     .foregroundStyle(.secondary)
             } else if let since = app.activeSince {

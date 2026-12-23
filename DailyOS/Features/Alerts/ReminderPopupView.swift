@@ -79,7 +79,8 @@ struct ReminderPopupCard: View {
                 }
                 .buttonStyle(.popup(.primary, fillsWidth: true))
             } else {
-                ReminderActionRow(snoozeMinutes: card.snoozeMinutes) {
+                ReminderActionRow(snoozeMinutes: card.snoozeMinutes,
+                                  onStart: app.breakGuide(for: card).map { guide in { app.startBreak(card, guide: guide) } }) {
                     app.answer(card, .done)
                 } onSnooze: { minutes in
                     app.answer(card, .snooze(minutes))

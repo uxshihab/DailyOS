@@ -115,6 +115,10 @@ enum Prefs {
     static let countAwayAsBreak = "countAwayAsBreak"
     static let breakMinutes = "breakMinutes"
     static let catchUpStyle = "catchUpStyle"
+    static let waitWhileTyping = "waitWhileTyping"
+    static let guidedBreaks = "guidedBreaks"
+    static let eyeBreakSeconds = "eyeBreakSeconds"
+    static let movementBreakSeconds = "movementBreakSeconds"
     static let automaticBackups = "automaticBackups"
     static let exportRange = "exportRange"
     static let automaticUpdateChecks = "automaticUpdateChecks"
@@ -123,6 +127,8 @@ enum Prefs {
     static let hasSeenWelcome = "hasSeenWelcome"
     /// "Not Now" on the tip to make alerts persistent.
     static let dismissedBannerTip = "dismissedBannerTip"
+    /// When a pause ends. For this Mac, so backups don't carry it.
+    static let pausedUntil = "pausedUntil"
     /// Update state for this Mac.
     static let lastUpdateCheck = "lastUpdateCheck"
     static let skippedUpdateVersion = "skippedUpdateVersion"
@@ -160,6 +166,10 @@ enum Prefs {
             countAwayAsBreak: true,
             breakMinutes: 5,
             catchUpStyle: CatchUpStyle.each.rawValue,
+            waitWhileTyping: true,
+            guidedBreaks: true,
+            eyeBreakSeconds: 20,
+            movementBreakSeconds: 120,
             automaticBackups: true,
             exportRange: ExportRange.month.rawValue,
             automaticUpdateChecks: true,

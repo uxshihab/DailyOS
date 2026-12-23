@@ -46,6 +46,7 @@ private struct MenuBarPanelContent: View {
         let todaysHabits = habits.filter { !$0.isArchived && $0.progress().isScheduled(on: now) }
 
         let sections = VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+            PausedCard()
             NotificationHealthCard(notifications: app.notifications, style: .compact, blockingOnly: true)
             if reminders.isEmpty {
                 welcome
@@ -91,7 +92,7 @@ private struct MenuBarPanelContent: View {
                     }
                 }
                 .font(.system(size: 12))
-                PresenceStatusLine()
+                if !app.isPaused { PresenceStatusLine() }
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -197,6 +198,16 @@ private struct MenuBarPanelContent: View {
             Spacer()
             Button("Open DailyOS") { app.showMainWindow() }
                 .buttonStyle(.popup(.quiet, height: 28))
+            Menu { PauseMenuItems() } label: {
+                Image(systemName: app.isPaused ? "play.circle" : "pause.circle")
+            }
+            .menuStyle(.button)
+            .buttonStyle(.icon)
+            .foregroundStyle(app.isPaused ? Color.dsBrand : Color.secondary)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(app.isPaused ? "Reminders are paused" : "Pause reminders")
+            .accessibilityLabel(app.isPaused ? "Reminders are paused" : "Pause reminders")
             Menu {
                 Button("Settings…") { app.showMainWindow(selecting: .settings) }
                 Divider()

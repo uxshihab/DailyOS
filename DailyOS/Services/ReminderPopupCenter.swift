@@ -11,6 +11,8 @@ final class ReminderPopupCenter {
 
     /// Called with reminders that have just come due.
     @ObservationIgnored var onDue: (([PopupItem]) -> Void)?
+    /// Asked, with how late the earliest one is, before anything due pops up.
+    @ObservationIgnored var shouldWait: ((TimeInterval) -> Bool)?
     @ObservationIgnored private(set) var panel: NSPanel?
     @ObservationIgnored private var hosting: NSView?
     @ObservationIgnored private let makeContent: (ReminderPopupCenter) -> AnyView
@@ -31,13 +33,14 @@ final class ReminderPopupCenter {
     }
 
     var pendingCount: Int { queue.pending.count }
+    var nextFire: Date? { queue.nextFire }
 
     // MARK: Schedule
 
     func replaceOccurrences(with items: [PopupItem]) {
         // A reminder due this very second is no longer in the new plan, so show it first.
         fireDue()
-        queue.replaceOccurrences(with: items)
+        queue.replaceOccurrences(with: items, now: Date())
         arm()
     }
 
@@ -48,6 +51,12 @@ final class ReminderPopupCenter {
 
     func removePending(prefix: String) {
         queue.removePending(prefix: prefix)
+        arm()
+    }
+
+    /// Keeps anything already due and waiting for a better moment.
+    func removeUpcoming() {
+        queue.removeUpcoming(after: Date())
         arm()
     }
 
@@ -83,7 +92,10 @@ final class ReminderPopupCenter {
                                                              reason: "Waiting to show a reminder")
         }
         // Looking at least once a minute keeps up with sleep and clock changes.
-        let delay = min(max(next.timeIntervalSinceNow, 0.05), 60)
+        // Something still here after its time is waiting for a better moment: look again in a
+        // second while you type, and less often through a hold or a long break.
+        let late = -next.timeIntervalSinceNow
+        let delay = late < 0 ? min(max(-late, 0.05), 60) : (late < TypingPause.longestWait ? 1 : 15)
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 self?.fireDue()
@@ -96,7 +108,9 @@ final class ReminderPopupCenter {
     }
 
     private func fireDue() {
-        let due = queue.takeDue(now: Date())
+        let now = Date()
+        guard let next = queue.nextFire, next <= now, shouldWait?(now.timeIntervalSince(next)) != true else { return }
+        let due = queue.takeDue(now: now)
         if !due.isEmpty { onDue?(due) }
     }
 
@@ -182,7 +196,7 @@ final class ReminderPopupCenter {
     }
 
     private func makePanel() -> NSPanel {
-        let panel = PopupPanel(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+        let panel = OverlayPanel(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
@@ -209,12 +223,12 @@ final class ReminderPopupCenter {
 }
 
 /// Can take the keyboard when clicked for it, but never becomes the main window.
-private final class PopupPanel: NSPanel {
+final class OverlayPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 }
 
 /// The first click on a button works, even though another app is active.
-private final class FirstClickHostingView: NSHostingView<AnyView> {
+final class FirstClickHostingView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
