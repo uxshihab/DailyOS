@@ -148,7 +148,7 @@ enum Prefs {
             holdWhileMirroring: true,
             countAwayAsBreak: true,
             breakMinutes: 5,
-            catchUpStyle: CatchUpStyle.summary.rawValue,
+            catchUpStyle: CatchUpStyle.each.rawValue,
             automaticBackups: true,
             exportRange: ExportRange.month.rawValue,
         ]
@@ -207,7 +207,7 @@ enum Prefs {
                             holdWhileMirroring: store.bool(forKey: holdWhileMirroring),
                             countAwayAsBreak: store.bool(forKey: countAwayAsBreak),
                             breakMinutes: max(store.integer(forKey: breakMinutes), 1),
-                            catchUp: CatchUpStyle(rawValue: store.string(forKey: catchUpStyle) ?? "") ?? .summary)
+                            catchUp: CatchUpStyle(rawValue: store.string(forKey: catchUpStyle) ?? "") ?? .each)
     }
 
     static func quietHours(from store: UserDefaults = .standard) -> QuietHours {

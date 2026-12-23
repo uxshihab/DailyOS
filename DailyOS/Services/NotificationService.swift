@@ -17,6 +17,7 @@ struct NotificationRequestSpec {
 enum NotificationAction {
     case complete(UUID, Date)
     case snooze(UUID, Date)
+    case skip(UUID, Date)
     case open(UUID, Date)
     /// A catch-up summary was clicked.
     case openToday
@@ -27,6 +28,7 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
     static let categoryIdentifier = "DAILYOS_REMINDER"
     static let completeActionIdentifier = "DAILYOS_COMPLETE"
     static let snoozeActionIdentifier = "DAILYOS_SNOOZE"
+    static let skipActionIdentifier = "DAILYOS_SKIP"
     private static let testPrefix = "test."
     static let catchUpPrefix = "catchup."
 
@@ -50,9 +52,14 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
         super.init()
         guard let center else { return }
         center.delegate = self
-        let complete = UNNotificationAction(identifier: Self.completeActionIdentifier, title: "Mark as Done", options: [])
-        let snooze = UNNotificationAction(identifier: Self.snoozeActionIdentifier, title: "Snooze", options: [])
-        let category = UNNotificationCategory(identifier: Self.categoryIdentifier, actions: [complete, snooze],
+        let complete = UNNotificationAction(identifier: Self.completeActionIdentifier, title: "Done", options: [],
+                                            icon: UNNotificationActionIcon(systemImageName: "checkmark.circle"))
+        let snooze = UNNotificationAction(identifier: Self.snoozeActionIdentifier, title: "Snooze", options: [],
+                                          icon: UNNotificationActionIcon(systemImageName: "zzz"))
+        let skip = UNNotificationAction(identifier: Self.skipActionIdentifier, title: "Skip", options: [],
+                                        icon: UNNotificationActionIcon(systemImageName: "forward"))
+        // Dismissing a notification without choosing is reported too, so it stays on Today as due.
+        let category = UNNotificationCategory(identifier: Self.categoryIdentifier, actions: [complete, snooze, skip],
                                               intentIdentifiers: [], options: [])
         center.setNotificationCategories([category])
     }
@@ -259,6 +266,10 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
                 onAction(.complete(parsed.id, parsed.occurrence))
             case Self.snoozeActionIdentifier:
                 onAction(.snooze(parsed.id, parsed.occurrence))
+            case Self.skipActionIdentifier:
+                onAction(.skip(parsed.id, parsed.occurrence))
+            case UNNotificationDismissActionIdentifier:
+                break
             default:
                 onAction(.open(parsed.id, parsed.occurrence))
             }

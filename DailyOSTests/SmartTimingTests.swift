@@ -143,6 +143,19 @@ final class CatchUpPlannerTests: XCTestCase {
         XCTAssertEqual(plan.summarize.count, 1)
     }
 
+    func testEachMissedReminderIsTheDefaultAndMatchesTheSummary() {
+        XCTAssertEqual(SmartTimingSettings().catchUp, .each)
+        let candidates = [candidate(water, "Drink water", .hydration, at: 20),
+                          candidate(water, "Drink water", .hydration, at: 30),
+                          candidate(vitamins, "Take vitamins", .personalCare, at: 35)]
+        let hold = HoldPeriod(reason: .away, start: at(10), end: at(40))
+        var summary = settings
+        summary.catchUp = .summary
+        let each = CatchUpPlanner.plan(candidates: candidates, hold: hold, breakPeriod: nil, settings: settings)
+        XCTAssertEqual(each.summarize.map(\.date), [at(30), at(35)], "One notification per reminder, its latest time")
+        XCTAssertEqual(CatchUpPlanner.plan(candidates: candidates, hold: hold, breakPeriod: nil, settings: summary), each)
+    }
+
     func testQuietStyleAndDisabledBreaks() {
         let candidates = [candidate(eyes, "Eye break", .eyeCare, at: 20, interval: 20),
                           candidate(water, "Drink water", .hydration, at: 30)]

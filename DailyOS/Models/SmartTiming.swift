@@ -35,12 +35,15 @@ enum HoldReason: String, Equatable {
 
 /// What to do about reminders that came due during a hold.
 enum CatchUpStyle: String, CaseIterable, Identifiable {
+    /// Each missed reminder arrives as its own notification, with Done, Snooze and Skip.
+    case each
     case summary, quiet
 
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .summary: "Summarize what I missed"
+        case .each: "Remind me of each one"
+        case .summary: "One summary of what I missed"
         case .quiet: "Stay quiet"
         }
     }
@@ -53,7 +56,7 @@ struct SmartTimingSettings: Equatable {
     var holdWhileMirroring = true
     var countAwayAsBreak = true
     var breakMinutes = 5
-    var catchUp = CatchUpStyle.summary
+    var catchUp = CatchUpStyle.each
 
     static let awayOptions = [2, 5, 10, 15]
     static let breakOptions = [3, 5, 10, 15]
@@ -199,7 +202,8 @@ struct CatchUpCandidate: Equatable {
 struct CatchUpPlan: Equatable {
     /// Break reminders satisfied by time away: logged as done.
     var autoComplete: [CatchUpCandidate] = []
-    /// Reminders to mention in one gentle summary, at most one per reminder.
+    /// Reminders missed during the hold, at most one per reminder (its latest time): each
+    /// sent as its own notification, or listed in one summary.
     var summarize: [CatchUpCandidate] = []
 
     var isEmpty: Bool { autoComplete.isEmpty && summarize.isEmpty }
@@ -228,7 +232,7 @@ enum CatchUpPlanner {
             }
         }
 
-        if settings.catchUp == .summary, let hold {
+        if settings.catchUp != .quiet, let hold {
             let windowStart = max(hold.start, hold.end.addingTimeInterval(-SmartTimingSettings.catchUpWindow))
             let missed = open.filter {
                 !handled.contains($0.key) && $0.dueDate >= windowStart && $0.dueDate < hold.end

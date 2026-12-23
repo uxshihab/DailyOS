@@ -148,6 +148,15 @@ struct SnapshotRunner {
             app.restoreRequest = nil
             await pause(1)
 
+            app.selection = .today
+            if let reminder = app.reminderStore.allReminders().first(where: { $0.title.contains("eye") }) ?? app.reminderStore.allReminders().first {
+                app.showAlert(for: reminder, occurrence: Date(), animation: AlertAnimation.none)
+                await pause(1.5)
+                if let window = app.mainWindow { save(window, as: "\(mode)-alert") }
+                app.dismissAlert()
+                await pause(1)
+            }
+
             for step in WelcomeStep.allCases {
                 app.welcome = WelcomeRequest(step: step)
                 await pause(1.5)
