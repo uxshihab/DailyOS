@@ -1,0 +1,299 @@
+import SwiftUI
+import SwiftData
+import Charts
+
+enum InsightsRange: Int, CaseIterable, Identifiable {
+    case week = 7
+    case month = 30
+
+    var id: Int { rawValue }
+    var title: String { self == .week ? "7 Days" : "30 Days" }
+}
+
+struct InsightsView: View {
+    @State private var range: InsightsRange = .week
+
+    var body: some View {
+        InsightsContent(range: $range, now: Date())
+            .navigationTitle("Insights")
+    }
+}
+
+private struct InsightsContent: View {
+    @Binding var range: InsightsRange
+    let now: Date
+
+    @Query(sort: \Reminder.createdAt) private var reminders: [Reminder]
+    @Query private var logs: [ReminderLog]
+    @Query(sort: [SortDescriptor(\Habit.sortOrder), SortDescriptor(\Habit.createdAt)]) private var habits: [Habit]
+    @State private var width: CGFloat = 1_000
+
+    init(range: Binding<InsightsRange>, now: Date) {
+        _range = range
+        self.now = now
+        // Enough history for the 8-week consistency chart.
+        let start = Calendar.current.date(byAdding: .day, value: -60, to: Calendar.current.startOfDay(for: now)) ?? now
+        _logs = Query(filter: #Predicate<ReminderLog> { $0.occurrenceDate >= start })
+    }
+
+    var body: some View {
+        let calculator = InsightsCalculator(reminders: reminders.map(\.snapshot), logs: logs.map(\.snapshot))
+        let days = range.rawValue
+        let daily = calculator.dailySummaries(days: days, endingOn: now)
+        let outcomes = calculator.outcomes(days: days, now: now)
+        let categories = calculator.categoryPerformance(days: days, endingOn: now)
+        let weeks = calculator.weeklyConsistency(weeks: 8, endingOn: now)
+        let average = calculator.averageRate(days: days, endingOn: now)
+        let activeHabits = habits.filter { !$0.isArchived }
+        let bestStreak = activeHabits.map { $0.progress().currentStreak(asOf: now) }.max() ?? 0
+        let isWide = width >= DS.wideLayoutWidth
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                PageHeader(title: "Insights", subtitle: "How your days have been going.") {
+                    Picker("Range", selection: $range) {
+                        ForEach(InsightsRange.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 180)
+                }
+
+                if reminders.isEmpty && logs.isEmpty && activeHabits.isEmpty {
+                    InlineEmptyState(symbol: "chart.bar.xaxis", title: "No insights yet",
+                                     message: "Add reminders or habits and complete them — your trends will appear here.")
+                        .cardStyle(padding: DS.Spacing.xl)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: DS.Spacing.l)], spacing: DS.Spacing.l) {
+                        StatTile(title: "Avg. completion", value: Formatters.percent(average), caption: "Last \(days) days",
+                                 symbol: "gauge.with.dots.needle.67percent", tint: .accentColor)
+                        StatTile(title: "Completed", value: "\(outcomes.completed)", caption: "Reminders done",
+                                 symbol: "checkmark.circle.fill", tint: .green)
+                        StatTile(title: "Skipped", value: "\(outcomes.skipped)", caption: "\(outcomes.missed) missed",
+                                 symbol: "forward.end.fill", tint: .orange)
+                        StatTile(title: "Best active streak", value: "\(bestStreak)", caption: bestStreak == 1 ? "day" : "days",
+                                 symbol: "flame.fill", tint: .red)
+                    }
+
+                    DailyCompletionChart(summaries: daily, average: average, range: range)
+
+                    if isWide {
+                        HStack(alignment: .top, spacing: DS.Spacing.l) {
+                            OutcomeChart(outcomes: outcomes)
+                            CategoryChart(stats: categories)
+                        }
+                    } else {
+                        OutcomeChart(outcomes: outcomes)
+                        CategoryChart(stats: categories)
+                    }
+
+                    ConsistencyChart(weeks: weeks)
+                    HabitStreaksCard(habits: activeHabits, now: now)
+                }
+            }
+            .pageLayout()
+        }
+        .background(WidthReader(width: $width))
+    }
+}
+
+private struct DailyCompletionChart: View {
+    let summaries: [DaySummary]
+    let average: Double
+    let range: InsightsRange
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            SectionHeader(title: "Daily Completion", subtitle: "Share of scheduled reminders completed each day")
+            Chart {
+                ForEach(summaries) { summary in
+                    BarMark(x: .value("Day", summary.day, unit: .day),
+                            y: .value("Completion", summary.rate * 100))
+                        .foregroundStyle(summary.rate >= 0.8 ? Color.green : Color.accentColor)
+                        .cornerRadius(3)
+                }
+                if average > 0 {
+                    RuleMark(y: .value("Average", average * 100))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .foregroundStyle(.secondary)
+                        .annotation(position: .top, alignment: .leading) {
+                            Text("Avg \(Formatters.percent(average))").font(.caption2).foregroundStyle(.secondary)
+                        }
+                }
+            }
+            .chartYScale(domain: 0...100)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: [0.0, 50.0, 100.0]) { value in
+                    AxisGridLine()
+                    AxisValueLabel { if let v = value.as(Double.self) { Text("\(Int(v))%") } }
+                }
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .day, count: range == .week ? 1 : 5)) { _ in
+                    AxisValueLabel(format: range == .week ? Date.FormatStyle().weekday(.abbreviated) : Date.FormatStyle().month(.abbreviated).day())
+                }
+            }
+            .frame(height: 200)
+        }
+        .cardStyle()
+    }
+}
+
+private struct OutcomeChart: View {
+    let outcomes: OutcomeTotals
+
+    private var slices: [(name: String, value: Int, color: Color)] {
+        [("Completed", outcomes.completed, .green), ("Skipped", outcomes.skipped, .orange), ("Missed", outcomes.missed, .gray)]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            SectionHeader(title: "Completed vs Skipped", subtitle: "Past reminders in this range")
+            if outcomes.total == 0 {
+                InlineEmptyState(symbol: "chart.pie", title: "No activity yet")
+            } else {
+                HStack(spacing: DS.Spacing.xl) {
+                    Chart(slices, id: \.name) { slice in
+                        SectorMark(angle: .value("Count", slice.value), innerRadius: .ratio(0.64), angularInset: 1.5)
+                            .foregroundStyle(slice.color)
+                            .cornerRadius(3)
+                    }
+                    .frame(width: 150, height: 150)
+                    .overlay {
+                        VStack(spacing: 0) {
+                            Text(Formatters.percent(Double(outcomes.completed) / Double(max(outcomes.total, 1))))
+                                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            Text("done").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                        ForEach(slices, id: \.name) { slice in
+                            HStack(spacing: DS.Spacing.s) {
+                                Circle().fill(slice.color).frame(width: 8, height: 8)
+                                Text(slice.name)
+                                Spacer()
+                                Text("\(slice.value)").monospacedDigit().foregroundStyle(.secondary)
+                            }
+                            .font(.callout)
+                        }
+                    }
+                }
+            }
+        }
+        .cardStyle()
+    }
+}
+
+private struct CategoryChart: View {
+    let stats: [CategoryPerformance]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            SectionHeader(title: "Category Performance", subtitle: "Completion rate by category")
+            if stats.isEmpty {
+                InlineEmptyState(symbol: "square.grid.2x2", title: "No scheduled reminders")
+            } else {
+                Chart(stats) { stat in
+                    BarMark(x: .value("Completion", stat.rate * 100), y: .value("Category", stat.category.title))
+                        .foregroundStyle(stat.category.color)
+                        .cornerRadius(3)
+                        .annotation(position: .trailing) {
+                            Text(Formatters.percent(stat.rate)).font(.caption2).foregroundStyle(.secondary)
+                        }
+                }
+                .chartXScale(domain: 0...110)
+                .chartXAxis(.hidden)
+                .frame(height: CGFloat(stats.count) * 30 + 10)
+            }
+        }
+        .cardStyle()
+    }
+}
+
+private struct ConsistencyChart: View {
+    let weeks: [WeekConsistency]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            SectionHeader(title: "Weekly Consistency", subtitle: "Average daily completion over the last 8 weeks")
+            Chart(weeks) { week in
+                AreaMark(x: .value("Week", week.weekStart, unit: .weekOfYear), y: .value("Completion", week.rate * 100))
+                    .foregroundStyle(Color.accentColor.opacity(0.12))
+                    .interpolationMethod(.monotone)
+                LineMark(x: .value("Week", week.weekStart, unit: .weekOfYear), y: .value("Completion", week.rate * 100))
+                    .foregroundStyle(Color.accentColor)
+                    .interpolationMethod(.monotone)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+                PointMark(x: .value("Week", week.weekStart, unit: .weekOfYear), y: .value("Completion", week.rate * 100))
+                    .foregroundStyle(Color.accentColor)
+                    .symbolSize(30)
+            }
+            .chartYScale(domain: 0...100)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: [0.0, 50.0, 100.0]) { value in
+                    AxisGridLine()
+                    AxisValueLabel { if let v = value.as(Double.self) { Text("\(Int(v))%") } }
+                }
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .weekOfYear)) { _ in
+                    AxisValueLabel(format: Date.FormatStyle().month(.abbreviated).day())
+                }
+            }
+            .frame(height: 180)
+        }
+        .cardStyle()
+    }
+}
+
+private struct HabitStreaksCard: View {
+    let habits: [Habit]
+    let now: Date
+
+    var body: some View {
+        let rows = habits.map { habit -> (habit: Habit, current: Int, best: Int, rate: Double) in
+            let progress = habit.progress()
+            return (habit, progress.currentStreak(asOf: now), progress.longestStreak(through: now),
+                    progress.completionRate(days: 30, endingOn: now))
+        }
+        let maxStreak = max(rows.map(\.best).max() ?? 1, 1)
+
+        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            SectionHeader(title: "Habit Streaks", subtitle: "Current streak against personal best")
+            if rows.isEmpty {
+                InlineEmptyState(symbol: "flame", title: "No habits yet")
+            } else {
+                ForEach(rows, id: \.habit.uuid) { row in
+                    HStack(spacing: DS.Spacing.m) {
+                        SymbolTile(symbol: row.habit.symbolName, tint: row.habit.color.color, size: 28)
+                        Text(row.habit.name).font(.dsHeadline).frame(width: 160, alignment: .leading).lineLimit(1)
+                        GeometryReader { proxy in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(row.habit.color.color.opacity(0.12))
+                                    .frame(width: proxy.size.width * CGFloat(row.best) / CGFloat(maxStreak))
+                                Capsule().fill(row.habit.color.color)
+                                    .frame(width: max(6, proxy.size.width * CGFloat(row.current) / CGFloat(maxStreak)))
+                                    .opacity(row.current > 0 ? 1 : 0)
+                            }
+                        }
+                        .frame(height: 8)
+                        Text("\(row.current) / \(row.best) days")
+                            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            .frame(width: 84, alignment: .trailing)
+                        Text(Formatters.percent(row.rate))
+                            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            .frame(width: 40, alignment: .trailing)
+                            .help("Completion over the last 30 days")
+                    }
+                }
+            }
+        }
+        .cardStyle()
+    }
+}
+
+#Preview {
+    InsightsView()
+        .previewEnvironment()
+        .frame(width: 1_100, height: 900)
+}

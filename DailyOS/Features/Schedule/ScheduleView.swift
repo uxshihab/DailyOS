@@ -1,0 +1,135 @@
+import SwiftUI
+import SwiftData
+
+enum ScheduleMode: String, CaseIterable, Identifiable {
+    case day, week, month
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+}
+
+struct ScheduleView: View {
+    @Environment(AppModel.self) private var app
+    @State private var mode: ScheduleMode = .week
+    @State private var anchor = Date()
+
+    private var calendar: Calendar { .current }
+
+    private var range: DateInterval {
+        switch mode {
+        case .day:
+            let start = calendar.startOfDay(for: anchor)
+            return DateInterval(start: start, end: calendar.endOfDay(for: start))
+        case .week:
+            let start = calendar.startOfWeek(for: anchor)
+            return DateInterval(start: start, end: calendar.date(byAdding: .day, value: 7, to: start) ?? start)
+        case .month:
+            let start = calendar.startOfWeek(for: calendar.startOfMonth(for: anchor))
+            return DateInterval(start: start, end: calendar.date(byAdding: .day, value: 42, to: start) ?? start)
+        }
+    }
+
+    private var title: String {
+        switch mode {
+        case .day:
+            return anchor.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
+        case .week:
+            let end = calendar.date(byAdding: .day, value: 6, to: range.start) ?? range.start
+            return "\(range.start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day().year()))"
+        case .month:
+            return anchor.formatted(.dateTime.month(.wide).year())
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: DS.Spacing.l) {
+                Text(title)
+                    .font(.dsTitle)
+                    .contentTransition(.numericText())
+                Spacer()
+                Picker("View", selection: $mode) {
+                    ForEach(ScheduleMode.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 210)
+                ControlGroup {
+                    Button { step(-1) } label: { Image(systemName: "chevron.left") }
+                        .help("Previous \(mode.rawValue)")
+                    Button("Today") { withAnimation(.snappy) { anchor = Date() } }
+                    Button { step(1) } label: { Image(systemName: "chevron.right") }
+                        .help("Next \(mode.rawValue)")
+                }
+                .fixedSize()
+            }
+            .padding(.horizontal, DS.contentPadding)
+            .padding(.vertical, DS.Spacing.l)
+
+            Divider()
+
+            ScheduleContent(mode: $mode, anchor: $anchor, range: range)
+        }
+        .navigationTitle("Schedule")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { app.newReminder(day: mode == .day ? anchor : Date()) } label: {
+                    Label("New Reminder", systemImage: "plus")
+                }
+            }
+        }
+    }
+
+    private func step(_ direction: Int) {
+        let component: Calendar.Component = switch mode {
+        case .day: .day
+        case .week: .weekOfYear
+        case .month: .month
+        }
+        withAnimation(.snappy) {
+            anchor = calendar.date(byAdding: component, value: direction, to: anchor) ?? anchor
+        }
+    }
+}
+
+/// Loads reminders and logs for the visible range and hands occurrences to the mode view.
+private struct ScheduleContent: View {
+    @Binding var mode: ScheduleMode
+    @Binding var anchor: Date
+    let range: DateInterval
+
+    @Query(sort: \Reminder.createdAt) private var reminders: [Reminder]
+    @Query private var logs: [ReminderLog]
+
+    init(mode: Binding<ScheduleMode>, anchor: Binding<Date>, range: DateInterval) {
+        _mode = mode
+        _anchor = anchor
+        self.range = range
+        let start = range.start
+        let end = range.end
+        _logs = Query(filter: #Predicate<ReminderLog> { $0.occurrenceDate >= start && $0.occurrenceDate < end })
+    }
+
+    var body: some View {
+        let occurrences = OccurrenceBuilder.occurrences(from: range.start, to: range.end, reminders: reminders, logs: logs)
+        let openDay: (Date) -> Void = { day in
+            withAnimation(.snappy) {
+                anchor = day
+                mode = .day
+            }
+        }
+        switch mode {
+        case .day:
+            DayScheduleView(day: anchor, occurrences: occurrences)
+        case .week:
+            WeekScheduleView(start: range.start, occurrences: occurrences, onOpenDay: openDay)
+        case .month:
+            MonthScheduleView(month: anchor, gridStart: range.start, occurrences: occurrences, onOpenDay: openDay)
+        }
+    }
+}
+
+#Preview {
+    ScheduleView()
+        .previewEnvironment()
+        .frame(width: 1_100, height: 760)
+}

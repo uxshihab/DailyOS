@@ -1,0 +1,300 @@
+import SwiftUI
+import AppKit
+import UserNotifications
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var app
+
+    // General
+    @AppStorage(Prefs.userName) private var userName = ""
+    @AppStorage(Prefs.showCompleted) private var showCompleted = true
+    // Appearance
+    @AppStorage(Prefs.appearance) private var appearance = AppearanceMode.system.rawValue
+    @AppStorage(Prefs.showSidebarCounts) private var showSidebarCounts = true
+    // Notifications
+    @AppStorage(Prefs.notificationsEnabled) private var notificationsEnabled = true
+    @AppStorage(Prefs.inAppAlerts) private var inAppAlerts = true
+    // Sound
+    @AppStorage(Prefs.soundsEnabled) private var soundsEnabled = true
+    @AppStorage(Prefs.defaultSound) private var defaultSound = ReminderSound.glass.rawValue
+    @AppStorage(Prefs.soundVolume) private var soundVolume = 0.7
+    // Animation
+    @AppStorage(Prefs.animationsEnabled) private var animationsEnabled = true
+    @AppStorage(Prefs.defaultAnimation) private var defaultAnimation = AlertAnimation.gentle.rawValue
+    // Reminder preferences
+    @AppStorage(Prefs.defaultSnooze) private var defaultSnooze = 10
+    @AppStorage(Prefs.defaultCategory) private var defaultCategory = ReminderCategory.hydration.rawValue
+    // Quiet hours
+    @AppStorage(Prefs.quietHoursEnabled) private var quietHoursEnabled = false
+    @AppStorage(Prefs.quietStart) private var quietStart = 22 * 60
+    @AppStorage(Prefs.quietEnd) private var quietEnd = 7 * 60
+
+    @State private var launchAtLogin = false
+    @State private var launchError: String?
+    @State private var confirmErase = false
+
+    var body: some View {
+        Form {
+            generalSection
+            appearanceSection
+            NotificationSettingsSection(notifications: app.notifications,
+                                        notificationsEnabled: $notificationsEnabled,
+                                        inAppAlerts: $inAppAlerts)
+            soundSection
+            animationSection
+            reminderSection
+            quietHoursSection
+            dataSection
+            aboutSection
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Settings")
+        .onAppear { launchAtLogin = LaunchAtLoginService.isEnabled }
+        .onChange(of: appearance) { _, _ in app.applyAppearance() }
+        .onChange(of: notificationsEnabled) { _, enabled in
+            if enabled { Task { await app.requestAuthorizationIfNeeded() } }
+            app.scheduleNotificationRefresh()
+        }
+        .onChange(of: soundsEnabled) { _, _ in app.scheduleNotificationRefresh() }
+        .onChange(of: quietHoursEnabled) { _, _ in app.scheduleNotificationRefresh() }
+        .onChange(of: quietStart) { _, _ in app.scheduleNotificationRefresh() }
+        .onChange(of: quietEnd) { _, _ in app.scheduleNotificationRefresh() }
+        .confirmationDialog("Erase all DailyOS data?", isPresented: $confirmErase) {
+            Button("Erase All Data", role: .destructive) { app.eraseAllData() }
+        } message: {
+            Text("All reminders, habits and history will be permanently deleted. This can't be undone.")
+        }
+    }
+
+    // MARK: Sections
+
+    private var generalSection: some View {
+        Section {
+            TextField("Your name", text: $userName, prompt: Text(NSFullUserName().components(separatedBy: " ").first ?? "Name"))
+            Toggle("Launch at login", isOn: $launchAtLogin)
+                .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
+            if let launchError {
+                Label(launchError, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+            if LaunchAtLoginService.requiresApproval {
+                HStack {
+                    Text("Approve DailyOS in Login Items to finish setup.").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Open Login Items") { LaunchAtLoginService.openSystemSettings() }
+                }
+            }
+            Toggle("Show completed reminders in Today", isOn: $showCompleted)
+        } header: {
+            Text("General")
+        } footer: {
+            Text("Launching at login keeps your notification schedule up to date.")
+        }
+    }
+
+    private var appearanceSection: some View {
+        Section("Appearance") {
+            Picker("Theme", selection: $appearance) {
+                ForEach(AppearanceMode.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+            Toggle("Show counts in sidebar", isOn: $showSidebarCounts)
+        }
+    }
+
+    private var soundSection: some View {
+        Section("Sound") {
+            Toggle("Play sounds", isOn: $soundsEnabled)
+            HStack {
+                Picker("Default sound", selection: $defaultSound) {
+                    ForEach(ReminderSound.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Button {
+                    SoundService.shared.play(ReminderSound(rawValue: defaultSound) ?? .system, volume: soundVolume)
+                } label: { Image(systemName: "play.circle") }
+                .buttonStyle(.icon)
+                .help("Preview sound")
+            }
+            .disabled(!soundsEnabled)
+            LabeledContent("In-app volume") {
+                HStack {
+                    Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                    Slider(value: $soundVolume, in: 0...1)
+                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: 240)
+            }
+            .disabled(!soundsEnabled)
+        }
+    }
+
+    private var animationSection: some View {
+        Section {
+            Toggle("Animate in-app alerts", isOn: $animationsEnabled)
+            HStack {
+                Picker("Default style", selection: $defaultAnimation) {
+                    ForEach(AlertAnimation.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Button("Preview") {
+                    app.previewAlert(animation: AlertAnimation(rawValue: defaultAnimation) ?? .gentle)
+                }
+            }
+            .disabled(!animationsEnabled)
+        } header: {
+            Text("Animation")
+        } footer: {
+            Text((AlertAnimation(rawValue: defaultAnimation) ?? .gentle).detail + " Reduce Motion in System Settings is always respected.")
+        }
+    }
+
+    private var reminderSection: some View {
+        Section("Reminder Defaults") {
+            Picker("Default category", selection: $defaultCategory) {
+                ForEach(ReminderCategory.allCases) { category in
+                    Label(category.title, systemImage: category.symbolName).tag(category.rawValue)
+                }
+            }
+            Picker("Snooze duration", selection: $defaultSnooze) {
+                ForEach(ReminderDraft.snoozeOptions, id: \.self) { Text(Formatters.duration(minutes: $0)).tag($0) }
+            }
+        }
+    }
+
+    private var quietHoursSection: some View {
+        Section {
+            Toggle("Quiet hours", isOn: $quietHoursEnabled)
+            DatePicker("From", selection: minuteBinding($quietStart), displayedComponents: .hourAndMinute)
+                .disabled(!quietHoursEnabled)
+            DatePicker("Until", selection: minuteBinding($quietEnd), displayedComponents: .hourAndMinute)
+                .disabled(!quietHoursEnabled)
+        } header: {
+            Text("Quiet Hours")
+        } footer: {
+            Text("No notifications are delivered during quiet hours. Reminders still appear in your timeline.")
+        }
+    }
+
+    private var dataSection: some View {
+        Section("Data") {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Recommended reminders")
+                    Text("Adds a gentle starter set for water, eyes, movement, lunch, breathing and wind-down.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Add") { app.addRecommendedReminders() }
+            }
+            #if DEBUG
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sample data")
+                    Text("Development builds only: adds four weeks of example history.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Load") { app.loadSampleData() }
+            }
+            #endif
+            HStack {
+                Text("Erase all data")
+                Spacer()
+                Button("Erase…", role: .destructive) { confirmErase = true }
+            }
+        }
+    }
+
+    private var aboutSection: some View {
+        Section("About") {
+            LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+            LabeledContent("Build", value: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1")
+        }
+    }
+
+    // MARK: Helpers
+
+    private func minuteBinding(_ minutes: Binding<Int>) -> Binding<Date> {
+        Binding(
+            get: { Calendar.current.date(on: Date(), minuteOfDay: minutes.wrappedValue) ?? Date() },
+            set: { minutes.wrappedValue = Calendar.current.minuteOfDay(for: $0) }
+        )
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        guard enabled != LaunchAtLoginService.isEnabled else { return }
+        do {
+            try LaunchAtLoginService.setEnabled(enabled)
+            launchError = nil
+        } catch {
+            launchError = "Couldn't update the login item: \(error.localizedDescription)"
+            launchAtLogin = LaunchAtLoginService.isEnabled
+        }
+    }
+}
+
+/// Notification permission status and delivery options.
+private struct NotificationSettingsSection: View {
+    @ObservedObject var notifications: NotificationService
+    @Binding var notificationsEnabled: Bool
+    @Binding var inAppAlerts: Bool
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Section {
+            LabeledContent("Permission") {
+                HStack(spacing: DS.Spacing.s) {
+                    Circle().fill(statusColor).frame(width: 8, height: 8)
+                    Text(statusText).foregroundStyle(.secondary)
+                    switch notifications.authorizationStatus {
+                    case .notDetermined:
+                        Button("Allow…") { Task { await notifications.requestAuthorization() } }
+                    case .denied:
+                        Button("Open System Settings") { NotificationService.openSystemSettings() }
+                    default:
+                        EmptyView()
+                    }
+                }
+            }
+            Toggle("Deliver notifications", isOn: $notificationsEnabled)
+            Toggle("Show in-app alerts while DailyOS is open", isOn: $inAppAlerts)
+            HStack {
+                Text(notificationsEnabled ? "\(notifications.pendingCount) notifications scheduled" : "Notifications are off")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Send Test Notification") { Task { await app.sendTestNotification() } }
+                    .disabled(notifications.authorizationStatus == .denied)
+            }
+        } header: {
+            Text("Notifications")
+        } footer: {
+            Text("DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts.")
+        }
+        .task { await notifications.refreshAuthorization() }
+    }
+
+    private var statusText: String {
+        switch notifications.authorizationStatus {
+        case .authorized: "Allowed"
+        case .provisional: "Delivered quietly"
+        case .denied: "Not allowed"
+        case .notDetermined: "Not requested"
+        @unknown default: "Unknown"
+        }
+    }
+
+    private var statusColor: Color {
+        switch notifications.authorizationStatus {
+        case .authorized, .provisional: .green
+        case .denied: .red
+        default: .orange
+        }
+    }
+}
+
+#Preview {
+    SettingsView()
+        .previewEnvironment()
+        .frame(width: 640, height: 800)
+}
