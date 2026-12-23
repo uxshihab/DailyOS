@@ -1,0 +1,127 @@
+import AppKit
+import OSLog
+import SwiftUI
+
+private let updateLogger = Logger(subsystem: "com.dailyos.DailyOS", category: "Updates")
+
+/// Checking for new releases and the update popup.
+extension AppModel {
+    /// Checks shortly after launch, then every few hours while DailyOS runs.
+    func startAutomaticUpdateChecks() {
+        updateTask?.cancel()
+        updateTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            var isLaunch = true
+            while !Task.isCancelled {
+                guard let self else { return }
+                await self.runAutomaticUpdateCheck(isLaunch: isLaunch)
+                isLaunch = false
+                try? await Task.sleep(for: .seconds(15 * 60))
+            }
+        }
+    }
+
+    private func runAutomaticUpdateCheck(isLaunch: Bool) async {
+        let store = UserDefaults.standard
+        guard store.bool(forKey: Prefs.automaticUpdateChecks), !isCheckingForUpdates else { return }
+        if isLaunch || UpdatePolicy.isCheckDue(lastCheck: lastUpdateCheck, now: Date()) {
+            // Offline or GitHub unavailable: stay quiet and try again at the next pass.
+            do { _ = try await fetchUpdate() } catch {
+                updateLogger.info("Update check failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        // Like reminders, the popup waits while you're away, in full screen or presenting.
+        guard let release = availableUpdate, let version = release.version?.description, holdReason == nil, welcome == nil,
+              store.string(forKey: Prefs.skippedUpdateVersion) != version, updateWindow?.isVisible != true,
+              UpdatePolicy.shouldPrompt(version: version, remindLaterVersion: store.string(forKey: Prefs.remindUpdateVersion),
+                                        remindLaterUntil: store.object(forKey: Prefs.remindUpdateUntil) as? Date, now: Date())
+        else { return }
+        showUpdate(release, activating: false)
+    }
+
+    var lastUpdateCheck: Date? { UserDefaults.standard.object(forKey: Prefs.lastUpdateCheck) as? Date }
+
+    private func fetchUpdate() async throws -> UpdateDecision {
+        isCheckingForUpdates = true
+        defer { isCheckingForUpdates = false }
+        let release = try await UpdateService.latestRelease()
+        let store = UserDefaults.standard
+        store.set(Date(), forKey: Prefs.lastUpdateCheck)
+        let decision = release.map {
+            UpdatePolicy.decide(current: Bundle.main.shortVersion, release: $0,
+                                skippedVersion: store.string(forKey: Prefs.skippedUpdateVersion))
+        } ?? .upToDate
+        switch decision {
+        case .upToDate: availableUpdate = nil
+        case .available(let release), .skipped(let release): availableUpdate = release
+        }
+        return decision
+    }
+
+    /// DailyOS → Check for Updates…: always answers, and shows a skipped version again.
+    func checkForUpdates() async {
+        guard !isCheckingForUpdates else { return }
+        do {
+            switch try await fetchUpdate() {
+            case .available(let release), .skipped(let release):
+                showUpdate(release, activating: true)
+            case .upToDate:
+                let alert = NSAlert()
+                alert.messageText = "DailyOS is up to date"
+                alert.informativeText = "Version \(Bundle.main.shortVersion) is the newest version."
+                NSApp.activate()
+                alert.runModal()
+            }
+        } catch {
+            showError("Couldn't check for updates", error)
+        }
+    }
+
+    // MARK: Popup
+
+    /// Shows the update popup in its own window. An automatic one comes to the front without
+    /// taking the keyboard from the app you're in. However it's closed, the same version
+    /// isn't shown automatically again for a day.
+    func showUpdate(_ release: ReleaseInfo, activating: Bool, phase: UpdateView.Phase = .prompt) {
+        if let version = release.version?.description {
+            UserDefaults.standard.set(version, forKey: Prefs.remindUpdateVersion)
+            UserDefaults.standard.set(Date().addingTimeInterval(UpdatePolicy.remindLater), forKey: Prefs.remindUpdateUntil)
+        }
+        updateWindow?.close()
+        let window = NSWindow(contentViewController: NSHostingController(
+            rootView: UpdateView(release: release, phase: phase).environment(self)))
+        window.title = "DailyOS Update"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        updateWindow = window
+        if activating {
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            window.orderFrontRegardless()
+        }
+    }
+
+    func closeUpdateWindow() {
+        updateWindow?.close()
+        updateWindow = nil
+    }
+
+    func skipUpdate(_ release: ReleaseInfo) {
+        UserDefaults.standard.set(release.version?.description, forKey: Prefs.skippedUpdateVersion)
+        closeUpdateWindow()
+    }
+
+    /// Opens the downloaded disk image, then quits so the old copy can be replaced.
+    func quitAndInstall(_ diskImage: URL) {
+        guard NSWorkspace.shared.open(diskImage) else {
+            NSWorkspace.shared.activateFileViewerSelecting([diskImage])
+            return
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            NSApp.terminate(nil)
+        }
+    }
+}

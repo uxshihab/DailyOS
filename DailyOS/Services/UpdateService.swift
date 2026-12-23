@@ -1,0 +1,71 @@
+import Foundation
+
+enum UpdateError: LocalizedError {
+    case notConfigured, busy, server(Int), untrustedDownload, incompleteDownload
+
+    var errorDescription: String? {
+        switch self {
+        case .notConfigured: "This build doesn't know where to look for updates."
+        case .busy: "GitHub is limiting requests from this network. Try again in an hour."
+        case .server(let code): "GitHub answered with an error (\(code)). Try again later."
+        case .untrustedDownload: "The update isn't hosted where DailyOS publishes its releases, so it wasn't downloaded."
+        case .incompleteDownload: "The download didn't finish. Check your connection and try again."
+        }
+    }
+}
+
+/// Reads DailyOS's public releases on GitHub. Requests carry no personal data, no account
+/// and no identifier, and no cookies are kept.
+enum UpdateService {
+    static var repository: String? {
+        guard let name = Bundle.main.infoDictionary?["DailyOSUpdateRepository"] as? String,
+              UpdatePolicy.isValidRepository(name) else { return nil }
+        return name
+    }
+
+    private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 20
+        return URLSession(configuration: configuration)
+    }()
+
+    /// The newest published release, or `nil` when nothing has been published yet.
+    static func latestRelease() async throws -> ReleaseInfo? {
+        guard let repository, let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest") else {
+            throw UpdateError.notConfigured
+        }
+        var request = URLRequest(url: url)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("DailyOS", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await session.data(for: request)
+        switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
+        case 200: return try ReleaseInfo.decode(data)
+        case 404: return nil
+        case 403, 429: throw UpdateError.busy
+        case let code: throw UpdateError.server(code)
+        }
+    }
+
+    /// Downloads the disk image to the Downloads folder.
+    static func download(_ asset: ReleaseInfo.Asset, version: String) async throws -> URL {
+        guard let repository, UpdatePolicy.isTrustedDownload(asset.downloadURL, repository: repository) else {
+            throw UpdateError.untrustedDownload
+        }
+        let (temporary, response) = try await session.download(from: asset.downloadURL)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let size = try temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        guard (response as? HTTPURLResponse)?.statusCode == 200, size == asset.size else {
+            throw UpdateError.incompleteDownload
+        }
+        let folder = try FileManager.default.url(for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        // Never replaces a file that's already there.
+        var destination = folder.appendingPathComponent("DailyOS \(version).dmg")
+        var copy = 2
+        while FileManager.default.fileExists(atPath: destination.path) {
+            destination = folder.appendingPathComponent("DailyOS \(version) \(copy).dmg")
+            copy += 1
+        }
+        try FileManager.default.moveItem(at: temporary, to: destination)
+        return destination
+    }
+}
