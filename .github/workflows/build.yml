@@ -45,6 +45,18 @@ jobs:
           grep -E "error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)" test.log
           exit $status
 
+      - name: Bundle checks
+        run: |
+          APP="build/Build/Products/Debug/DailyOS.app"
+          EXT="$APP/Contents/PlugIns/DailyOSWidgets.appex"
+          test -d "$EXT" || { echo "Widget extension not embedded"; exit 1; }
+          plutil -extract NSExtension.NSExtensionPointIdentifier raw "$EXT/Contents/Info.plist"
+          plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$APP/Contents/Info.plist"
+          test -d "$APP/Contents/Resources/Metadata.appintents" || { echo "No App Intents metadata in the app"; exit 1; }
+          test -d "$EXT/Contents/Resources/Metadata.appintents" || echo "Note: no App Intents metadata in the widget extension"
+          codesign -d --entitlements - "$APP" 2>/dev/null | grep -A3 application-groups || true
+          echo "Bundle checks passed"
+
       - name: Launch checks
         run: |
           BIN="build/Build/Products/Debug/DailyOS.app/Contents/MacOS/DailyOS"
@@ -65,6 +77,8 @@ jobs:
           grep -q "reopen policy=regular window=true" launch-dock.log
           grep -q "reopen policy=accessory window=true" launch-menubar.log
           grep -q "presence=true" launch-dock.log
+          grep -q "deeplink selection=habits window=true windows=1" launch-dock.log
+          grep -q "deeplink selection=habits window=true windows=1" launch-menubar.log
           echo "Launch checks passed"
 
       - name: Snapshots
@@ -75,6 +89,7 @@ jobs:
           PID=$!
           for i in $(seq 1 150); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
           kill "$PID" 2>/dev/null && echo "Snapshot run timed out"
+          grep "INTENT" snapshots.log || echo "No intent output"
           tail -20 snapshots.log
           mkdir -p snapshots
           cp "$HOME/Library/Containers/com.dailyos.DailyOS/Data/Library/Caches/Snapshots/"*.png snapshots/
