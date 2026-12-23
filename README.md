@@ -59,11 +59,12 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Welcome** | On a first launch with no data: what DailyOS does and your name; then how popups look (**Show Me** pops up a sample), with open at login and the menu bar item; then a starter set of reminders to pick from. Help → Welcome to DailyOS shows it again |
 | **Pause** | Pause every reminder for 30 minutes, an hour or until tomorrow: from the menu bar panel, its right-click menu, the Reminders menu, a popup's arrow or Shortcuts. The panel and Today say until when, with Resume. Reminders due meanwhile stay on Today |
 | **Guided breaks** | Eye care, stretching and breathing popups have **Start**: a countdown over a slow glow covers the screen with one instruction at a time, then marks the reminder done. **Not Now** or Esc brings the popup back. Lengths are in Settings → Guided Breaks |
+| **Weekly summary** | Once a week (Sunday at 6 PM unless you change it) a card sums up the last 7 days: share done, change from the week before, a bar for each day, your best habit streak and what you missed most. The same card is at the top of Insights. If your Mac was off, it shows when you're back, up to 36 hours late |
 | **Reminder check** | When reminders can't reach you, Today and the menu bar panel say why and show the one button that fixes it. With DailyOS popups that's only when reminders are turned off. With macOS notifications it also covers permission, blocked notifications and the alert style |
 | **About** | DailyOS → About DailyOS: version and build, privacy promises, and shortcuts to the welcome and to Backup & Export |
 | **Updates** | When a new version is published, a popup shows what's new and downloads it, with Skip This Version and Remind Me Later. DailyOS → Check for Updates…, or Settings → Updates. See [Publishing an update](#publishing-an-update) |
 | **Accessibility** | Every icon-only button has a VoiceOver label. Rows have an "Edit Reminder" action in place of double-click. Month days are buttons the keyboard can reach, read as "Monday, December 21, 2 of 3 done". Chart bars read their date and completion. Alert animations follow Reduce Motion |
-| **Reminder popups** | DailyOS's own cards, one for each reminder, each time it's due. They float at the top right over any app without taking the keyboard, with a light entrance and a glow that breathes slowly, and wait for **Done**, **Snooze** (with other durations) or **Skip**. No permission needed. Settings → Reminders can switch to macOS notifications, with the same buttons |
+| **Reminder popups** | DailyOS's own cards, one for each reminder, each time it's due. They float in a corner you choose, in three sizes (Settings → Reminders), over any app without taking the keyboard, with a light entrance and a glow that breathes slowly, and wait for **Done**, **Snooze** (with other durations) or **Skip**. No permission needed. Settings → Reminders can switch to macOS notifications, with the same buttons |
 
 Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘5** sections, **⌘0** all reminders,
 **⌘,** settings, and **⌃⌥D** from any app to open the menu bar panel (changeable in Settings).
@@ -310,7 +311,7 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Create a reminder with each repeat type, edit it, disable it and delete it
 - [ ] Validation: empty title, no days selected, an end time before the start time, a one-time date in the past
 - [ ] Complete, skip, snooze and undo from Today, Schedule (Day) and the context menus
-- [ ] Set a reminder a minute ahead and switch to another app: its card animates in at the top right, your typing isn't interrupted, and the first click on **Done**, **Snooze** or **Skip** works
+- [ ] Set a reminder a minute ahead and switch to another app: its card animates in at the corner you chose, your typing isn't interrupted, and the first click on **Done**, **Snooze** or **Skip** works
 - [ ] Keep typing across a reminder's time: its card appears once you stop, or after a minute
 - [ ] **Start** on an eye break: the countdown covers every display, Esc brings the card back, and finishing marks it done and returns you to the app you were in
 - [ ] Pause for 30 minutes, quit and reopen DailyOS: it's still paused, and reminders start again on time

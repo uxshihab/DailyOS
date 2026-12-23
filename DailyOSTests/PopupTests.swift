@@ -83,3 +83,25 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(Prefs.delivery(from: store), .popup)
     }
 }
+
+final class PopupLayoutTests: XCTestCase {
+    func testCornersTouchTheUsableScreen() {
+        // Beside a second display, with a menu bar and Dock.
+        let area = CGRect(x: 1440, y: 80, width: 1000, height: 700)
+        let size = CGSize(width: 400, height: 200)
+        XCTAssertEqual(PopupCorner.topRight.frame(for: size, in: area), CGRect(x: 2040, y: 580, width: 400, height: 200))
+        XCTAssertEqual(PopupCorner.topLeft.frame(for: size, in: area), CGRect(x: 1440, y: 580, width: 400, height: 200))
+        XCTAssertEqual(PopupCorner.bottomRight.frame(for: size, in: area), CGRect(x: 2040, y: 80, width: 400, height: 200))
+        XCTAssertEqual(PopupCorner.bottomLeft.frame(for: size, in: area), CGRect(x: 1440, y: 80, width: 400, height: 200))
+        // Never taller than the screen.
+        XCTAssertEqual(PopupCorner.bottomLeft.frame(for: CGSize(width: 400, height: 9_999), in: area).height, 700)
+    }
+
+    func testUnknownLayoutFallsBack() {
+        let store = UserDefaults(suiteName: "popup-layout-tests")!
+        defer { store.removePersistentDomain(forName: "popup-layout-tests") }
+        store.set("middle", forKey: Prefs.popupCorner)
+        store.set("compact", forKey: Prefs.popupSize)
+        XCTAssertEqual(Prefs.popupLayout(from: store), PopupLayout(corner: .topRight, size: .compact))
+    }
+}

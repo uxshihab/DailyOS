@@ -7,10 +7,17 @@ struct ReminderPopupStack: View {
 
     var body: some View {
         let waiting = center.cards.count - [PopupCard].maxVisible
-        VStack(alignment: .trailing, spacing: DS.Spacing.m) {
+        let corner = center.layout.corner
+        VStack(alignment: corner.alignment.horizontal, spacing: DS.Spacing.m) {
             ForEach(center.cards.prefix([PopupCard].maxVisible)) { card in
-                ReminderPopupCard(card: card)
-                    .transition(card.animation.transition(reduceMotion: reduceMotion))
+                Group {
+                    if let summary = card.weekly {
+                        WeeklySummaryCard(card: card, summary: summary, size: center.layout.size)
+                    } else {
+                        ReminderPopupCard(card: card, size: center.layout.size)
+                    }
+                }
+                    .transition(card.animation.transition(reduceMotion: reduceMotion, corner: corner))
             }
             if waiting > 0 {
                 Text("\(waiting) more after \(waiting == 1 ? "this" : "these")")
@@ -22,10 +29,9 @@ struct ReminderPopupStack: View {
                     .transition(.opacity)
             }
         }
-        .frame(width: ReminderPopupCenter.cardWidth, alignment: .trailing)
-        .padding(EdgeInsets(top: ReminderPopupCenter.margin.top, leading: ReminderPopupCenter.margin.left,
-                            bottom: ReminderPopupCenter.margin.bottom, trailing: ReminderPopupCenter.margin.right))
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        .frame(width: center.width, alignment: corner.alignment)
+        .padding(corner.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
     }
 }
 
@@ -33,6 +39,7 @@ struct ReminderPopupStack: View {
 /// from the bottom, which then breathes slowly a few times.
 struct ReminderPopupCard: View {
     let card: PopupCard
+    var size = PopupSize.regular
 
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -42,25 +49,29 @@ struct ReminderPopupCard: View {
     private var isStill: Bool { reduceMotion || card.animation == .none }
     private var isSummary: Bool { card.reminderID == nil && !card.isPreview }
 
+    private var when: String { card.isPreview ? "Preview" : Formatters.time(card.occurrence) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.l) {
-            HStack(alignment: .top, spacing: 14) {
-                CategoryTile(category: card.category, size: 48)
+        let metrics = size.metrics
+        VStack(alignment: .leading, spacing: metrics.spacing) {
+            HStack(alignment: .top, spacing: size == .compact ? 10 : 14) {
+                CategoryTile(category: card.category, size: metrics.tile)
                     .symbolEffect(.pulse, options: .repeating, isActive: card.animation == .pulse && !reduceMotion)
                     .symbolEffect(.bounce, value: bounce)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(card.title)
-                        .font(.system(size: 17, weight: .semibold))
-                        .lineLimit(2)
+                        .font(.system(size: metrics.title, weight: .semibold))
+                        .lineLimit(size == .compact ? 1 : 2)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(card.body)
-                        .font(.system(size: 13))
+                    // Compact fits the time and the note on one line.
+                    Text(size == .compact && !isSummary ? "\(when) · \(card.body)" : card.body)
+                        .font(.system(size: metrics.body))
                         .foregroundStyle(.secondary)
-                        .lineLimit(4)
+                        .lineLimit(size == .compact && !isSummary ? 1 : 4)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !isSummary {
-                        Text("\(card.isPreview ? "Preview" : Formatters.time(card.occurrence)) · \(card.category.title)")
-                            .font(.system(size: 12))
+                    if !isSummary && size != .compact {
+                        Text("\(when) · \(card.category.title)")
+                            .font(.system(size: metrics.body - 1))
                             .foregroundStyle(.secondary)
                             .padding(.top, 2)
                     }
@@ -77,9 +88,9 @@ struct ReminderPopupCard: View {
                     app.popups.dismiss(card)
                     app.showMainWindow(selecting: .today)
                 }
-                .buttonStyle(.popup(.primary, fillsWidth: true))
+                .buttonStyle(.popup(.primary, fillsWidth: true, height: metrics.control))
             } else {
-                ReminderActionRow(snoozeMinutes: card.snoozeMinutes,
+                ReminderActionRow(snoozeMinutes: card.snoozeMinutes, height: metrics.control,
                                   onStart: app.breakGuide(for: card).map { guide in { app.startBreak(card, guide: guide) } }) {
                     app.answer(card, .done)
                 } onSnooze: { minutes in
@@ -89,9 +100,9 @@ struct ReminderPopupCard: View {
                 }
             }
         }
-        .padding(18)
-        .frame(width: ReminderPopupCenter.cardWidth)
-        .glowCard(card.category.glow, cornerRadius: 24, intensity: isStill ? 1 : glow)
+        .padding(metrics.padding)
+        .frame(width: metrics.width)
+        .glowCard(card.category.glow, cornerRadius: metrics.radius, intensity: isStill ? 1 : glow)
         .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
         .task(id: card.id) { await animateIn() }
         .accessibilityElement(children: .contain)

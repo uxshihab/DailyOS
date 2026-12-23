@@ -49,7 +49,7 @@ struct PopupButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: 13, weight: style.kind == .primary ? .semibold : .medium))
+                .font(.system(size: style.height >= 40 ? 15 : 13, weight: style.kind == .primary ? .semibold : .medium))
                 .lineLimit(1)
                 .foregroundStyle(foreground)
                 .padding(.horizontal, style.kind == .quiet ? 10 : 16)
@@ -98,6 +98,7 @@ struct ReminderActionRow: View {
     let snoozeMinutes: Int
     /// Return marks the reminder done. Only where nothing else could be typing.
     var doneIsDefault = false
+    var height: CGFloat = 32
     var onStart: (() -> Void)?
     let onDone: () -> Void
     /// `nil` means the reminder's own snooze time.
@@ -110,13 +111,13 @@ struct ReminderActionRow: View {
             Button(action: onStart ?? onDone) {
                 Label(onStart == nil ? "Done" : "Start", systemImage: onStart == nil ? "checkmark" : "play.fill")
             }
-            .buttonStyle(.popup(.primary, fillsWidth: true))
+            .buttonStyle(.popup(.primary, fillsWidth: true, height: height))
             .keyboardShortcut(doneIsDefault ? .defaultAction : nil)
             .help(onStart == nil ? "Mark as done" : "Start a guided break")
 
             HStack(spacing: 0) {
                 Button { onSnooze(nil) } label: {
-                    Text("Snooze").padding(.leading, 14).padding(.trailing, 8).frame(height: 32).contentShape(Rectangle())
+                    Text("Snooze").padding(.leading, 14).padding(.trailing, 8).frame(height: height).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help("Snooze for \(Formatters.duration(minutes: snoozeMinutes))")
@@ -136,7 +137,7 @@ struct ReminderActionRow: View {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(isOnGlow ? .primary : .secondary)
-                        .frame(width: 26, height: 32)
+                        .frame(width: 26, height: height)
                         .contentShape(Rectangle())
                 }
                 .menuStyle(.button)
@@ -146,12 +147,12 @@ struct ReminderActionRow: View {
                 .help("Other snooze times, and pause")
                 .accessibilityLabel("More choices")
             }
-            .font(.system(size: 13, weight: .medium))
+            .font(.system(size: height >= 40 ? 15 : 13, weight: .medium))
             .background(Capsule().fill(isOnGlow ? Color.dsGlowControl.opacity(0.85) : Color.primary.opacity(0.075)))
-            .hoverHighlight(cornerRadius: 16)
+            .hoverHighlight(cornerRadius: height / 2)
 
             Button("Skip", action: onSkip)
-                .buttonStyle(.popup(.secondary))
+                .buttonStyle(.popup(.secondary, height: height))
         }
     }
 }

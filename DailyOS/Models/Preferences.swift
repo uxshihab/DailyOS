@@ -49,7 +49,7 @@ enum AlertAnimation: String, CaseIterable, Identifiable, Codable {
     var detail: String {
         switch self {
         case .gentle: "Drifts in softly and settles."
-        case .slide: "Slides down from the top of the screen."
+        case .slide: "Slides in from the edge of the screen."
         case .bounce: "Pops in with a playful spring."
         case .pulse: "Fades in, then the icon pulses until you respond."
         case .none: "Appears instantly without motion."
@@ -92,6 +92,8 @@ enum Prefs {
     static let notificationsEnabled = "notificationsEnabled"
     /// DailyOS's own popup, or macOS notifications.
     static let reminderDelivery = "reminderDelivery"
+    static let popupCorner = "popupCorner"
+    static let popupSize = "popupSize"
     static let inAppAlerts = "inAppAlerts"
     static let soundsEnabled = "soundsEnabled"
     static let defaultSound = "defaultSound"
@@ -119,6 +121,9 @@ enum Prefs {
     static let guidedBreaks = "guidedBreaks"
     static let eyeBreakSeconds = "eyeBreakSeconds"
     static let movementBreakSeconds = "movementBreakSeconds"
+    static let weeklySummary = "weeklySummary"
+    static let weeklySummaryDay = "weeklySummaryDay"
+    static let weeklySummaryTime = "weeklySummaryTime"
     static let automaticBackups = "automaticBackups"
     static let exportRange = "exportRange"
     static let automaticUpdateChecks = "automaticUpdateChecks"
@@ -129,6 +134,8 @@ enum Prefs {
     static let dismissedBannerTip = "dismissedBannerTip"
     /// When a pause ends. For this Mac, so backups don't carry it.
     static let pausedUntil = "pausedUntil"
+    /// When the last weekly summary was shown.
+    static let lastWeeklySummary = "lastWeeklySummary"
     /// Update state for this Mac.
     static let lastUpdateCheck = "lastUpdateCheck"
     static let skippedUpdateVersion = "skippedUpdateVersion"
@@ -143,6 +150,8 @@ enum Prefs {
             showSidebarCounts: true,
             notificationsEnabled: true,
             reminderDelivery: ReminderDelivery.popup.rawValue,
+            popupCorner: PopupCorner.topRight.rawValue,
+            popupSize: PopupSize.regular.rawValue,
             inAppAlerts: true,
             soundsEnabled: true,
             defaultSound: ReminderSound.glass.rawValue,
@@ -170,6 +179,9 @@ enum Prefs {
             guidedBreaks: true,
             eyeBreakSeconds: 20,
             movementBreakSeconds: 120,
+            weeklySummary: true,
+            weeklySummaryDay: WeeklySummarySchedule().weekday,
+            weeklySummaryTime: WeeklySummarySchedule().minuteOfDay,
             automaticBackups: true,
             exportRange: ExportRange.month.rawValue,
             automaticUpdateChecks: true,
@@ -224,6 +236,16 @@ enum Prefs {
 
     static func delivery(from store: UserDefaults = .standard) -> ReminderDelivery {
         ReminderDelivery(rawValue: store.string(forKey: reminderDelivery) ?? "") ?? .popup
+    }
+
+    static func popupLayout(from store: UserDefaults = .standard) -> PopupLayout {
+        PopupLayout(corner: PopupCorner(rawValue: store.string(forKey: popupCorner) ?? "") ?? .topRight,
+                    size: PopupSize(rawValue: store.string(forKey: popupSize) ?? "") ?? .regular)
+    }
+
+    static func weeklySchedule(from store: UserDefaults = .standard) -> WeeklySummarySchedule {
+        WeeklySummarySchedule(weekday: min(max(store.integer(forKey: weeklySummaryDay), 1), 7),
+                              minuteOfDay: min(max(store.integer(forKey: weeklySummaryTime), 0), 24 * 60 - 1))
     }
 
     static func smartTiming(from store: UserDefaults = .standard) -> SmartTimingSettings {

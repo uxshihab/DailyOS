@@ -394,6 +394,8 @@ final class AppModel {
             await notifications.replaceScheduled(with: specs)
         }
 
+        planWeeklySummary(from: start)
+
         if snoozesWithdrawn {
             snoozesWithdrawn = false
             let snoozed = reminderStore.logs(from: now.addingTimeInterval(-86_400), to: horizonEnd)
@@ -552,6 +554,8 @@ final class AppModel {
             }
         case .openToday:
             showMainWindow(selecting: .today)
+        case .openInsights:
+            showMainWindow(selecting: .insights)
         }
     }
 
@@ -579,7 +583,16 @@ final class AppModel {
         guard holdReason == nil, !isPaused, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
         var sound: ReminderSound?
         for item in items {
-            if let id = item.reminderID {
+            if item.identifier.hasPrefix(Self.weeklyPrefix) {
+                defaults.set(Date(), forKey: Prefs.lastWeeklySummary)
+                guard let card = weeklyCard() else { continue }
+                if !usesPopups {
+                    Task { await notifications.showWeeklySummary(title: card.title, body: card.body,
+                                                                 sound: defaults.bool(forKey: Prefs.soundsEnabled) ? defaultSound : nil) }
+                } else if popups.present(card) {
+                    sound = sound ?? defaultSound
+                }
+            } else if let id = item.reminderID {
                 guard let reminder = reminderStore.reminder(with: id), reminder.isEnabled,
                       !isResolved(reminder, occurrence: item.occurrence) else { continue }
                 if popups.present(card(for: reminder, occurrence: item.occurrence)) { sound = sound ?? reminder.sound }
@@ -627,12 +640,18 @@ final class AppModel {
     }
 
     /// Pops up a sample, from Settings and the welcome.
-    func previewPopup(animation style: AlertAnimation? = nil) {
+    /// Moves popups after a change in Settings, with a sample to show where they went.
+    func popupLayoutChanged() {
+        popups.apply(Prefs.popupLayout(from: defaults))
+        if popups.cards.isEmpty { previewPopup(quietly: true) }
+    }
+
+    func previewPopup(animation style: AlertAnimation? = nil, quietly: Bool = false) {
         let card = PopupCard(occurrence: Date(), title: "Drink a glass of water",
                              body: "Reminders look like this. They wait here until you answer.",
                              category: .hydration, animation: animation(style ?? defaultAnimation), isPreview: true)
         popups.present(card)
-        play(defaultSound)
+        if !quietly { play(defaultSound) }
     }
 
     func answer(_ card: PopupCard, _ answer: PopupAnswer) {

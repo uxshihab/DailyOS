@@ -22,7 +22,7 @@ enum ReminderDelivery: String, CaseIterable, Identifiable {
 /// Something waiting to pop up.
 struct PopupItem: Equatable {
     var identifier: String
-    /// `nil` for a catch-up summary.
+    /// `nil` for a catch-up or weekly summary.
     var reminderID: UUID?
     var occurrence: Date
     var fireDate: Date
@@ -91,6 +91,8 @@ struct PopupCard: Identifiable, Equatable {
     var snoozeMinutes = 10
     var animation = AlertAnimation.gentle
     var isPreview = false
+    /// Set on the weekly summary's card.
+    var weekly: WeeklySummary?
 }
 
 extension Array where Element == PopupCard {
@@ -100,7 +102,8 @@ extension Array where Element == PopupCard {
     /// Adds a card. A reminder never has two: a newer time takes the older one's place, and
     /// the same time again changes nothing. Returns whether anything new is shown.
     mutating func present(_ card: PopupCard) -> Bool {
-        guard let index = firstIndex(where: { $0.reminderID == card.reminderID && $0.isPreview == card.isPreview }) else {
+        guard let index = firstIndex(where: { $0.reminderID == card.reminderID && $0.isPreview == card.isPreview
+            && ($0.weekly == nil) == (card.weekly == nil) }) else {
             append(card)
             return true
         }
