@@ -81,6 +81,8 @@ private struct MenuBarPanelContent: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.orange)
                 }
+                PresenceStatusLine()
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             ZStack {

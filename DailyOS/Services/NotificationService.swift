@@ -18,6 +18,8 @@ enum NotificationAction {
     case complete(UUID, Date)
     case snooze(UUID, Date)
     case open(UUID, Date)
+    /// A catch-up summary was clicked.
+    case openToday
 }
 
 /// Wraps `UNUserNotificationCenter`: authorization, scheduling, actions and delivery callbacks.
@@ -26,6 +28,7 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
     static let completeActionIdentifier = "DAILYOS_COMPLETE"
     static let snoozeActionIdentifier = "DAILYOS_SNOOZE"
     private static let testPrefix = "test."
+    static let catchUpPrefix = "catchup."
 
     @Published private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
     @Published private(set) var pendingCount = 0
@@ -153,6 +156,37 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
         await refreshPendingCount()
     }
 
+    /// Removes pending notifications whose identifiers start with `prefix`.
+    @MainActor
+    func removePending(prefix: String) async {
+        guard let center else { return }
+        let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        await refreshPendingCount()
+    }
+
+    /// One gentle notification listing reminders missed during a hold. It has no Done or
+    /// Snooze buttons; clicking it opens Today.
+    @MainActor
+    func scheduleCatchUpSummary(title: String, body: String, after delay: TimeInterval, sound: ReminderSound?) async {
+        guard let center else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.threadIdentifier = "catchup"
+        content.sound = sound.flatMap { sounds.notificationSound(for: $0) }
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
+        // One summary at a time: a newer one replaces any still waiting.
+        let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.catchUpPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: pending)
+        do {
+            try await center.add(UNNotificationRequest(identifier: Self.catchUpPrefix + UUID().uuidString,
+                                                       content: content, trigger: trigger))
+        } catch {
+            logger.error("Couldn't schedule catch-up summary: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     @MainActor
     func removeAllPending() async {
         center?.removeAllPendingNotificationRequests()
@@ -212,8 +246,13 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let parsed = Self.parse(response.notification.request.content.userInfo)
         let actionIdentifier = response.actionIdentifier
+        let isCatchUp = response.notification.request.identifier.hasPrefix(Self.catchUpPrefix)
         Task { @MainActor [weak self] in
             defer { completionHandler() }
+            if isCatchUp {
+                self?.onAction?(.openToday)
+                return
+            }
             guard let parsed, let onAction = self?.onAction else { return }
             switch actionIdentifier {
             case Self.completeActionIdentifier:
