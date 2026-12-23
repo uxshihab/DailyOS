@@ -92,8 +92,11 @@ private struct MenuBarPanelContent: View {
                     }
                 }
                 .font(.system(size: 12))
-                if !app.isPaused { PresenceStatusLine() }
-                    .fixedSize(horizontal: false, vertical: true)
+                // The paused card below says it instead.
+                if !app.isPaused {
+                    PresenceStatusLine()
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
             ZStack {
