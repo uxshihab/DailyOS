@@ -20,6 +20,7 @@ struct InsightsView: View {
 }
 
 private struct InsightsContent: View {
+    @Environment(AppModel.self) private var app
     @Binding var range: InsightsRange
     let now: Date
 
@@ -73,6 +74,15 @@ private struct InsightsContent: View {
                                  symbol: "forward.end.fill", tint: .orange)
                         StatTile(title: "Best active streak", value: "\(bestStreak)", caption: bestStreak == 1 ? "day" : "days",
                                  symbol: "flame.fill", tint: .red)
+                    }
+
+                    let week = app.weeklySummary(now: now)
+                    if !week.isEmpty {
+                        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+                            SectionHeader(title: "Your Week", subtitle: "The last 7 days")
+                            WeeklySummaryContent(summary: week)
+                        }
+                        .cardStyle()
                     }
 
                     DailyCompletionChart(summaries: daily, average: average, range: range)

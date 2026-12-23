@@ -124,6 +124,7 @@ extension AppModel {
             applyMenuBarSettings()
             applyShortcut()
             applySmartTimingSettings()
+            popups.apply(Prefs.popupLayout())
         }
         if plan.erasesExisting { Task { await notifications.removeAllPending() } }
         scheduleNotificationRefresh()

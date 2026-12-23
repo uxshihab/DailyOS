@@ -2,6 +2,8 @@
 - DailyOS tells you when a new version is out, shows what's new and downloads it for you
 - Reminders now pop up in DailyOS's own animated cards, with Done, Snooze and Skip. No notification permission needed
 - Popups wait for a gap when you're typing, and you can pause them all for 30 minutes, an hour or until tomorrow
+- Choose the corner and size of popups
+- A weekly summary card, once a week and in Insights
 - Guided breaks: press Start on an eye, stretching or breathing reminder for a full-screen countdown
 - The menu bar panel, reminder popups and update window have a new look, with a glow in each category's colour
 - A simpler welcome shows how reminders look and can open DailyOS when you log in

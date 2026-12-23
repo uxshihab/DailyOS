@@ -2,12 +2,14 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// DailyOS's own notifications: waits for each reminder's time, then floats its card at the
-/// top right of the screen, over any app, without taking the keyboard.
+/// DailyOS's own notifications: waits for each reminder's time, then floats its card in a
+/// corner of the screen, over any app, without taking the keyboard.
 @MainActor
 @Observable
 final class ReminderPopupCenter {
     private(set) var cards: [PopupCard] = []
+    /// Which corner cards float in, and how big they are.
+    private(set) var layout = Prefs.popupLayout()
 
     /// Called with reminders that have just come due.
     @ObservationIgnored var onDue: (([PopupItem]) -> Void)?
@@ -23,8 +25,6 @@ final class ReminderPopupCenter {
     /// Out of sight during a presentation or in full screen; cards come back afterwards.
     @ObservationIgnored private var isSuspended = false
 
-    static let cardWidth: CGFloat = 380
-    static let margin = NSEdgeInsets(top: 12, left: 40, bottom: 44, right: 14)
     /// Long enough for the slowest entrance or exit to finish.
     private static let settleTime: Duration = .seconds(0.7)
 
@@ -152,7 +152,22 @@ final class ReminderPopupCenter {
         if suspended { panel?.orderOut(nil) } else if !cards.isEmpty { panel?.orderFrontRegardless() }
     }
 
+    /// The weekly summary needs at least the regular width.
+    var width: CGFloat {
+        let width = layout.size.metrics.width
+        return cards.contains { $0.weekly != nil } ? max(width, PopupSize.regular.metrics.width) : width
+    }
+
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    /// Moves and resizes what's on screen after a change in Settings.
+    func apply(_ layout: PopupLayout) {
+        guard self.layout != layout else { return }
+        self.layout = layout
+        guard !cards.isEmpty else { return }
+        setHeight(CGFloat.greatestFiniteMagnitude)
+        fitSoon()
+    }
 
     // MARK: Panel
 
@@ -190,9 +205,9 @@ final class ReminderPopupCenter {
         // A display can be unplugged while a card is up.
         guard let panel, let area = (screen.flatMap { NSScreen.screens.contains($0) ? $0 : nil } ?? Self.activeScreen)?.visibleFrame
         else { return }
-        let width = Self.cardWidth + Self.margin.left + Self.margin.right
-        let height = min(height, area.height)
-        panel.setFrame(NSRect(x: area.maxX - width, y: area.maxY - height, width: width, height: height), display: true)
+        let margin = layout.corner.margin
+        let size = CGSize(width: width + margin.leading + margin.trailing, height: height)
+        panel.setFrame(layout.corner.frame(for: size, in: area), display: true)
     }
 
     private func makePanel() -> NSPanel {

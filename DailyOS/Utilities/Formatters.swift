@@ -52,6 +52,8 @@ enum Formatters {
         return minutes > 0 ? "in \(text)" : "\(text) ago"
     }
 
+    static func number(_ value: Int) -> String { value.formatted() }
+
     static func percent(_ value: Double) -> String {
         "\(Int((value * 100).rounded()))%"
     }

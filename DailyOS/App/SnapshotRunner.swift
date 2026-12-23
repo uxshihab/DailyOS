@@ -19,6 +19,8 @@ enum LaunchOptions {
 
     /// Applies launch-only preference overrides in the volatile argument domain.
     static func applyOverrides() {
+        // Each check shows up in the log as it happens, so a hang shows where it stopped.
+        if isDemo { setvbuf(stdout, nil, _IOLBF, 0) }
         guard menuBarOnly else { return }
         var overrides = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         overrides[Prefs.showInDock] = false
@@ -82,7 +84,35 @@ struct LaunchCheck {
         try? await Task.sleep(for: .seconds(1.5))
         print("LAUNCH-CHECK popup-answered cards=\(app.popups.cards.count) visible=\(panel?.isVisible ?? false)")
         app.undo(reminder, occurrence: occurrence)
+        await cornerCheck()
         await pauseAndBreakCheck(reminder)
+    }
+
+    /// Cards touch the right edges of the usable screen in every corner and size.
+    private func cornerCheck() async {
+        var fits = true
+        for (corner, size) in zip(PopupCorner.allCases, [PopupSize.regular, .compact, .large, .regular]) {
+            app.popups.apply(PopupLayout(corner: corner, size: size))
+            if app.popups.cards.isEmpty { app.previewPopup(quietly: true) }
+            try? await Task.sleep(for: .seconds(1))
+            guard let panel = app.popups.panel, let area = panel.screen?.visibleFrame else { fits = false; continue }
+            let frame = panel.frame
+            let touches = (corner.isTop ? frame.maxY == area.maxY : frame.minY == area.minY)
+                && (corner.isRight ? frame.maxX == area.maxX : frame.minX == area.minX)
+            print("LAUNCH-DETAIL corner \(corner.rawValue) \(size.rawValue) frame=\(frame) area=\(area)")
+            if !touches || frame.height > 400 || !panel.isVisible { fits = false }
+        }
+        print("LAUNCH-CHECK corners fits=\(fits)")
+        app.popups.apply(PopupLayout())
+        app.popups.dismissAll()
+
+        // The demo data's week as a card, next to a sample reminder.
+        app.showWeeklySummaryNow()
+        try? await Task.sleep(for: .seconds(1))
+        let summary = app.weeklySummary()
+        print("LAUNCH-CHECK weekly cards=\(app.popups.cards.count) days=\(summary.days.count) total=\(summary.total > 0) text=\(summary.text)")
+        app.popups.dismissAll()
+        try? await Task.sleep(for: .seconds(1))
     }
 
     /// Pausing leaves nothing due before the pause ends, and resuming brings reminders back.
@@ -212,6 +242,18 @@ struct SnapshotRunner {
                 }
                 await pause(2.5)
                 if let panel = app.popups.panel { save(panel, as: "\(mode)-alert") }
+                app.popups.apply(PopupLayout(corner: .bottomLeft, size: .compact))
+                await pause(1.5)
+                if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-compact") }
+                app.popups.apply(PopupLayout(corner: .topLeft, size: .large))
+                await pause(1.5)
+                if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-large") }
+                app.popups.apply(PopupLayout())
+                app.popups.dismissAll()
+                await pause(1)
+                app.showWeeklySummaryNow()
+                await pause(1.5)
+                if let panel = app.popups.panel { save(panel, as: "\(mode)-weekly") }
                 app.popups.dismissAll()
                 await pause(1)
             }

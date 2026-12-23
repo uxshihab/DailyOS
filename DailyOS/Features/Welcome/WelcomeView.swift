@@ -225,7 +225,7 @@ private struct PopupsStep: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Reminders pop up on their own")
                     .font(.title.weight(.semibold))
-                Text("When one is due, a card floats at the top right of your screen, over any app, and waits for your answer. There's no permission to set up.")
+                Text("When one is due, a card floats in the corner of your screen, over any app, and waits for your answer. There's no permission to set up.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

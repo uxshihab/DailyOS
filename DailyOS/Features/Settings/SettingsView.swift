@@ -40,6 +40,7 @@ struct SettingsView: View {
             MenuBarSettingsSection()
             SmartTimingSettingsSection()
             BreakSettingsSection()
+            WeeklySummarySettingsSection()
             WidgetsSettingsSection()
             appearanceSection
             NotificationSettingsSection(notifications: app.notifications,
@@ -173,9 +174,9 @@ struct SettingsView: View {
     private var quietHoursSection: some View {
         Section {
             Toggle("Quiet hours", isOn: $quietHoursEnabled)
-            DatePicker("From", selection: minuteBinding($quietStart), displayedComponents: .hourAndMinute)
+            DatePicker("From", selection: $quietStart.asTime, displayedComponents: .hourAndMinute)
                 .disabled(!quietHoursEnabled)
-            DatePicker("Until", selection: minuteBinding($quietEnd), displayedComponents: .hourAndMinute)
+            DatePicker("Until", selection: $quietEnd.asTime, displayedComponents: .hourAndMinute)
                 .disabled(!quietHoursEnabled)
         } header: {
             Text("Quiet Hours")
@@ -223,13 +224,6 @@ struct SettingsView: View {
 
     // MARK: Helpers
 
-    private func minuteBinding(_ minutes: Binding<Int>) -> Binding<Date> {
-        Binding(
-            get: { Calendar.current.date(on: Date(), minuteOfDay: minutes.wrappedValue) ?? Date() },
-            set: { minutes.wrappedValue = Calendar.current.minuteOfDay(for: $0) }
-        )
-    }
-
     private func setLaunchAtLogin(_ enabled: Bool) {
         guard enabled != LaunchAtLoginService.isEnabled else { return }
         do {
@@ -249,6 +243,8 @@ private struct NotificationSettingsSection: View {
     @Binding var notificationsEnabled: Bool
     @Binding var inAppAlerts: Bool
     @Environment(AppModel.self) private var app
+    @AppStorage(Prefs.popupCorner) private var popupCorner = PopupCorner.topRight.rawValue
+    @AppStorage(Prefs.popupSize) private var popupSize = PopupSize.regular.rawValue
 
     private var alertStyleText: String {
         guard notifications.isAuthorized else { return "Not allowed yet" }
@@ -266,7 +262,7 @@ private struct NotificationSettingsSection: View {
                 ForEach(ReminderDelivery.allCases) { Text($0.title).tag($0.rawValue) }
             }
             .disabled(!notificationsEnabled)
-            if delivery == ReminderDelivery.system.rawValue { systemOptions }
+            if delivery == ReminderDelivery.system.rawValue { systemOptions } else { popupOptions }
             HStack {
                 Text(status).font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -277,7 +273,7 @@ private struct NotificationSettingsSection: View {
             Text("Reminders")
         } footer: {
             Text(usesPopups
-                 ? "Popups float at the top right of the screen, over any app, until you choose Done, Snooze or Skip. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus."
+                 ? "Popups float in a corner of the screen, over any app, until you choose Done, Snooze or Skip. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus."
                  : "DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts.")
         }
         .task { await notifications.refreshAuthorization() }
@@ -288,6 +284,21 @@ private struct NotificationSettingsSection: View {
     private var status: String {
         if !notificationsEnabled { return "Reminders are off" }
         return usesPopups ? "No permission needed" : "\(notifications.pendingCount) notifications scheduled"
+    }
+
+    private var popupOptions: some View {
+        Group {
+            Picker("Position", selection: $popupCorner) {
+                ForEach(PopupCorner.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            Picker("Size", selection: $popupSize) {
+                ForEach(PopupSize.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+        }
+        .disabled(!notificationsEnabled)
+        .onChange(of: popupCorner) { _, _ in app.popupLayoutChanged() }
+        .onChange(of: popupSize) { _, _ in app.popupLayoutChanged() }
     }
 
     @ViewBuilder private var systemOptions: some View {

@@ -126,6 +126,19 @@ struct InsightsCalculator {
         return totals
     }
 
+    /// How often each reminder, by title, came due up to `now` without an answer.
+    func missedCounts(days: Int, now: Date) -> [String: Int] {
+        let index = logIndex
+        var counts: [String: Int] = [:]
+        for day in window(days: days, endingOn: now) {
+            for (reminder, date) in scheduled(on: day) where date <= now {
+                let status = index[OccurrenceKey.make(reminder.id, date)]?.status
+                if status == nil || status == .snoozed { counts[reminder.title, default: 0] += 1 }
+            }
+        }
+        return counts
+    }
+
     func weeklyConsistency(weeks: Int, endingOn end: Date) -> [WeekConsistency] {
         let currentWeek = calendar.startOfWeek(for: end)
         let today = calendar.startOfDay(for: end)

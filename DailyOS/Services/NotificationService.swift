@@ -26,6 +26,8 @@ enum NotificationAction {
     case open(UUID, Date)
     /// A catch-up summary was clicked.
     case openToday
+    /// The weekly summary was clicked.
+    case openInsights
 }
 
 /// Wraps `UNUserNotificationCenter`: authorization, scheduling, actions and delivery callbacks.
@@ -36,6 +38,7 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
     static let skipActionIdentifier = "DAILYOS_SKIP"
     private static let testPrefix = "test."
     static let catchUpPrefix = "catchup."
+    static let weeklyIdentifier = "weekly.summary"
 
     @Published private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
     @Published private(set) var pendingCount = 0
@@ -202,6 +205,21 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
         }
     }
 
+    /// Shows the weekly summary now, replacing last week's.
+    @MainActor
+    func showWeeklySummary(title: String, body: String, sound: ReminderSound?) async {
+        guard let center else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = sound.flatMap { sounds.notificationSound(for: $0) }
+        do {
+            try await center.add(UNNotificationRequest(identifier: Self.weeklyIdentifier, content: content, trigger: nil))
+        } catch {
+            logger.error("Couldn't show the weekly summary: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     @MainActor
     func removeAllPending() async {
         center?.removeAllPendingNotificationRequests()
@@ -261,9 +279,14 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let parsed = Self.parse(response.notification.request.content.userInfo)
         let actionIdentifier = response.actionIdentifier
+        let isWeekly = response.notification.request.identifier == Self.weeklyIdentifier
         let isCatchUp = response.notification.request.identifier.hasPrefix(Self.catchUpPrefix)
         Task { @MainActor [weak self] in
             defer { completionHandler() }
+            if isWeekly {
+                self?.onAction?(.openInsights)
+                return
+            }
             if isCatchUp {
                 self?.onAction?(.openToday)
                 return
