@@ -46,7 +46,7 @@ struct ReminderEditorView: View {
                 dismiss()
             }
         } message: {
-            Text("Upcoming notifications are cancelled. Past activity stays in Insights.")
+            Text("It won't remind you again. Past activity stays in Insights.")
         }
     }
 
@@ -88,7 +88,7 @@ struct ReminderEditorView: View {
             TextField("Title", text: $draft.title, prompt: Text("e.g. Drink a glass of water"))
                 .focused($titleFocused)
                 .onChange(of: draft.title) { _, _ in titleTouched = true }
-            TextField("Notes", text: $draft.notes, prompt: Text("Shown in the notification (optional)"), axis: .vertical)
+            TextField("Notes", text: $draft.notes, prompt: Text("Shown when it pops up (optional)"), axis: .vertical)
                 .lineLimit(2...4)
             if titleTouched {
                 IssueList(issues: draft.issues(for: .title, in: issues))

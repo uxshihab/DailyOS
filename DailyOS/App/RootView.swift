@@ -2,7 +2,6 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -31,20 +30,9 @@ struct RootView: View {
                 .environment(app)
         }
         .sheet(item: $app.welcome) { request in
-            WelcomeView(request: request, notifications: app.notifications)
+            WelcomeView(request: request)
                 .environment(app)
                 .interactiveDismissDisabled()
-        }
-        .overlay(alignment: .top) {
-            ZStack {
-                if let alert = app.activeAlert {
-                    ReminderAlertOverlay(alert: alert)
-                        .id(alert.id)
-                        .transition(alert.animation.transition(reduceMotion: reduceMotion))
-                }
-            }
-            .animation(app.activeAlert?.animation.animation(reduceMotion: reduceMotion) ?? .default,
-                       value: app.activeAlert?.id)
         }
         .overlay(alignment: .bottom) {
             if let toast = app.toast {

@@ -39,7 +39,7 @@ struct ReminderListView: View {
                             presenting: pendingDelete) { reminder in
             Button("Delete Reminder", role: .destructive) { app.deleteReminder(reminder) }
         } message: { _ in
-            Text("Upcoming notifications are cancelled. Past activity stays in Insights.")
+            Text("It won't remind you again. Past activity stays in Insights.")
         }
     }
 

@@ -12,6 +12,11 @@ struct NotificationRequestSpec {
     let body: String
     let category: ReminderCategory
     let sound: ReminderSound?
+
+    /// The same thing for DailyOS's own popups.
+    var popupItem: PopupItem {
+        PopupItem(identifier: identifier, reminderID: reminderID, occurrence: occurrence, fireDate: fireDate)
+    }
 }
 
 enum NotificationAction {

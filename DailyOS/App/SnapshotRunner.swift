@@ -51,6 +51,7 @@ struct LaunchCheck {
         print("LAUNCH-CHECK deeplink selection=\(app.selection?.id ?? "none") window=\(app.mainWindow?.isVisible ?? false) windows=\(NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }.count)")
         print("LAUNCH-CHECK widgets available=\(app.widgets?.isAvailable ?? false) items=\(app.widgets?.makeSnapshot().items.count ?? -1)")
         backupCheck()
+        await popupCheck()
         app.showAbout()
         try? await Task.sleep(for: .seconds(0.5))
         print("LAUNCH-CHECK about visible=\(app.aboutWindow?.isVisible ?? false) version=\(Bundle.main.shortVersion)")
@@ -62,6 +63,25 @@ struct LaunchCheck {
             print("LAUNCH-CHECK updates repository=\(UpdateService.repository ?? "none") network=failed \(error.localizedDescription)")
         }
         NSApp.terminate(nil)
+    }
+
+    /// Schedules a real popup two seconds away, then checks that it appears on time, doesn't
+    /// take over from the window in use, and closes once the reminder is done.
+    private func popupCheck() async {
+        app.popups.dismissAll()
+        app.popups.removeAllPending()
+        guard let reminder = app.reminderStore.allReminders().first(where: \.isEnabled) else { return }
+        let occurrence = Date().addingTimeInterval(2)
+        app.popups.add(PopupItem(identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: occurrence),
+                                 reminderID: reminder.uuid, occurrence: occurrence, fireDate: occurrence))
+        let early = app.popups.cards.count
+        try? await Task.sleep(for: .seconds(4))
+        let panel = app.popups.panel
+        print("LAUNCH-CHECK popup early=\(early) shown=\(app.popups.cards.count) visible=\(panel?.isVisible ?? false) key=\(panel?.isKeyWindow ?? false) height=\(Int(panel?.frame.height ?? 0))")
+        app.complete(reminder, occurrence: occurrence)
+        try? await Task.sleep(for: .seconds(1.5))
+        print("LAUNCH-CHECK popup-answered cards=\(app.popups.cards.count) visible=\(panel?.isVisible ?? false)")
+        app.undo(reminder, occurrence: occurrence)
     }
 
     /// Backs up the demo data, restores it into a fresh store, and checks the result
@@ -156,10 +176,15 @@ struct SnapshotRunner {
 
             app.selection = .today
             if let reminder = app.reminderStore.allReminders().first(where: { $0.title.contains("eye") }) ?? app.reminderStore.allReminders().first {
-                app.showAlert(for: reminder, occurrence: Date(), animation: AlertAnimation.none)
-                await pause(1.5)
-                if let window = app.mainWindow { save(window, as: "\(mode)-alert") }
-                app.dismissAlert()
+                app.popups.dismissAll()
+                await pause(1)
+                app.showAlert(for: reminder, occurrence: Date())
+                if let other = app.reminderStore.allReminders().first(where: { $0.category == .physicalHealth }) {
+                    app.showAlert(for: other, occurrence: Date())
+                }
+                await pause(2.5)
+                if let panel = app.popups.panel { save(panel, as: "\(mode)-alert") }
+                app.popups.dismissAll()
                 await pause(1)
             }
 

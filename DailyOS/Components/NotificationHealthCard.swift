@@ -11,10 +11,12 @@ struct NotificationHealthCard: View {
     /// The menu bar panel only shows problems that stop reminders altogether.
     var blockingOnly = false
     @AppStorage(Prefs.notificationsEnabled) private var enabledInApp = true
+    @AppStorage(Prefs.reminderDelivery) private var delivery = ReminderDelivery.popup.rawValue
     @AppStorage(Prefs.dismissedBannerTip) private var dismissedBannerTip = false
 
     var body: some View {
-        let health = NotificationHealth.evaluate(status: notifications.authorizationStatus,
+        let health = NotificationHealth.evaluate(delivery: ReminderDelivery(rawValue: delivery) ?? .popup,
+                                                 status: notifications.authorizationStatus,
                                                  alertStyle: notifications.alertStyle, enabledInApp: enabledInApp)
         Group {
             if shows(health) { content(health) }
@@ -43,29 +45,27 @@ struct NotificationHealthCard: View {
                 Text(health.title)
                     .font(style == .card ? .dsHeadline : .system(size: 12, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text(health.detail)
+                Text(style == .card ? health.detail : "For now, reminders only show inside DailyOS.")
                     .font(style == .card ? .callout : .caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: DS.Spacing.s) {
                     if let action = health.actionTitle {
                         Button(action) { Task { await app.fixNotifications(health) } }
-                            .buttonStyle(.borderedProminent)
-                            .tint(tint)
+                            .buttonStyle(.popup(.primary, height: style == .card ? 32 : 28))
                     }
                     if health == .banners {
                         Button("Not Now") { dismissedBannerTip = true }
+                            .buttonStyle(.popup(.quiet))
                     }
                 }
-                .controlSize(style == .card ? .regular : .small)
-                .padding(.top, 2)
+                .padding(.top, DS.Spacing.xs)
             }
             Spacer(minLength: 0)
         }
         .padding(style == .card ? DS.Spacing.l : DS.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).fill(tint.opacity(0.1)))
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).strokeBorder(tint.opacity(0.3)))
+        .glowCard(health.isBlocking ? .warning : .brand)
         .accessibilityElement(children: .contain)
     }
 }

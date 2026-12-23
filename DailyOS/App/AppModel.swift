@@ -14,15 +14,17 @@ struct HabitEditorRequest: Identifiable {
     let draft: HabitDraft
 }
 
-/// An in-app alert shown while DailyOS is frontmost.
-struct ReminderAlert: Identifiable, Equatable {
-    let id = UUID()
-    let reminder: Reminder
-    let occurrence: Date
-    let animation: AlertAnimation
-    let isPreview: Bool
+/// Lets the popup center build its views with the app model that owns it.
+@MainActor
+private final class PopupHost {
+    weak var app: AppModel?
+}
 
-    static func == (lhs: ReminderAlert, rhs: ReminderAlert) -> Bool { lhs.id == rhs.id }
+/// The buttons on a reminder popup.
+enum PopupAnswer {
+    case done, skip
+    /// `nil` means the reminder's own snooze time.
+    case snooze(Int?)
 }
 
 /// App-wide state and the single entry point for user actions. Views stay declarative and
@@ -41,12 +43,13 @@ final class AppModel {
     var isCheckingForUpdates = false
     @ObservationIgnored var updateWindow: NSWindow?
     @ObservationIgnored var updateTask: Task<Void, Never>?
-    var activeAlert: ReminderAlert?
     var toast: String?
     var storageError: String?
 
     let container: ModelContainer
     let notifications: NotificationService
+    /// DailyOS's own reminder popups.
+    let popups: ReminderPopupCenter
     let reminderStore: ReminderStore
     let habitStore: HabitStore
     let isPreview: Bool
@@ -74,8 +77,9 @@ final class AppModel {
 
     /// The running app's model, for Shortcuts and Siri actions (App Intents).
     static var shared: AppModel?
-    /// Snooze notifications withdrawn by a hold, to restore when it ends.
-    @ObservationIgnored private var snoozesWithdrawn = false
+    /// Snoozes to schedule again from history: after a hold withdrew them, after changing how
+    /// reminders are delivered, and at launch (popups aren't kept when DailyOS quits).
+    @ObservationIgnored private var snoozesWithdrawn = true
     @ObservationIgnored private var hidesFirstWindow = false
 
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
@@ -90,6 +94,11 @@ final class AppModel {
         self.isPreview = isPreview
         self.isDemo = isDemo
         self.notifications = NotificationService(isEnabled: !isPreview && !isDemo)
+        let popupHost = PopupHost()
+        self.popups = ReminderPopupCenter { center in
+            guard let app = popupHost.app else { return AnyView(EmptyView()) }
+            return AnyView(ReminderPopupStack(center: center).environment(app))
+        }
         self.reminderStore = ReminderStore(context: made.container.mainContext)
         self.habitStore = HabitStore(context: made.container.mainContext)
         self.storageError = made.error
@@ -109,6 +118,8 @@ final class AppModel {
             self?.presentInApp(reminderID: id, occurrence: occurrence) ?? false
         }
         widgets = WidgetBridge(app: self)
+        popups.onDue = { [weak self] items in self?.popUp(items) }
+        popupHost.app = self
     }
 
     private var defaults: UserDefaults { .standard }
@@ -286,9 +297,19 @@ final class AppModel {
     // MARK: Notifications
 
     func requestAuthorizationIfNeeded() async {
-        guard defaults.bool(forKey: Prefs.notificationsEnabled),
+        guard !usesPopups, defaults.bool(forKey: Prefs.notificationsEnabled),
               notifications.authorizationStatus == .notDetermined else { return }
         await notifications.requestAuthorization()
+    }
+
+    /// DailyOS's own popups, which need nothing from macOS.
+    private var usesPopups: Bool { Prefs.delivery(from: defaults) == .popup }
+
+    /// Called when Settings switches between DailyOS popups and macOS notifications.
+    func deliveryChanged() async {
+        snoozesWithdrawn = true
+        await requestAuthorizationIfNeeded()
+        await rescheduleNow()
     }
 
     /// Asks macOS for permission, then plans notifications straight away.
@@ -329,13 +350,17 @@ final class AppModel {
         guard !isPreview else { return }
         guard defaults.bool(forKey: Prefs.notificationsEnabled) else {
             await notifications.removeAllPending()
+            popups.removeAllPending()
             return
         }
+        // Only one of the two ever has anything waiting.
+        if usesPopups { await notifications.removeAllPending() } else { popups.removeAllPending() }
         if holdReason != nil {
             // Held: withdraw everything still waiting. It's planned again when the hold ends.
             await notifications.replaceScheduled(with: [])
             await notifications.removePending(prefix: NotificationPlanner.snoozePrefix)
             await notifications.removePending(prefix: NotificationService.catchUpPrefix)
+            popups.removeAllPending()
             snoozesWithdrawn = true
             return
         }
@@ -351,7 +376,11 @@ final class AppModel {
             guard let reminder = byID[planned.reminderID] else { return nil }
             return spec(for: reminder, identifier: planned.identifier, occurrence: planned.date, fireDate: planned.date)
         }
-        await notifications.replaceScheduled(with: specs)
+        if usesPopups {
+            popups.replaceOccurrences(with: specs.map(\.popupItem))
+        } else {
+            await notifications.replaceScheduled(with: specs)
+        }
 
         if snoozesWithdrawn {
             snoozesWithdrawn = false
@@ -359,9 +388,9 @@ final class AppModel {
                 .filter { $0.status == .snoozed && ($0.snoozedUntil ?? .distantPast) > now }
             for log in snoozed {
                 guard let until = log.snoozedUntil, let reminder = log.reminder ?? byID[log.reminderUUID] else { continue }
-                await notifications.scheduleOneOff(spec(for: reminder,
-                                                        identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: log.occurrenceDate),
-                                                        occurrence: log.occurrenceDate, fireDate: until))
+                await deliver(spec(for: reminder,
+                                   identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: log.occurrenceDate),
+                                   occurrence: log.occurrenceDate, fireDate: until))
             }
         }
     }
@@ -407,6 +436,8 @@ final class AppModel {
         if endedHold != nil || endedBreak != nil { catchUp(after: endedHold, breakPeriod: endedBreak) }
         if holdStateChanged {
             menuBar?.redraw()
+            // Never over a presentation or a full-screen app; cards come back afterwards.
+            popups.setSuspended(holdReason.map { !$0.isAway } ?? false)
             scheduleNotificationRefresh()
         }
     }
@@ -439,7 +470,7 @@ final class AppModel {
         }
         guard let hold, !plan.summarize.isEmpty, !isDemo, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
         if settings.catchUp == .each {
-            // One notification per missed reminder, with Done, Snooze and Skip, a minute after
+            // One popup or notification per missed reminder, with Done, Snooze and Skip, a minute after
             // you're back. They use the snooze identifier, so acting in the app removes them
             // and the next reschedule leaves them alone.
             for (index, candidate) in plan.summarize.enumerated() {
@@ -449,11 +480,18 @@ final class AppModel {
                                                                                     occurrence: occurrence.date),
                                    occurrence: occurrence.date,
                                    fireDate: now.addingTimeInterval(SmartTimingSettings.catchUpDelay + Double(index) * 2))
-                Task { await notifications.scheduleOneOff(request) }
+                Task { await deliver(request) }
             }
             return
         }
         let text = CatchUpPlanner.summary(for: plan.summarize, reason: hold.reason)
+        if usesPopups {
+            // One summary at a time: a newer one replaces any still waiting.
+            popups.add(PopupItem(identifier: NotificationService.catchUpPrefix, reminderID: nil, occurrence: now,
+                                 fireDate: now.addingTimeInterval(SmartTimingSettings.catchUpDelay),
+                                 title: text.title, body: text.body))
+            return
+        }
         let sound = defaults.bool(forKey: Prefs.soundsEnabled)
             ? (ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .system) : nil
         Task {
@@ -467,6 +505,10 @@ final class AppModel {
                                 fireDate: fireDate, title: reminder.title, body: reminder.notificationBody,
                                 category: reminder.category,
                                 sound: defaults.bool(forKey: Prefs.soundsEnabled) ? reminder.sound : nil)
+    }
+
+    private func deliver(_ spec: NotificationRequestSpec) async {
+        if usesPopups { popups.add(spec.popupItem) } else { await notifications.scheduleOneOff(spec) }
     }
 
     private func handle(_ action: NotificationAction) {
@@ -504,33 +546,82 @@ final class AppModel {
         return true
     }
 
-    func showAlert(for reminder: Reminder, occurrence: Date, isPreview: Bool = false, animation: AlertAnimation? = nil) {
-        let style = defaults.bool(forKey: Prefs.animationsEnabled) ? (animation ?? reminder.animation) : .none
-        activeAlert = ReminderAlert(reminder: reminder, occurrence: occurrence, animation: style, isPreview: isPreview)
-        if defaults.bool(forKey: Prefs.soundsEnabled) {
-            SoundService.shared.play(reminder.sound, volume: defaults.double(forKey: Prefs.soundVolume))
+    // MARK: Popups
+
+    /// Reminders that have just come due.
+    private func popUp(_ items: [PopupItem]) {
+        // Due during a hold: the catch-up afterwards covers it.
+        guard holdReason == nil, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
+        var sound: ReminderSound?
+        for item in items {
+            if let id = item.reminderID {
+                guard let reminder = reminderStore.reminder(with: id), reminder.isEnabled,
+                      !isResolved(reminder, occurrence: item.occurrence) else { continue }
+                if popups.present(card(for: reminder, occurrence: item.occurrence)) { sound = sound ?? reminder.sound }
+            } else {
+                let card = PopupCard(occurrence: item.occurrence, title: item.title, body: item.body,
+                                     category: .mentalWellness, animation: animation(defaultAnimation))
+                if popups.present(card) { sound = sound ?? defaultSound }
+            }
+        }
+        // One sound, however many arrive together.
+        if let sound { play(sound) }
+        menuBar?.refresh()
+        // Tops up the rolling plan, which holds a limited number of reminders.
+        scheduleNotificationRefresh()
+    }
+
+    private func card(for reminder: Reminder, occurrence: Date) -> PopupCard {
+        PopupCard(reminderID: reminder.uuid, occurrence: occurrence, title: reminder.title,
+                  body: reminder.notificationBody, category: reminder.category,
+                  snoozeMinutes: reminder.snoozeMinutes, animation: animation(reminder.animation))
+    }
+
+    private var defaultSound: ReminderSound {
+        ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .system
+    }
+
+    private var defaultAnimation: AlertAnimation {
+        AlertAnimation(rawValue: defaults.string(forKey: Prefs.defaultAnimation) ?? "") ?? .gentle
+    }
+
+    private func animation(_ animation: AlertAnimation) -> AlertAnimation {
+        defaults.bool(forKey: Prefs.animationsEnabled) ? animation : .none
+    }
+
+    private func play(_ sound: ReminderSound) {
+        guard defaults.bool(forKey: Prefs.soundsEnabled) else { return }
+        SoundService.shared.play(sound, volume: defaults.double(forKey: Prefs.soundVolume))
+    }
+
+    /// Pops up a reminder now.
+    func showAlert(for reminder: Reminder, occurrence: Date) {
+        if popups.present(card(for: reminder, occurrence: occurrence)) { play(reminder.sound) }
+    }
+
+    /// Pops up a sample, from Settings and the welcome.
+    func previewPopup(animation style: AlertAnimation? = nil) {
+        let card = PopupCard(occurrence: Date(), title: "Drink a glass of water",
+                             body: "Reminders look like this. They wait here until you answer.",
+                             category: .hydration, animation: animation(style ?? defaultAnimation), isPreview: true)
+        popups.present(card)
+        play(defaultSound)
+    }
+
+    func answer(_ card: PopupCard, _ answer: PopupAnswer) {
+        popups.dismiss(card)
+        guard !card.isPreview, let id = card.reminderID, let reminder = reminderStore.reminder(with: id) else { return }
+        switch answer {
+        case .done: complete(reminder, occurrence: card.occurrence)
+        case .skip: skip(reminder, occurrence: card.occurrence)
+        case .snooze(let minutes): snooze(reminder, occurrence: card.occurrence, minutes: minutes)
         }
     }
 
-    /// Shows a sample in-app alert using the given animation (Settings → Animation).
-    func previewAlert(animation: AlertAnimation) {
-        var draft = ReminderDraft(category: .hydration)
-        draft.title = "Drink a glass of water"
-        draft.notes = "This is a preview of how reminders appear while DailyOS is open."
-        draft.sound = ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .glass
-        activeAlert = nil
-        showAlert(for: Reminder(draft: draft), occurrence: Date(), isPreview: true, animation: animation)
-    }
-
-    func dismissAlert() {
-        activeAlert = nil
-    }
-
     func sendTestNotification() async {
+        guard !usesPopups else { return previewPopup() }
         if notifications.authorizationStatus == .notDetermined { await notifications.requestAuthorization() }
-        let sound = defaults.bool(forKey: Prefs.soundsEnabled)
-            ? (ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .system) : nil
-        await notifications.sendTestNotification(sound: sound)
+        await notifications.sendTestNotification(sound: defaults.bool(forKey: Prefs.soundsEnabled) ? defaultSound : nil)
     }
 
     // MARK: Reminders
@@ -562,6 +653,7 @@ final class AppModel {
     func deleteReminder(_ reminder: Reminder) {
         let id = reminder.uuid
         reminderStore.delete(reminder)
+        popups.removeAll(for: id)
         Task { await notifications.removeAll(for: id) }
         showToast("Reminder deleted")
     }
@@ -592,32 +684,38 @@ final class AppModel {
 
     // MARK: Occurrence actions
 
+    /// Answered: takes its popup or notification away, wherever the answer came from.
+    private func withdraw(_ reminder: Reminder, occurrence: Date) {
+        popups.remove(reminderID: reminder.uuid, occurrence: occurrence)
+        notifications.removeNotifications(reminderID: reminder.uuid, occurrence: occurrence)
+    }
+
     func complete(_ reminder: Reminder, occurrence: Date) {
         reminderStore.log(.completed, reminder: reminder, occurrence: occurrence)
-        notifications.removeNotifications(reminderID: reminder.uuid, occurrence: occurrence)
+        withdraw(reminder, occurrence: occurrence)
     }
 
     func skip(_ reminder: Reminder, occurrence: Date) {
         reminderStore.log(.skipped, reminder: reminder, occurrence: occurrence)
-        notifications.removeNotifications(reminderID: reminder.uuid, occurrence: occurrence)
+        withdraw(reminder, occurrence: occurrence)
     }
 
     func snooze(_ reminder: Reminder, occurrence: Date, minutes: Int? = nil) {
         let duration = max(minutes ?? reminder.snoozeMinutes, 1)
         let until = Date().addingTimeInterval(Double(duration) * 60)
         reminderStore.log(.snoozed, reminder: reminder, occurrence: occurrence, snoozedUntil: until)
-        notifications.removeNotifications(reminderID: reminder.uuid, occurrence: occurrence)
+        withdraw(reminder, occurrence: occurrence)
         guard defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
         let request = spec(for: reminder,
                            identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: occurrence),
                            occurrence: occurrence, fireDate: until)
-        Task { await notifications.scheduleOneOff(request) }
+        Task { await deliver(request) }
         showToast("Snoozed for \(Formatters.duration(minutes: duration))")
     }
 
     func undo(_ reminder: Reminder, occurrence: Date) {
         reminderStore.clearLog(for: reminder, occurrence: occurrence)
-        notifications.removeNotifications(reminderID: reminder.uuid, occurrence: occurrence)
+        withdraw(reminder, occurrence: occurrence)
     }
 
     func toggleCompletion(_ occurrence: ReminderOccurrence) {
@@ -652,6 +750,8 @@ final class AppModel {
 
     func eraseAllData() {
         reminderStore.eraseAll()
+        popups.removeAllPending()
+        popups.dismissAll()
         Task { await notifications.removeAllPending() }
         showToast("All data erased")
     }

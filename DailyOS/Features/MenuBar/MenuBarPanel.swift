@@ -4,13 +4,15 @@ import SwiftData
 /// The companion panel that opens from the menu bar: today's progress, the reminder that
 /// needs attention now, the rest of the day, and quick habit check-ins.
 struct MenuBarPanel: View {
-    static let width: CGFloat = 340
+    static let width: CGFloat = 360
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             MenuBarPanelContent(now: context.date)
         }
         .frame(width: Self.width)
+        // On a short screen the middle scrolls, so the header and footer always show.
+        .frame(maxHeight: (NSScreen.main?.visibleFrame.height ?? 800) - 30)
     }
 }
 
@@ -22,7 +24,7 @@ private struct MenuBarPanelContent: View {
     @Query private var logs: [ReminderLog]
     @Query(sort: [SortDescriptor(\Habit.sortOrder), SortDescriptor(\Habit.createdAt)]) private var habits: [Habit]
 
-    private let maxLaterRows = 4
+    private let maxLaterRows = 3
     private let maxHabits = 4
 
     init(now: Date) {
@@ -43,24 +45,29 @@ private struct MenuBarPanelContent: View {
         let later = Array(queue.dropFirst())
         let todaysHabits = habits.filter { !$0.isArchived && $0.progress().isScheduled(on: now) }
 
+        let sections = VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+            NotificationHealthCard(notifications: app.notifications, style: .compact, blockingOnly: true)
+            if reminders.isEmpty {
+                welcome
+            } else if let focus {
+                FocusCard(occurrence: focus, now: now)
+            } else {
+                allClear(status)
+            }
+            if !later.isEmpty { laterSection(later) }
+            if !todaysHabits.isEmpty { habitsSection(todaysHabits) }
+        }
+        .padding(.horizontal, DS.Spacing.l)
+        .padding(.top, DS.Spacing.xxs)
+        .padding(.bottom, DS.Spacing.l)
+        .animation(.snappy, value: queue.map(\.id))
+
         VStack(spacing: 0) {
             header(status)
-            Divider()
-            VStack(alignment: .leading, spacing: DS.Spacing.l) {
-                NotificationHealthCard(notifications: app.notifications, style: .compact, blockingOnly: true)
-                if reminders.isEmpty {
-                    welcome
-                } else if let focus {
-                    FocusCard(occurrence: focus, now: now)
-                } else {
-                    allClear(status)
-                }
-                if !later.isEmpty { laterSection(later) }
-                if !todaysHabits.isEmpty { habitsSection(todaysHabits) }
+            ViewThatFits(in: .vertical) {
+                sections
+                ScrollView { sections }
             }
-            .padding(DS.Spacing.l)
-            .animation(.snappy, value: queue.map(\.id))
-            Divider()
             footer
         }
     }
@@ -69,34 +76,37 @@ private struct MenuBarPanelContent: View {
 
     private func header(_ status: MenuBarStatus) -> some View {
         HStack(spacing: DS.Spacing.m) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(summary(status))
-                    .font(.headline)
+                    .font(.system(size: 20, weight: .bold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                if status.overdue > 0 {
-                    Label("\(status.overdue) overdue", systemImage: "exclamationmark.circle.fill")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.orange)
+                HStack(spacing: DS.Spacing.xs) {
+                    Text(now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                        .foregroundStyle(.secondary)
+                    if status.overdue > 0 {
+                        Text("· \(status.overdue) overdue")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(Color.dsWarningText)
+                    }
                 }
+                .font(.system(size: 12))
                 PresenceStatusLine()
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             ZStack {
-                ProgressRing(progress: status.progress, lineWidth: 4)
+                ProgressRing(progress: status.progress, lineWidth: 5, tint: .dsBrand)
                 Text(Formatters.percent(status.progress))
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .font(.system(size: 11, weight: .bold))
                     .monospacedDigit()
             }
-            .frame(width: 40, height: 40)
+            .frame(width: 48, height: 48)
             .opacity(status.total == 0 ? 0.4 : 1)
         }
-        .padding(.horizontal, DS.Spacing.l)
-        .padding(.vertical, DS.Spacing.m)
+        .padding(.horizontal, DS.Spacing.xl)
+        .padding(.top, 18)
+        .padding(.bottom, 14)
         .accessibilityElement(children: .combine)
     }
 
@@ -111,13 +121,13 @@ private struct MenuBarPanelContent: View {
                 Button { app.addRecommendedReminders() } label: {
                     Label("Add Recommended", systemImage: "sparkles")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.popup(.primary))
                 Button("Create Your Own") {
                     app.showMainWindow()
                     app.newReminder()
                 }
+                .buttonStyle(.popup(.quiet))
             }
-            .controlSize(.small)
             .padding(.top, DS.Spacing.xs)
         }
     }
@@ -137,21 +147,24 @@ private struct MenuBarPanelContent: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(DS.Spacing.m)
-        .background(Color.dsSubtleFill, in: RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
+        .padding(DS.Spacing.l)
+        .padding(.bottom, DS.Spacing.s)
+        .glowCard(status.total == 0 ? .brand : .success)
     }
 
     private func laterSection(_ later: [ReminderOccurrence]) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            PanelSectionTitle(title: "Later Today")
-            ForEach(later.prefix(maxLaterRows)) { occurrence in
-                LaterRow(occurrence: occurrence, now: now)
+            PanelSectionTitle(title: "Later today")
+            VStack(spacing: 0) {
+                ForEach(later.prefix(maxLaterRows)) { occurrence in
+                    LaterRow(occurrence: occurrence, now: now)
+                }
             }
+            // Lines the icons up with the title; the hover highlight extends past them.
+            .padding(.horizontal, -DS.Spacing.xs)
             if later.count > maxLaterRows {
                 Button("\(later.count - maxLaterRows) more today") { app.showMainWindow(selecting: .today) }
-                    .buttonStyle(.link)
-                    .font(.caption)
-                    .padding(.leading, 34)
+                    .buttonStyle(MoreButtonStyle())
             }
         }
     }
@@ -167,22 +180,23 @@ private struct MenuBarPanelContent: View {
             }
             if todays.count > maxHabits {
                 Button("\(todays.count - maxHabits) more habits") { app.showMainWindow(selecting: .habits) }
-                    .buttonStyle(.link)
-                    .font(.caption)
+                    .buttonStyle(MoreButtonStyle())
             }
         }
     }
 
     private var footer: some View {
-        HStack(spacing: DS.Spacing.m) {
+        HStack(spacing: DS.Spacing.xxs) {
             Button {
                 app.showMainWindow()
                 app.newReminder()
             } label: {
                 Label("New Reminder", systemImage: "plus")
             }
+            .buttonStyle(.popup(.quiet, height: 28))
             Spacer()
             Button("Open DailyOS") { app.showMainWindow() }
+                .buttonStyle(.popup(.quiet, height: 28))
             Menu {
                 Button("Settings…") { app.showMainWindow(selecting: .settings) }
                 Divider()
@@ -191,15 +205,16 @@ private struct MenuBarPanelContent: View {
                 Image(systemName: "gearshape")
             }
             .menuStyle(.button)
+            .buttonStyle(.icon)
+            .foregroundStyle(.secondary)
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Settings and Quit")
             .accessibilityLabel("More")
         }
-        .buttonStyle(.borderless)
-        .font(.callout)
-        .padding(.horizontal, DS.Spacing.l)
-        .padding(.vertical, DS.Spacing.m)
+        .padding(.horizontal, 10)
+        .padding(.vertical, DS.Spacing.s)
+        .background(Color.primary.opacity(0.03))
     }
 
     private func summary(_ status: MenuBarStatus) -> String {
@@ -215,15 +230,26 @@ private struct PanelSectionTitle: View {
 
     var body: some View {
         HStack {
-            Text(title.uppercased())
-                .font(.caption2.weight(.semibold))
-                .tracking(0.6)
-                .foregroundStyle(.secondary)
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             if let detail {
-                Text(detail).font(.caption2).foregroundStyle(.tertiary).monospacedDigit()
+                Text(detail).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit()
             }
         }
+    }
+}
+
+/// "20 more today": quiet text that brightens on hover.
+private struct MoreButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Color.dsBrand)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
     }
 }
 
@@ -235,60 +261,36 @@ private struct FocusCard: View {
 
     var body: some View {
         let reminder = occurrence.reminder
-        let tint = reminder.category.color
         let isOverdue = occurrence.isOverdue(now: now)
 
-        VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            HStack(alignment: .top, spacing: DS.Spacing.m) {
-                CategoryIcon(category: reminder.category, size: 34)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: DS.Spacing.m) {
+                CategoryTile(category: reminder.category)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(isOverdue ? "OVERDUE" : "UP NEXT")
-                        .font(.caption2.weight(.semibold))
-                        .tracking(0.6)
-                        .foregroundStyle(isOverdue ? Color.orange : Color.secondary)
                     Text(reminder.title)
-                        .font(.headline)
+                        .font(.system(size: 15, weight: .semibold))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(timing(isOverdue: isOverdue))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: DS.Spacing.xxs) {
+                        Text(isOverdue ? "Overdue" : "Up next")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(isOverdue ? Color.dsWarningText : Color.primary)
+                        Text("· \(timing(isOverdue: isOverdue))").foregroundStyle(.secondary)
+                    }
+                    .font(.system(size: 12))
                 }
                 Spacer(minLength: 0)
             }
-            HStack(spacing: DS.Spacing.s) {
-                Button {
-                    withAnimation(.snappy) { app.complete(reminder, occurrence: occurrence.date) }
-                } label: {
-                    Label("Done", systemImage: "checkmark").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(tint)
-                .keyboardShortcut(.defaultAction)
-
-                Menu {
-                    ForEach(ReminderDraft.snoozeOptions, id: \.self) { minutes in
-                        Button(Formatters.duration(minutes: minutes)) {
-                            app.snooze(reminder, occurrence: occurrence.date, minutes: minutes)
-                        }
-                    }
-                } label: {
-                    Label("Snooze", systemImage: "zzz")
-                } primaryAction: {
-                    app.snooze(reminder, occurrence: occurrence.date)
-                }
-                .fixedSize()
-                .help("Snooze for \(Formatters.duration(minutes: reminder.snoozeMinutes)); click the arrow for other durations")
-
-                Button("Skip") {
-                    withAnimation(.snappy) { app.skip(reminder, occurrence: occurrence.date) }
-                }
+            ReminderActionRow(snoozeMinutes: reminder.snoozeMinutes, doneIsDefault: true) {
+                withAnimation(.snappy) { app.complete(reminder, occurrence: occurrence.date) }
+            } onSnooze: { minutes in
+                app.snooze(reminder, occurrence: occurrence.date, minutes: minutes)
+            } onSkip: {
+                withAnimation(.snappy) { app.skip(reminder, occurrence: occurrence.date) }
             }
-            .controlSize(.regular)
         }
-        .padding(DS.Spacing.m)
-        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).strokeBorder(tint.opacity(0.2)))
+        .padding(14)
+        .glowCard(reminder.category.glow)
         .contextMenu { OccurrenceMenuItems(occurrence: occurrence) }
     }
 
@@ -312,22 +314,22 @@ private struct LaterRow: View {
         let isOverdue = occurrence.isOverdue(now: now)
 
         HStack(spacing: DS.Spacing.s) {
-            CategoryIcon(category: reminder.category, size: 24)
+            CategoryIcon(category: reminder.category, size: 28)
             Text(reminder.title)
-                .font(.callout)
+                .font(.system(size: 13))
                 .lineLimit(1)
             Spacer(minLength: DS.Spacing.s)
             Text(Formatters.time(occurrence.state.dueDate))
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(isOverdue ? Color.orange : Color.secondary)
+                .font(.system(size: 12).monospacedDigit())
+                .foregroundStyle(isOverdue ? Color.dsWarningText : Color.secondary)
             CompletionButton(isDone: false, tint: reminder.category.color) {
                 withAnimation(.snappy) { app.complete(reminder, occurrence: occurrence.date) }
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
         .padding(.horizontal, DS.Spacing.xs)
         .background(isHovering ? Color.dsSubtleFill : Color.clear,
-                    in: RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
         .onHover { isHovering = $0 }
         .contextMenu { OccurrenceMenuItems(occurrence: occurrence) }
         .accessibilityElement(children: .combine)
@@ -365,19 +367,21 @@ private struct HabitChip: View {
                     .frame(width: 22, height: 22)
                     .background(isComplete ? tint : tint.opacity(0.15), in: Circle())
                 Text(habit.name)
-                    .font(.caption)
+                    .font(.system(size: 12, weight: .medium))
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if isComplete {
                     Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(tint)
                 } else if habit.targetCount > 1 {
-                    Text("\(count)/\(habit.targetCount)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                    Text("\(count)/\(habit.targetCount)").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, DS.Spacing.s)
-            .padding(.vertical, 6)
-            .background(isHovering ? Color.primary.opacity(0.09) : Color.dsSubtleFill,
-                        in: RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(isHovering ? Color.primary.opacity(0.06) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color.dsCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.dsCardBorder))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.showSidebarCounts) private var showSidebarCounts = true
     // Notifications
     @AppStorage(Prefs.notificationsEnabled) private var notificationsEnabled = true
+    @AppStorage(Prefs.reminderDelivery) private var delivery = ReminderDelivery.popup.rawValue
     @AppStorage(Prefs.inAppAlerts) private var inAppAlerts = true
     // Sound
     @AppStorage(Prefs.soundsEnabled) private var soundsEnabled = true
@@ -41,6 +42,7 @@ struct SettingsView: View {
             WidgetsSettingsSection()
             appearanceSection
             NotificationSettingsSection(notifications: app.notifications,
+                                        delivery: $delivery,
                                         notificationsEnabled: $notificationsEnabled,
                                         inAppAlerts: $inAppAlerts)
             soundSection
@@ -60,6 +62,7 @@ struct SettingsView: View {
             if enabled { Task { await app.requestAuthorizationIfNeeded() } }
             app.scheduleNotificationRefresh()
         }
+        .onChange(of: delivery) { _, _ in Task { await app.deliveryChanged() } }
         .onChange(of: soundsEnabled) { _, _ in app.scheduleNotificationRefresh() }
         .onChange(of: quietHoursEnabled) { _, _ in app.scheduleNotificationRefresh() }
         .onChange(of: quietStart) { _, _ in app.scheduleNotificationRefresh() }
@@ -122,7 +125,7 @@ struct SettingsView: View {
                 .help("Preview sound")
             }
             .disabled(!soundsEnabled)
-            LabeledContent("In-app volume") {
+            LabeledContent("Volume") {
                 HStack {
                     Image(systemName: "speaker.fill").foregroundStyle(.secondary)
                     Slider(value: $soundVolume, in: 0...1)
@@ -136,13 +139,13 @@ struct SettingsView: View {
 
     private var animationSection: some View {
         Section {
-            Toggle("Animate in-app alerts", isOn: $animationsEnabled)
+            Toggle("Animate popups", isOn: $animationsEnabled)
             HStack {
                 Picker("Default style", selection: $defaultAnimation) {
                     ForEach(AlertAnimation.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 Button("Preview") {
-                    app.previewAlert(animation: AlertAnimation(rawValue: defaultAnimation) ?? .gentle)
+                    app.previewPopup(animation: AlertAnimation(rawValue: defaultAnimation) ?? .gentle)
                 }
             }
             .disabled(!animationsEnabled)
@@ -238,9 +241,10 @@ struct SettingsView: View {
     }
 }
 
-/// Notification permission status and delivery options.
+/// How reminders reach you: DailyOS's own popup, or macOS notifications and their permission.
 private struct NotificationSettingsSection: View {
     @ObservedObject var notifications: NotificationService
+    @Binding var delivery: String
     @Binding var notificationsEnabled: Bool
     @Binding var inAppAlerts: Bool
     @Environment(AppModel.self) private var app
@@ -256,6 +260,36 @@ private struct NotificationSettingsSection: View {
 
     var body: some View {
         Section {
+            Toggle("Show reminders when they're due", isOn: $notificationsEnabled)
+            Picker("Show them as", selection: $delivery) {
+                ForEach(ReminderDelivery.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .disabled(!notificationsEnabled)
+            if delivery == ReminderDelivery.system.rawValue { systemOptions }
+            HStack {
+                Text(status).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button(usesPopups ? "Show a Sample" : "Send Test Notification") { Task { await app.sendTestNotification() } }
+                    .disabled(!usesPopups && notifications.authorizationStatus == .denied)
+            }
+        } header: {
+            Text("Reminders")
+        } footer: {
+            Text(usesPopups
+                 ? "Popups float at the top right of the screen, over any app, until you choose Done, Snooze or Skip. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus."
+                 : "DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts.")
+        }
+        .task { await notifications.refreshAuthorization() }
+    }
+
+    private var usesPopups: Bool { delivery == ReminderDelivery.popup.rawValue }
+
+    private var status: String {
+        if !notificationsEnabled { return "Reminders are off" }
+        return usesPopups ? "No permission needed" : "\(notifications.pendingCount) notifications scheduled"
+    }
+
+    @ViewBuilder private var systemOptions: some View {
             LabeledContent("Permission") {
                 HStack(spacing: DS.Spacing.s) {
                     Circle().fill(statusColor).frame(width: 8, height: 8)
@@ -270,8 +304,7 @@ private struct NotificationSettingsSection: View {
                     }
                 }
             }
-            Toggle("Deliver notifications", isOn: $notificationsEnabled)
-            Toggle("Show in-app alerts while DailyOS is open", isOn: $inAppAlerts)
+            Toggle("Use the popup while DailyOS is in front", isOn: $inAppAlerts)
             LabeledContent {
                 HStack(spacing: DS.Spacing.s) {
                     Circle().fill(notifications.alertStyle == .alert ? Color.green : Color.orange).frame(width: 8, height: 8)
@@ -289,20 +322,6 @@ private struct NotificationSettingsSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            HStack {
-                Text(notificationsEnabled ? "\(notifications.pendingCount) notifications scheduled" : "Notifications are off")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("Send Test Notification") { Task { await app.sendTestNotification() } }
-                    .disabled(notifications.authorizationStatus == .denied)
-            }
-        } header: {
-            Text("Notifications")
-        } footer: {
-            Text("DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts.")
-        }
-        .task { await notifications.refreshAuthorization() }
     }
 
     private var statusText: String {

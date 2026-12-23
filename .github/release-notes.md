@@ -1,7 +1,8 @@
 ## What's new
 - DailyOS tells you when a new version is out, shows what's new and downloads it for you
-- Each reminder arrives as its own notification with Done, Snooze and Skip, including ones that came due while you were away
-- Notification setup comes first in the welcome, and DailyOS points out anything that stops reminders from reaching you
+- Reminders now pop up in DailyOS's own animated cards, with Done, Snooze and Skip. No notification permission needed
+- The menu bar panel, reminder popups and update window have a new look, with a glow in each category's colour
+- A simpler welcome shows how reminders look and can open DailyOS when you log in
 
 ## Install
 DailyOS needs macOS 14 Sonoma or later, on an Apple silicon or Intel Mac.
