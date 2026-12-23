@@ -50,7 +50,32 @@ struct LaunchCheck {
         try? await Task.sleep(for: .seconds(1))
         print("LAUNCH-CHECK deeplink selection=\(app.selection?.id ?? "none") window=\(app.mainWindow?.isVisible ?? false) windows=\(NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }.count)")
         print("LAUNCH-CHECK widgets available=\(app.widgets?.isAvailable ?? false) items=\(app.widgets?.makeSnapshot().items.count ?? -1)")
+        backupCheck()
         NSApp.terminate(nil)
+    }
+
+    /// Backs up the demo data, restores it into a fresh store, and checks the result
+    /// matches exactly and that merging the same backup again adds nothing.
+    private func backupCheck() {
+        do {
+            let decoded = try BackupArchive.decode(try app.makeBackup().encoded())
+            let container = Persistence.makeContainer(inMemory: true).container
+            let target = BackupService(context: container.mainContext)
+            try target.apply(RestorePlan.make(archive: decoded, existing: target.existingKeys(),
+                                              options: RestoreOptions(mode: .replace, includeHistory: true, includeSettings: false)))
+            var again = target.makeArchive(preferences: decoded.preferences, now: decoded.created)
+            again.appVersion = decoded.appVersion
+            let merge = RestorePlan.make(archive: decoded, existing: target.existingKeys(), options: RestoreOptions())
+            let adds = merge.reminders.count + merge.habits.count + merge.historyCount
+            print("LAUNCH-CHECK backup equal=\(again == decoded) reminders=\(decoded.reminders.count) habits=\(decoded.habits.count) logs=\(decoded.logs.count) entries=\(decoded.habitEntries.count) merge-again-adds=\(adds)")
+            if again != decoded {
+                print("LAUNCH-DETAIL backup reminders=\(again.reminders == decoded.reminders) habits=\(again.habits == decoded.habits) logs=\(again.logs == decoded.logs) entries=\(again.habitEntries == decoded.habitEntries) (\(again.habitEntries.count) vs \(decoded.habitEntries.count))")
+            }
+            let csv = HistoryCSV.reminders(decoded.logs, from: nil, through: Date())
+            print("LAUNCH-CHECK csv reminder-rows=\(csv.split(separator: "\n").count - 1)")
+        } catch {
+            print("LAUNCH-CHECK backup failed: \(error)")
+        }
     }
 
     private func sendURLEvent(_ url: String) {
@@ -111,6 +136,12 @@ struct SnapshotRunner {
             await pause(1.5)
             if let sheet = app.mainWindow?.attachedSheet { save(sheet, as: "\(mode)-reminder-editor") }
             app.reminderEditor = nil
+            await pause(1)
+
+            app.restoreRequest = RestoreRequest(archive: app.makeBackup(), sourceName: "DailyOS Backup 2026-12-23.dailyosbackup")
+            await pause(1.5)
+            if let sheet = app.mainWindow?.attachedSheet { save(sheet, as: "\(mode)-restore") }
+            app.restoreRequest = nil
             await pause(1)
 
             app.menuBar?.showPanel()

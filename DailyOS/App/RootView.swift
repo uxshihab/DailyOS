@@ -26,6 +26,10 @@ struct RootView: View {
                 .environment(app)
                 .modelContainer(app.container)
         }
+        .sheet(item: $app.restoreRequest) { request in
+            RestoreSheet(request: request)
+                .environment(app)
+        }
         .overlay(alignment: .top) {
             ZStack {
                 if let alert = app.activeAlert {

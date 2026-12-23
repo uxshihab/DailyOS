@@ -47,6 +47,7 @@ struct SettingsView: View {
             animationSection
             reminderSection
             quietHoursSection
+            BackupSettingsSection()
             dataSection
             aboutSection
         }

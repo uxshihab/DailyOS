@@ -113,6 +113,8 @@ enum Prefs {
     static let countAwayAsBreak = "countAwayAsBreak"
     static let breakMinutes = "breakMinutes"
     static let catchUpStyle = "catchUpStyle"
+    static let automaticBackups = "automaticBackups"
+    static let exportRange = "exportRange"
 
     static var defaults: [String: Any] {
         [
@@ -144,7 +146,45 @@ enum Prefs {
             countAwayAsBreak: true,
             breakMinutes: 5,
             catchUpStyle: CatchUpStyle.summary.rawValue,
+            automaticBackups: true,
+            exportRange: ExportRange.month.rawValue,
         ]
+    }
+
+    /// Every setting, for backups, typed by its default value.
+    static func exportable(from store: UserDefaults = .standard) -> [String: PreferenceValue] {
+        var values: [String: PreferenceValue] = [:]
+        for (key, fallback) in defaults {
+            switch fallback {
+            case is Bool: values[key] = .bool(store.bool(forKey: key))
+            case is Int: values[key] = .int(store.integer(forKey: key))
+            case is Double: values[key] = .double(store.double(forKey: key))
+            case let text as String: values[key] = .string(store.string(forKey: key) ?? text)
+            default: break
+            }
+        }
+        return values
+    }
+
+    /// Restores settings from a backup. Unknown keys and values of the wrong type are
+    /// ignored. Returns how many settings were applied.
+    @discardableResult
+    static func apply(_ values: [String: PreferenceValue], to store: UserDefaults = .standard) -> Int {
+        var applied = 0
+        for (key, value) in values {
+            guard let fallback = defaults[key] else { continue }
+            switch (fallback, value) {
+            case (is Bool, .bool(let flag)): store.set(flag, forKey: key)
+            case (is Int, .int(let number)): store.set(number, forKey: key)
+            case (is Double, .double(let number)): store.set(number, forKey: key)
+            // JSON writes 1.0 as 1, which reads back as a whole number.
+            case (is Double, .int(let number)): store.set(Double(number), forKey: key)
+            case (is String, .string(let text)): store.set(text, forKey: key)
+            default: continue
+            }
+            applied += 1
+        }
+        return applied
     }
 
     static func register(in store: UserDefaults = .standard) {
