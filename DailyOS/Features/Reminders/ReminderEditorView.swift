@@ -178,10 +178,10 @@ struct ReminderEditorView: View {
                 .disabled(draft.sound == .none)
                 .help("Preview sound")
             }
-            Picker("Animation", selection: $draft.animation) {
+            Picker("Animation", selection: $draft.alertAnimation) {
                 ForEach(AlertAnimation.allCases) { Text($0.title).tag($0) }
             }
-            Text(draft.animation.detail).font(.caption).foregroundStyle(.secondary)
+            Text(draft.alertAnimation.detail).font(.caption).foregroundStyle(.secondary)
         }
     }
 

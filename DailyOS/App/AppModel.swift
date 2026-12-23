@@ -217,7 +217,7 @@ final class AppModel {
         return ReminderDraft(category: category ?? fallback, day: day,
                              snoozeMinutes: max(defaults.integer(forKey: Prefs.defaultSnooze), 1),
                              sound: ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .glass,
-                             animation: AlertAnimation(rawValue: defaults.string(forKey: Prefs.defaultAnimation) ?? "") ?? .gentle)
+                             alertAnimation: AlertAnimation(rawValue: defaults.string(forKey: Prefs.defaultAnimation) ?? "") ?? .gentle)
     }
 
     func newReminder(category: ReminderCategory? = nil, day: Date = Date(), template: ReminderTemplate? = nil) {
