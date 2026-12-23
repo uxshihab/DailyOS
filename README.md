@@ -56,7 +56,8 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Links** | `dailyos://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open DailyOS at that place, from widgets, Shortcuts or `open` in Terminal |
 | **Backup and restore** | One `.dailyosbackup` file with every reminder, habit, history entry and setting. Restore shows what a backup contains, then either adds what's missing or replaces everything (after saving a safety copy). Automatic daily backups keep the last 7 days. See [Backup and export](#backup-and-export) |
 | **History export** | Reminder and habit history as CSV for Numbers, Excel or Google Sheets, for the last 7, 30 or 90 days, 12 months or all time |
-| **Welcome** | On a first launch with no data: what DailyOS does, your name, a starter set of reminders to pick from, notification permission, menu bar and open-at-login. Help → Welcome to DailyOS shows it again |
+| **Welcome** | On a first launch with no data: what DailyOS does and your name; then notification setup, before anything else (1. allow notifications, 2. set the alert style to Persistent, each with a live check and the button that does it, plus menu bar and open at login); then a starter set of reminders to pick from. Help → Welcome to DailyOS shows it again |
+| **Notification check** | Until notifications can actually reach you, Today and the menu bar panel show what's wrong and the one button that fixes it: Allow Notifications, Open Notification Settings (blocked, or alert style None) or Turn On (switched off in DailyOS). A softer tip on Today suggests Persistent over banners. Settings → Notifications shows the permission and the alert style. It updates as soon as you come back from System Settings |
 | **About** | DailyOS → About DailyOS: version and build, privacy promises, and shortcuts to the welcome and to Backup & Export |
 | **Accessibility** | Every icon-only button has a VoiceOver label. Rows have an "Edit Reminder" action in place of double-click. Month days are buttons the keyboard can reach, read as "Monday, December 21, 2 of 3 done". Chart bars read their date and completion. Alert animations follow Reduce Motion |
 | **Notifications** | Real `UNUserNotificationCenter` scheduling: one notification for each reminder, each time it's due, with **Done**, **Snooze** and **Skip** (under the notification's **Options**). Clicking the notification opens DailyOS on that reminder with all its buttons. New installs default to persistent alerts that stay on screen until you choose. While DailyOS is frontmost, an animated in-app alert replaces the banner |
@@ -286,6 +287,8 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Automatic backups: after launch, **Show in Finder** shows today's backup
 - [ ] First launch (delete the app's container, or run `defaults delete com.dailyos.DailyOS hasSeenWelcome` with no data): the welcome appears, and finishing it adds the chosen reminders
 - [ ] DailyOS → About DailyOS shows the version and build
+- [ ] Turn DailyOS notifications off in System Settings: Today and the menu bar panel show "Notifications are blocked", and the card goes away when you turn them back on and return to DailyOS
+- [ ] Set the alert style to Banners: Today shows the Persistent tip; Not Now hides it
 - [ ] VoiceOver (⌘F5): every button on Today, Habits and Schedule is announced by name, and VO-Space on a month day opens it
 - [ ] Full Keyboard Access (System Settings → Keyboard): Tab reaches the month days and the row buttons
 - [ ] The downloaded `DailyOS.dmg` installs and opens after **Open Anyway**

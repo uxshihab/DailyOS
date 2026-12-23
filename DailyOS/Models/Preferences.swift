@@ -118,6 +118,8 @@ enum Prefs {
     /// Set once the first-launch welcome is finished or skipped. Not part of `defaults`,
     /// so backups don't carry it to another Mac.
     static let hasSeenWelcome = "hasSeenWelcome"
+    /// "Not Now" on the tip to make alerts persistent.
+    static let dismissedBannerTip = "dismissedBannerTip"
 
     static var defaults: [String: Any] {
         [

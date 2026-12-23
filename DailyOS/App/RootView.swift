@@ -31,7 +31,7 @@ struct RootView: View {
                 .environment(app)
         }
         .sheet(item: $app.welcome) { request in
-            WelcomeView(request: request)
+            WelcomeView(request: request, notifications: app.notifications)
                 .environment(app)
                 .interactiveDismissDisabled()
         }
