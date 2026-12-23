@@ -338,6 +338,24 @@
             "state" : "translated",
             "value" : "আরও %lldটি অভ্যাস"
           }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more habit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more habits"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -357,6 +375,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lldটি নোটিফিকেশন সেট করা আছে"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notification scheduled"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notifications scheduled"
+                }
+              }
+            }
           }
         }
       }
@@ -488,6 +524,24 @@
             "state" : "translated",
             "value" : "%lldটি রিমাইন্ডার"
           }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reminder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reminders"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -498,6 +552,24 @@
             "state" : "translated",
             "value" : "আজকের জন্য %lldটি রিমাইন্ডার আছে।"
           }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reminder lined up for today."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reminders lined up for today."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -507,6 +579,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সক্রিয় দিনে %lldটি রিমাইন্ডার"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reminder per active day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reminders per active day"
+                }
+              }
+            }
           }
         }
       }
@@ -537,6 +627,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lldটি টেমপ্লেট"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld template"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld templates"
+                }
+              }
+            }
           }
         }
       }
@@ -937,6 +1045,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lldটি রিমাইন্ডার যোগ হয়েছে"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld reminder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld reminders"
+                }
+              }
+            }
           }
         }
       }
