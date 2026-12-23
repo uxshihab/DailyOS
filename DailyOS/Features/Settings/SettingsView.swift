@@ -36,6 +36,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             generalSection
+            MenuBarSettingsSection()
             appearanceSection
             NotificationSettingsSection(notifications: app.notifications,
                                         notificationsEnabled: $notificationsEnabled,

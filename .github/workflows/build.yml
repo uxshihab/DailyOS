@@ -2,7 +2,6 @@ name: Build & Test
 
 on:
   push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -27,7 +26,7 @@ jobs:
           set +e
           xcodebuild build-for-testing \
             -project DailyOS.xcodeproj -scheme DailyOS \
-            -destination 'platform=macOS,arch=arm64' \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             > build.log 2>&1
           status=$?
@@ -39,12 +38,68 @@ jobs:
           set +e
           xcodebuild test-without-building \
             -project DailyOS.xcodeproj -scheme DailyOS \
-            -destination 'platform=macOS,arch=arm64' \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             > test.log 2>&1
           status=$?
           grep -E "error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)" test.log
           exit $status
+
+      - name: Launch checks
+        run: |
+          BIN="build/Build/Products/Debug/DailyOS.app/Contents/MacOS/DailyOS"
+          run() {
+            local log=$1; shift
+            "$BIN" --launch-check "$@" > "$log" 2>&1 &
+            local pid=$!
+            for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+            kill "$pid" 2>/dev/null && echo "$log: timed out"
+            grep -E "LAUNCH-(CHECK|DETAIL)" "$log"
+          }
+          run launch-dock.log
+          run launch-menubar.log --menu-bar-only
+          grep -q "launch policy=regular window=true menubar=true shortcut=⌃⌥D" launch-dock.log
+          grep -q "launch policy=accessory window=false menubar=true shortcut=⌃⌥D" launch-menubar.log
+          grep -q "after-open policy=accessory window=true" launch-menubar.log
+          grep -q "after-close policy=accessory window=false" launch-menubar.log
+          grep -q "reopen policy=regular window=true" launch-dock.log
+          grep -q "reopen policy=accessory window=true" launch-menubar.log
+          echo "Launch checks passed"
+
+      - name: Snapshots
+        continue-on-error: true
+        run: |
+          APP="build/Build/Products/Debug/DailyOS.app"
+          "$APP/Contents/MacOS/DailyOS" --snapshots > snapshots.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 150); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
+          kill "$PID" 2>/dev/null && echo "Snapshot run timed out"
+          tail -20 snapshots.log
+          mkdir -p snapshots
+          cp "$HOME/Library/Containers/com.dailyos.DailyOS/Data/Library/Caches/Snapshots/"*.png snapshots/
+          ls snapshots
+
+      # Compressed copies in the log, for reviewing screenshots where artifact storage isn't reachable.
+      - name: Snapshot previews
+        continue-on-error: true
+        run: |
+          mkdir -p previews
+          for f in snapshots/*.png; do
+            name=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 70 "$f" --out "previews/$name.jpg" > /dev/null
+            echo "=== SNAPSHOT $name"
+            base64 -i "previews/$name.jpg" | tr -d '\n'
+            echo
+            echo "=== END $name"
+          done
+
+      - name: Upload snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots
+          path: snapshots
+          if-no-files-found: ignore
 
       - name: Upload logs
         if: always()
@@ -54,4 +109,6 @@ jobs:
           path: |
             build.log
             test.log
+            snapshots.log
+            launch-*.log
           if-no-files-found: ignore

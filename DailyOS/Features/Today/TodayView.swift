@@ -199,7 +199,7 @@ private struct TodaySummaryRow: View {
         let remaining = occurrences.count - completed - skipped
         let progress = occurrences.isEmpty ? 0 : Double(completed) / Double(occurrences.count)
 
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: DS.Spacing.l)], spacing: DS.Spacing.l) {
+        TileLayout(minTileWidth: 190) {
             HStack(spacing: DS.Spacing.l) {
                 ZStack {
                     ProgressRing(progress: progress, lineWidth: 7)
@@ -215,6 +215,7 @@ private struct TodaySummaryRow: View {
                     Text("completed").font(.caption).foregroundStyle(.tertiary)
                 }
             }
+            .frame(maxHeight: .infinity, alignment: .leading)
             .cardStyle()
 
             StatTile(title: "Completed", value: "\(completed)", caption: "Great work", symbol: "checkmark.circle.fill", tint: .green)

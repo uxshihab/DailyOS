@@ -3,7 +3,9 @@ import SwiftData
 
 @main
 struct DailyOSApp: App {
-    @State private var app = AppModel()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    private var app: AppModel { appDelegate.app }
 
     var body: some Scene {
         WindowGroup("DailyOS", id: "main") {

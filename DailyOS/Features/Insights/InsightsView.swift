@@ -64,7 +64,7 @@ private struct InsightsContent: View {
                                      message: "Add reminders or habits and complete them — your trends will appear here.")
                         .cardStyle(padding: DS.Spacing.xl)
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: DS.Spacing.l)], spacing: DS.Spacing.l) {
+                    TileLayout {
                         StatTile(title: "Avg. completion", value: Formatters.percent(average), caption: "Last \(days) days",
                                  symbol: "gauge.with.dots.needle.67percent", tint: .accentColor)
                         StatTile(title: "Completed", value: "\(outcomes.completed)", caption: "Reminders done",

@@ -1,0 +1,202 @@
+import AppKit
+import SwiftUI
+import SwiftData
+
+/// Owns the DailyOS status item: its progress icon, optional label, the companion panel
+/// (a popover hosting `MenuBarPanel`) and the right-click menu.
+@MainActor
+final class MenuBarController: NSObject, NSPopoverDelegate {
+    private(set) var status = MenuBarStatus.empty
+    private let statusItem: NSStatusItem
+    private let popover = NSPopover()
+    private unowned let app: AppModel
+    private var minuteTimer: Timer?
+
+    var isPanelShown: Bool { popover.isShown }
+
+    /// The status item's button in the menu bar.
+    var statusButton: NSView? { statusItem.button }
+
+    /// The popover's window, available while the panel is shown.
+    var panelWindow: NSWindow? { popover.contentViewController?.view.window }
+
+    init(app: AppModel) {
+        self.app = app
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        super.init()
+
+        statusItem.autosaveName = "DailyOSStatusItem"
+        if let button = statusItem.button {
+            button.target = self
+            button.action = #selector(statusItemClicked(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.imagePosition = .imageLeading
+            button.imageHugsTitle = true
+            button.toolTip = "DailyOS"
+        }
+
+        let host = NSHostingController(rootView: MenuBarPanel()
+            .environment(app)
+            .modelContainer(app.container))
+        host.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = host
+        popover.behavior = .transient
+        popover.animates = true
+        popover.delegate = self
+
+        refresh()
+        scheduleMinuteTimer()
+    }
+
+    func invalidate() {
+        minuteTimer?.invalidate()
+        minuteTimer = nil
+        popover.performClose(nil)
+        NSStatusBar.system.removeStatusItem(statusItem)
+    }
+
+    // MARK: Status
+
+    /// Recomputes today's status from the store and redraws the item.
+    func refresh(now: Date = Date()) {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: now)
+        let occurrences = OccurrenceBuilder.occurrences(on: now, reminders: app.reminderStore.allReminders(),
+                                                        logs: app.reminderStore.logs(from: start, to: calendar.endOfDay(for: start)))
+        status = MenuBarStatus(states: occurrences.map(\.state), now: now)
+        redraw()
+    }
+
+    func redraw() {
+        guard let button = statusItem.button else { return }
+        let style = MenuBarLabelStyle(rawValue: UserDefaults.standard.string(forKey: Prefs.menuBarLabel) ?? "") ?? .nextReminder
+        button.image = StatusIcon.image(progress: status.progress, isAllDone: status.isAllDone, hasOverdue: status.overdue > 0)
+        if let label = status.label(style: style) {
+            button.title = label
+            button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        } else {
+            button.title = ""
+        }
+        button.setAccessibilityLabel(status.accessibilityDescription())
+    }
+
+    /// Fires just after each minute boundary so overdue states and labels stay current.
+    private func scheduleMinuteTimer() {
+        minuteTimer?.invalidate()
+        let now = Date()
+        let nextMinute = Calendar.current.nextDate(after: now, matching: DateComponents(second: 1),
+                                                   matchingPolicy: .nextTime) ?? now.addingTimeInterval(60)
+        let timer = Timer(fire: nextMinute, interval: 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+        timer.tolerance = 2
+        RunLoop.main.add(timer, forMode: .common)
+        minuteTimer = timer
+    }
+
+    // MARK: Panel
+
+    func togglePanel() {
+        popover.isShown ? closePanel() : showPanel()
+    }
+
+    func showPanel() {
+        guard let button = statusItem.button, !popover.isShown else { return }
+        refresh()
+        // Follow DailyOS's Theme setting; left alone, a popover matches the menu bar instead.
+        popover.appearance = NSApp.appearance
+        NSApp.activate()
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    func closePanel() {
+        if popover.isShown { popover.performClose(nil) }
+    }
+
+    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            closePanel()
+            showContextMenu()
+        } else {
+            togglePanel()
+        }
+    }
+
+    private func showContextMenu() {
+        let menu = NSMenu()
+        menu.addItem(item("Open DailyOS", action: #selector(openApp)))
+        menu.addItem(item("New Reminder…", action: #selector(newReminder)))
+        menu.addItem(.separator())
+        menu.addItem(item("Settings…", action: #selector(openSettings)))
+        menu.addItem(.separator())
+        menu.addItem(item("Quit DailyOS", action: #selector(quit)))
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
+    }
+
+    private func item(_ title: String, action: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func openApp() { app.showMainWindow() }
+    @objc private func newReminder() { app.showMainWindow(); app.newReminder() }
+    @objc private func openSettings() { app.showMainWindow(selecting: .settings) }
+    @objc private func quit() { NSApp.terminate(nil) }
+}
+
+extension ReminderOccurrence {
+    var state: OccurrenceState {
+        OccurrenceState(date: date, isDone: isDone, isResolved: isResolved, snoozedUntil: snoozedUntil)
+    }
+}
+
+/// Draws the menu bar icon: a progress ring that fills through the day, a check when
+/// everything is done and a centre dot while something is overdue. It's a template
+/// image, so macOS tints it for light, dark and highlighted menu bars.
+enum StatusIcon {
+    static func image(progress: Double, isAllDone: Bool, hasOverdue: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            let lineWidth: CGFloat = 2
+            let ring = rect.insetBy(dx: 2 + lineWidth / 2, dy: 2 + lineWidth / 2)
+            let center = NSPoint(x: ring.midX, y: ring.midY)
+            let radius = ring.width / 2
+
+            let track = NSBezierPath(ovalIn: ring)
+            track.lineWidth = lineWidth
+            NSColor.black.withAlphaComponent(0.3).setStroke()
+            track.stroke()
+
+            let fraction = min(max(progress, 0), 1)
+            if fraction > 0 {
+                let arc = NSBezierPath()
+                arc.appendArc(withCenter: center, radius: radius, startAngle: 90,
+                              endAngle: 90 - 360 * fraction, clockwise: true)
+                arc.lineWidth = lineWidth
+                arc.lineCapStyle = .round
+                NSColor.black.setStroke()
+                arc.stroke()
+            }
+
+            NSColor.black.set()
+            if isAllDone {
+                let check = NSBezierPath()
+                check.move(to: NSPoint(x: center.x - 2.6, y: center.y + 0.1))
+                check.line(to: NSPoint(x: center.x - 0.6, y: center.y - 2))
+                check.line(to: NSPoint(x: center.x + 2.8, y: center.y + 2.2))
+                check.lineWidth = 1.6
+                check.lineCapStyle = .round
+                check.lineJoinStyle = .round
+                check.stroke()
+            } else if hasOverdue {
+                NSBezierPath(ovalIn: NSRect(x: center.x - 2.25, y: center.y - 2.25, width: 4.5, height: 4.5)).fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+}
