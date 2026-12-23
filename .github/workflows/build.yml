@@ -12,7 +12,9 @@ concurrency:
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +56,7 @@ jobs:
           plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$APP/Contents/Info.plist"
           test -d "$APP/Contents/Resources/Metadata.appintents" || { echo "No App Intents metadata in the app"; exit 1; }
           plutil -extract UTExportedTypeDeclarations.0.UTTypeIdentifier raw "$APP/Contents/Info.plist"
+          test -f "$APP/Contents/Resources/PrivacyInfo.xcprivacy" || { echo "No privacy manifest"; exit 1; }
           test -d "$EXT/Contents/Resources/Metadata.appintents" || echo "Note: no App Intents metadata in the widget extension"
           codesign -d --entitlements - "$APP" 2>/dev/null | grep -A3 application-groups || true
           echo "Bundle checks passed"
@@ -81,6 +84,7 @@ jobs:
           grep -q "deeplink selection=habits window=true windows=1" launch-dock.log
           grep -q "deeplink selection=habits window=true windows=1" launch-menubar.log
           grep -q "backup equal=true .* merge-again-adds=0" launch-dock.log
+          grep -q "about visible=true version=" launch-dock.log
           echo "Launch checks passed"
 
       - name: Snapshots
@@ -130,3 +134,51 @@ jobs:
             snapshots.log
             launch-*.log
           if-no-files-found: ignore
+
+      - name: Release build
+        run: |
+          set +e
+          VERSION=$(echo "$GITHUB_REF_NAME" | sed -n 's/^v\([0-9][0-9.]*\)$/\1/p')
+          xcodebuild build \
+            -project DailyOS.xcodeproj -scheme DailyOS -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build-release \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            ONLY_ACTIVE_ARCH=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            ${VERSION:+MARKETING_VERSION=$VERSION} \
+            > release.log 2>&1
+          status=$?
+          grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" release.log | sort -u
+          exit $status
+
+      - name: Package
+        run: |
+          set -e
+          APP=build-release/Build/Products/Release/DailyOS.app
+          codesign --verify --deep --strict "$APP" && echo "Signature OK"
+          echo "Architectures: $(lipo -archs "$APP/Contents/MacOS/DailyOS")"
+          echo "Version: $(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist") ($(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist"))"
+          test -d "$APP/Contents/PlugIns/DailyOSWidgets.appex"
+          # The Release app has no debug launch flags: start it for real and check it stays up.
+          "$APP/Contents/MacOS/DailyOS" > release-launch.log 2>&1 &
+          PID=$!
+          sleep 8
+          kill -0 $PID || { echo "Release build quit at launch"; cat release-launch.log; exit 1; }
+          kill $PID
+          echo "Release launch OK"
+          mkdir -p dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname DailyOS -srcfolder dmg -ov -format UDZO DailyOS.dmg
+          ls -lh DailyOS.dmg
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DailyOS-${{ github.run_number }}
+          path: DailyOS.dmg
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" DailyOS.dmg \
+            --title "DailyOS ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md

@@ -34,6 +34,8 @@ final class AppModel {
     var reminderEditor: ReminderEditorRequest?
     var habitEditor: HabitEditorRequest?
     var restoreRequest: RestoreRequest?
+    var welcome: WelcomeRequest?
+    @ObservationIgnored var aboutWindow: NSWindow?
     var activeAlert: ReminderAlert?
     var toast: String?
     var storageError: String?
@@ -119,6 +121,7 @@ final class AppModel {
         guard !isDemo else { return }
         SoundService.shared.installNotificationSounds()
         runAutomaticBackupIfDue()
+        showWelcomeIfNeeded()
 
         Task {
             await notifications.refreshAuthorization()
@@ -510,6 +513,15 @@ final class AppModel {
     func duplicate(_ reminder: Reminder) {
         reminderStore.duplicate(reminder)
         showToast("Reminder duplicated")
+    }
+
+    /// Adds the chosen starter reminders from the welcome. Returns how many were added.
+    @discardableResult
+    func addReminders(from templates: [ReminderTemplate]) -> Int {
+        guard !templates.isEmpty else { return 0 }
+        let added = reminderStore.addRecommended(defaults: baseDraft(), templates: templates)
+        scheduleNotificationRefresh()
+        return added
     }
 
     func addRecommendedReminders() {

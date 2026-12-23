@@ -111,9 +111,13 @@ private struct DailyCompletionChart: View {
                             y: .value("Completion", summary.rate * 100))
                         .foregroundStyle(summary.rate >= 0.8 ? Color.green : Color.accentColor)
                         .cornerRadius(3)
+                        .accessibilityLabel(summary.day.formatted(date: .complete, time: .omitted))
+                        .accessibilityValue("\(Formatters.percent(summary.rate)) completed")
                 }
                 if average > 0 {
                     RuleMark(y: .value("Average", average * 100))
+                        .accessibilityLabel("Average")
+                        .accessibilityValue(Formatters.percent(average))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
                         .foregroundStyle(.secondary)
                         .annotation(position: .top, alignment: .leading) {

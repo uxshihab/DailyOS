@@ -53,7 +53,7 @@ struct HabitEditorView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(symbol)
+                            .accessibilityLabel(symbol.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " "))
                             .accessibilityAddTraits(isSelected ? .isSelected : [])
                         }
                     }

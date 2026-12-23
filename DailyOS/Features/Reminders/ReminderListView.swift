@@ -153,6 +153,8 @@ struct ReminderRow: View {
             .buttonStyle(.borderless)
             .menuIndicator(.hidden)
             .fixedSize()
+            .help("More actions")
+            .accessibilityLabel("More actions for \(reminder.title)")
         }
         .padding(.vertical, DS.Spacing.xs)
         .padding(.horizontal, DS.Spacing.xs)
@@ -160,6 +162,7 @@ struct ReminderRow: View {
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { app.edit(reminder) }
         .contextMenu { menuItems }
+        .accessibilityAction(named: "Edit Reminder") { app.edit(reminder) }
     }
 
     @ViewBuilder private var menuItems: some View {

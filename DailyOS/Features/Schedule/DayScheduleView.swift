@@ -156,6 +156,7 @@ struct EventChip: View {
         .opacity(occurrence.isResolved && count == 1 ? 0.65 : 1)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { app.edit(occurrence.reminder) }
+        .accessibilityAction(named: "Edit Reminder") { app.edit(occurrence.reminder) }
         .contextMenu {
             if canLog { OccurrenceMenuItems(occurrence: occurrence) } else {
                 Button("Edit Reminder…") { app.edit(occurrence.reminder) }

@@ -25,10 +25,13 @@ struct MonthScheduleView: View {
                 }
                 LazyVGrid(columns: columns, spacing: DS.Spacing.xs) {
                     ForEach(days, id: \.self) { day in
-                        MonthDayCell(day: day,
-                                     isInMonth: calendar.isDate(day, equalTo: month, toGranularity: .month),
-                                     occurrences: byDay[day] ?? [])
-                            .onTapGesture { onOpenDay(day) }
+                        // A button, so the keyboard (Full Keyboard Access) and VoiceOver can open the day.
+                        Button { onOpenDay(day) } label: {
+                            MonthDayCell(day: day,
+                                         isInMonth: calendar.isDate(day, equalTo: month, toGranularity: .month),
+                                         occurrences: byDay[day] ?? [])
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -85,7 +88,10 @@ private struct MonthDayCell: View {
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
         .help("Open \(day.formatted(.dateTime.weekday(.wide).month().day()))")
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()) + (isToday ? ", today" : ""))
+        .accessibilityValue(occurrences.isEmpty ? "No reminders"
+                            : (isPast || isToday ? "\(done) of \(occurrences.count) done" : "\(occurrences.count) reminders"))
+        .accessibilityHint("Opens the day")
     }
 }

@@ -56,9 +56,11 @@ struct ScheduleView: View {
                 ControlGroup {
                     Button { step(-1) } label: { Image(systemName: "chevron.left") }
                         .help("Previous \(mode.rawValue)")
+                        .accessibilityLabel("Previous \(mode.rawValue)")
                     Button("Today") { withAnimation(.snappy) { anchor = Date() } }
                     Button { step(1) } label: { Image(systemName: "chevron.right") }
                         .help("Next \(mode.rawValue)")
+                        .accessibilityLabel("Next \(mode.rawValue)")
                 }
                 .fixedSize()
             }

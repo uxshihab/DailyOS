@@ -48,6 +48,7 @@ struct OccurrenceRow: View {
                     }
                     .buttonStyle(.icon)
                     .help("Snooze \(Formatters.duration(minutes: reminder.snoozeMinutes))")
+                    .accessibilityLabel("Snooze \(Formatters.duration(minutes: reminder.snoozeMinutes))")
                     .transition(.opacity)
                 }
                 actionsMenu
@@ -65,6 +66,7 @@ struct OccurrenceRow: View {
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
         .contextMenu { OccurrenceMenuItems(occurrence: occurrence) }
         .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Edit Reminder") { app.edit(reminder) }
     }
 
     private var rail: some View {
@@ -115,6 +117,7 @@ struct OccurrenceRow: View {
         .fixedSize()
         .opacity(isHovering ? 1 : 0.35)
         .help("More actions")
+        .accessibilityLabel("More actions for \(reminder.title)")
     }
 }
 

@@ -14,6 +14,12 @@ struct AppCommands: Commands {
             Button("New Habit") { app.newHabit() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
         }
+        CommandGroup(replacing: .appInfo) {
+            Button("About DailyOS") { app.showAbout() }
+        }
+        CommandGroup(replacing: .help) {
+            Button("Welcome to DailyOS") { app.showWelcome() }
+        }
         CommandGroup(replacing: .importExport) {
             Button("Back Up…") { app.backUpToFile() }
             Button("Restore from Backup…") { app.chooseBackupToRestore() }
