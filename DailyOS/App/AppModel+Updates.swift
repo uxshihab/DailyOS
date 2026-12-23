@@ -44,13 +44,13 @@ extension AppModel {
     private func fetchUpdate() async throws -> UpdateDecision {
         isCheckingForUpdates = true
         defer { isCheckingForUpdates = false }
-        let release = try await UpdateService.latestRelease()
+        let latest = try await UpdateService.latestRelease()
         let store = UserDefaults.standard
         store.set(Date(), forKey: Prefs.lastUpdateCheck)
-        let decision = release.map {
-            UpdatePolicy.decide(current: Bundle.main.shortVersion, release: $0,
-                                skippedVersion: store.string(forKey: Prefs.skippedUpdateVersion))
-        } ?? .upToDate
+        // Not the same as being up to date, so don't say so.
+        guard let latest else { throw UpdateError.nothingPublished }
+        let decision = UpdatePolicy.decide(current: Bundle.main.shortVersion, release: latest,
+                                           skippedVersion: store.string(forKey: Prefs.skippedUpdateVersion))
         switch decision {
         case .upToDate: availableUpdate = nil
         case .available(let release), .skipped(let release): availableUpdate = release

@@ -1,11 +1,12 @@
 import Foundation
 
 enum UpdateError: LocalizedError {
-    case notConfigured, busy, server(Int), untrustedDownload, incompleteDownload
+    case notConfigured, nothingPublished, busy, server(Int), untrustedDownload, incompleteDownload
 
     var errorDescription: String? {
         switch self {
         case .notConfigured: "This build doesn't know where to look for updates."
+        case .nothingPublished: "DailyOS couldn't find any published version. Try again later."
         case .busy: "GitHub is limiting requests from this network. Try again in an hour."
         case .server(let code): "GitHub answered with an error (\(code)). Try again later."
         case .untrustedDownload: "The update isn't hosted where DailyOS publishes its releases, so it wasn't downloaded."
@@ -29,7 +30,8 @@ enum UpdateService {
         return URLSession(configuration: configuration)
     }()
 
-    /// The newest published release, or `nil` when nothing has been published yet.
+    /// The newest published release, or `nil` when nothing is published or the repository
+    /// isn't public (GitHub answers both the same way).
     static func latestRelease() async throws -> ReleaseInfo? {
         guard let repository, let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest") else {
             throw UpdateError.notConfigured
