@@ -244,6 +244,15 @@ private struct NotificationSettingsSection: View {
     @Binding var inAppAlerts: Bool
     @Environment(AppModel.self) private var app
 
+    private var alertStyleText: String {
+        guard notifications.isAuthorized else { return "Not allowed yet" }
+        switch notifications.alertStyle {
+        case .alert: return "Persistent"
+        case .banner: return "Temporary (banners)"
+        default: return "None: reminders are hidden"
+        }
+    }
+
     var body: some View {
         Section {
             LabeledContent("Permission") {
@@ -252,7 +261,7 @@ private struct NotificationSettingsSection: View {
                     Text(statusText).foregroundStyle(.secondary)
                     switch notifications.authorizationStatus {
                     case .notDetermined:
-                        Button("Allow…") { Task { await notifications.requestAuthorization() } }
+                        Button("Allow…") { Task { await app.allowNotifications() } }
                     case .denied:
                         Button("Open System Settings") { NotificationService.openSystemSettings() }
                     default:
@@ -263,11 +272,17 @@ private struct NotificationSettingsSection: View {
             Toggle("Deliver notifications", isOn: $notificationsEnabled)
             Toggle("Show in-app alerts while DailyOS is open", isOn: $inAppAlerts)
             LabeledContent {
-                Button("Open Notification Settings") { NotificationService.openSystemSettings() }
+                HStack(spacing: DS.Spacing.s) {
+                    Circle().fill(notifications.alertStyle == .alert ? Color.green : Color.orange).frame(width: 8, height: 8)
+                    Text(alertStyleText).foregroundStyle(.secondary)
+                    if notifications.isAuthorized && notifications.alertStyle != .alert {
+                        Button("Change…") { NotificationService.openSystemSettings() }
+                    }
+                }
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Keep reminders on screen")
-                    Text("Set DailyOS's alert style to Persistent (Alerts on macOS 14) so each reminder stays until you choose Done, Snooze or Skip in its Options menu.")
+                    Text("Alert style")
+                    Text("Persistent keeps each reminder on screen until you choose Done, Snooze or Skip (under Options).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -285,6 +285,29 @@ final class AppModel {
         await notifications.requestAuthorization()
     }
 
+    /// Asks macOS for permission, then plans notifications straight away.
+    func allowNotifications() async {
+        if notifications.authorizationStatus == .notDetermined {
+            await notifications.requestAuthorization()
+        }
+        await rescheduleNow()
+    }
+
+    /// The button on the notification setup card.
+    func fixNotifications(_ health: NotificationHealth) async {
+        switch health {
+        case .notAsked:
+            await allowNotifications()
+        case .offInApp:
+            defaults.set(true, forKey: Prefs.notificationsEnabled)
+            await rescheduleNow()
+        case .denied, .silenced, .banners:
+            NotificationService.openSystemSettings()
+        case .ready:
+            break
+        }
+    }
+
     /// Debounced re-plan of the rolling notification window.
     func scheduleNotificationRefresh() {
         guard !isPreview else { return }

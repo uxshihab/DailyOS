@@ -47,6 +47,7 @@ private struct MenuBarPanelContent: View {
             header(status)
             Divider()
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
+                NotificationHealthCard(notifications: app.notifications, style: .compact, blockingOnly: true)
                 if reminders.isEmpty {
                     welcome
                 } else if let focus {

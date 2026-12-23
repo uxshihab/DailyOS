@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum WelcomeStep: Int, CaseIterable {
-    case hello, reminders, notifications
+    case hello, notifications, reminders
 }
 
 /// The first-launch welcome, shown as a sheet on the main window.

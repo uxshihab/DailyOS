@@ -34,6 +34,8 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
 
     @Published private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
     @Published private(set) var pendingCount = 0
+    /// Banners slide away; alerts (Persistent) stay until the user chooses.
+    @Published private(set) var alertStyle: UNAlertStyle = .alert
 
     /// Called on the main actor when the user acts on a delivered notification.
     var onAction: (@MainActor (NotificationAction) -> Void)?
@@ -75,6 +77,7 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
         guard let center else { return }
         let settings = await center.notificationSettings()
         authorizationStatus = settings.authorizationStatus
+        alertStyle = settings.alertStyle
         await refreshPendingCount()
     }
 

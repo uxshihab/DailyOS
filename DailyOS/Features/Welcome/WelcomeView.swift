@@ -1,16 +1,18 @@
 import SwiftUI
 
-/// The first-launch welcome: what DailyOS does, a starter set of reminders, and
-/// notification permission. Every step can be skipped, and everything can be changed later.
+/// The first-launch welcome: what DailyOS does, notifications (asked for before anything
+/// else, since reminders are the whole point), and a starter set of reminders.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
+    @ObservedObject var notifications: NotificationService
     @State private var step: WelcomeStep
     @State private var name = UserDefaults.standard.string(forKey: Prefs.userName) ?? ""
     @State private var chosen: Set<ReminderTemplate.ID>
 
     private let templates = ReminderCategory.recommendedTemplates
 
-    init(request: WelcomeRequest) {
+    init(request: WelcomeRequest, notifications: NotificationService) {
+        self.notifications = notifications
         _step = State(initialValue: request.step)
         _chosen = State(initialValue: Set(ReminderCategory.recommendedTemplates.map(\.id)))
     }
@@ -21,7 +23,7 @@ struct WelcomeView: View {
                 switch step {
                 case .hello: HelloStep(name: $name)
                 case .reminders: StarterRemindersStep(templates: templates, chosen: $chosen)
-                case .notifications: NotificationsStep(notifications: app.notifications)
+                case .notifications: NotificationsStep(notifications: notifications)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -34,13 +36,20 @@ struct WelcomeView: View {
                 if step == .hello {
                     Button("Skip") { app.skipWelcome() }
                         .keyboardShortcut(.cancelAction)
+                } else if step == .notifications && needsPermission {
+                    // Possible, but a second, quieter choice: without notifications DailyOS
+                    // can only remind you while its window is open.
+                    Button("Not Now") { move(1) }
                 } else {
                     Button("Back") { move(-1) }
                 }
                 Button(primaryTitle) {
-                    if step == .notifications {
+                    switch step {
+                    case .notifications where needsPermission:
+                        Task { await app.allowNotifications() }
+                    case .reminders:
                         app.finishWelcome(name: name, templates: templates.filter { chosen.contains($0.id) })
-                    } else {
+                    default:
                         move(1)
                     }
                 }
@@ -55,10 +64,12 @@ struct WelcomeView: View {
     private var primaryTitle: String {
         switch step {
         case .hello: "Continue"
-        case .reminders: chosen.isEmpty ? "Continue Without Reminders" : "Continue"
-        case .notifications: "Start Using DailyOS"
+        case .notifications: needsPermission ? "Allow Notifications" : "Continue"
+        case .reminders: chosen.isEmpty ? "Start Without Reminders" : "Start Using DailyOS"
         }
     }
+
+    private var needsPermission: Bool { notifications.authorizationStatus == .notDetermined }
 
     private func move(_ offset: Int) {
         guard let next = WelcomeStep(rawValue: step.rawValue + offset) else { return }
@@ -204,45 +215,39 @@ private struct NotificationsStep: View {
     @State private var loginError: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+        VStack(alignment: .leading, spacing: DS.Spacing.l) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Stay on track")
+                Text("Set up notifications")
                     .font(.title.weight(.semibold))
-                Text("DailyOS reminds you with a notification, even when its window is closed.")
+                Text("Reminders arrive as notifications, even when DailyOS is closed. Two quick steps make sure you never miss one.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(alignment: .top, spacing: DS.Spacing.m) {
-                Image(systemName: statusSymbol)
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(statusTint)
-                    .frame(width: 30)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                    Text(statusTitle).font(.dsHeadline)
-                    Text(statusDetail)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                SetupRow(number: 1, state: permissionState, title: permissionTitle, detail: permissionDetail) {
                     switch notifications.authorizationStatus {
                     case .notDetermined:
-                        Button("Allow Notifications") { Task { _ = await notifications.requestAuthorization() } }
-                            .buttonStyle(.borderedProminent)
+                        Button("Allow Notifications") { Task { await app.allowNotifications() } }
                     case .denied:
-                        Button("Open Notification Settings") { openNotificationSettings() }
+                        Button("Open Notification Settings") { NotificationService.openSystemSettings() }
                     default:
                         EmptyView()
                     }
                 }
+                Divider().padding(.leading, 52)
+                SetupRow(number: 2, state: styleState, title: styleTitle, detail: styleDetail) {
+                    if notifications.isAuthorized && notifications.alertStyle != .alert {
+                        Button("Open Notification Settings") { NotificationService.openSystemSettings() }
+                    }
+                }
             }
-            .padding(DS.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
 
-            VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            VStack(alignment: .leading, spacing: DS.Spacing.s) {
                 Toggle("Show DailyOS in the menu bar", isOn: $showMenuBarItem)
                     .onChange(of: showMenuBarItem) { _, _ in app.applyMenuBarSettings() }
-                Toggle("Open DailyOS when you log in", isOn: $opensAtLogin)
+                Toggle("Open DailyOS when you log in, so reminders keep coming after a restart", isOn: $opensAtLogin)
                     .onChange(of: opensAtLogin) { _, enabled in
                         do {
                             try LaunchAtLoginService.setEnabled(enabled)
@@ -259,43 +264,113 @@ private struct NotificationsStep: View {
             .toggleStyle(.checkbox)
         }
         .task { await notifications.refreshAuthorization() }
-    }
-
-    private var statusSymbol: String {
-        switch notifications.authorizationStatus {
-        case .denied: "bell.slash"
-        case .notDetermined: "bell"
-        default: "bell.badge.fill"
+        // Coming back from System Settings: show the new state straight away.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await notifications.refreshAuthorization() }
         }
     }
 
-    private var statusTint: Color {
+    // MARK: Step 1: permission
+
+    private var permissionState: SetupState {
         switch notifications.authorizationStatus {
-        case .denied: .orange
-        case .notDetermined: .accentColor
-        default: .green
+        case .notDetermined: .todo
+        case .denied: .problem
+        default: .done
         }
     }
 
-    private var statusTitle: String {
+    private var permissionTitle: String {
         switch notifications.authorizationStatus {
-        case .denied: "Notifications are off"
         case .notDetermined: "Allow notifications"
-        default: "Notifications are on"
+        case .denied: "Notifications are blocked"
+        default: "Notifications allowed"
         }
     }
 
-    private var statusDetail: String {
+    private var permissionDetail: String {
         switch notifications.authorizationStatus {
-        case .denied: "Reminders still appear in DailyOS while it's open. To get them otherwise, allow DailyOS in System Settings → Notifications."
-        case .notDetermined: "macOS will ask once. You can change this any time in System Settings."
-        default: "You're all set. Reminders arrive with their sound, and you can mark them done or snooze them right from the notification."
+        case .notDetermined: "macOS asks once. Choose Allow."
+        case .denied: "Turn on Allow Notifications for DailyOS in System Settings, then come back."
+        default: "Reminders can reach you even when DailyOS is closed."
         }
     }
 
-    private func openNotificationSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
-            NSWorkspace.shared.open(url)
+    // MARK: Step 2: alert style
+
+    private var styleState: SetupState {
+        guard notifications.isAuthorized else { return .waiting }
+        switch notifications.alertStyle {
+        case .alert: return .done
+        case .banner: return .todo
+        default: return .problem
+        }
+    }
+
+    private var styleTitle: String {
+        guard notifications.isAuthorized else { return "Keep reminders on screen" }
+        switch notifications.alertStyle {
+        case .alert: return "Reminders stay on screen"
+        case .banner: return "Keep reminders on screen"
+        default: return "DailyOS notifications are hidden"
+        }
+    }
+
+    private var styleDetail: String {
+        guard notifications.isAuthorized else { return "After step 1: choose Persistent, so reminders wait until you answer." }
+        switch notifications.alertStyle {
+        case .alert: return "Each one waits until you choose Done, Snooze or Skip."
+        case .banner: return "They slide away after a few seconds now. In System Settings → Notifications → DailyOS, choose Persistent (Alerts on macOS 14)."
+        default: return "Its alert style is None. In System Settings → Notifications → DailyOS, choose Persistent."
+        }
+    }
+}
+
+private enum SetupState { case todo, done, problem, waiting }
+
+/// One numbered line of the notification setup, with its state and the button that does it.
+private struct SetupRow<Action: View>: View {
+    let number: Int
+    let state: SetupState
+    let title: String
+    let detail: String
+    @ViewBuilder let action: () -> Action
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DS.Spacing.m) {
+            badge
+                .frame(width: 26, height: 26)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                Text(title).font(.dsHeadline)
+                Text(detail)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                action()
+                    .buttonStyle(.borderedProminent)
+                    .tint(state == .problem ? .orange : .accentColor)
+                    .padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(DS.Spacing.m)
+        .opacity(state == .waiting ? 0.6 : 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Step \(number): \(title)")
+    }
+
+    @ViewBuilder private var badge: some View {
+        switch state {
+        case .done:
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(.green)
+        case .problem:
+            Image(systemName: "exclamationmark.circle.fill").font(.system(size: 22)).foregroundStyle(.orange)
+        case .todo, .waiting:
+            Text("\(number)")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(state == .todo ? Color.white : Color.secondary)
+                .frame(width: 22, height: 22)
+                .background(Circle().fill(state == .todo ? Color.accentColor : Color.secondary.opacity(0.2)))
         }
     }
 }

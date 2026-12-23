@@ -39,6 +39,7 @@ private struct TodayContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                 header(all)
+                NotificationHealthCard(notifications: app.notifications)
 
                 if let error = app.storageError {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
