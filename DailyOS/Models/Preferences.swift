@@ -1,0 +1,135 @@
+import Foundation
+
+enum ReminderSound: String, CaseIterable, Identifiable, Codable {
+    case none, system, glass, ping, pop, purr, tink, hero, submarine, funk, bottle, blow
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: "None"
+        case .system: "System Default"
+        default: systemName ?? rawValue.capitalized
+        }
+    }
+
+    /// Name of the matching file in /System/Library/Sounds (without extension).
+    var systemName: String? {
+        switch self {
+        case .none, .system: nil
+        case .glass: "Glass"
+        case .ping: "Ping"
+        case .pop: "Pop"
+        case .purr: "Purr"
+        case .tink: "Tink"
+        case .hero: "Hero"
+        case .submarine: "Submarine"
+        case .funk: "Funk"
+        case .bottle: "Bottle"
+        case .blow: "Blow"
+        }
+    }
+}
+
+enum AlertAnimation: String, CaseIterable, Identifiable, Codable {
+    case gentle, slide, bounce, pulse, none
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .gentle: "Gentle fade"
+        case .slide: "Slide in"
+        case .bounce: "Bounce"
+        case .pulse: "Pulse"
+        case .none: "None"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .gentle: "Fades and settles softly into place."
+        case .slide: "Slides down from the top of the window."
+        case .bounce: "Pops in with a playful spring."
+        case .pulse: "Fades in, then the icon pulses until you respond."
+        case .none: "Appears instantly without motion."
+        }
+    }
+}
+
+enum AppearanceMode: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+}
+
+/// A daily window during which DailyOS holds back notifications.
+struct QuietHours: Equatable {
+    var isEnabled: Bool
+    var startMinutes: Int
+    var endMinutes: Int
+
+    static let disabled = QuietHours(isEnabled: false, startMinutes: 22 * 60, endMinutes: 7 * 60)
+
+    func contains(_ date: Date, calendar: Calendar = .current) -> Bool {
+        guard isEnabled, startMinutes != endMinutes else { return false }
+        let minute = calendar.minuteOfDay(for: date)
+        if startMinutes < endMinutes {
+            return minute >= startMinutes && minute < endMinutes
+        }
+        // Window wraps past midnight, e.g. 22:00–07:00.
+        return minute >= startMinutes || minute < endMinutes
+    }
+}
+
+/// UserDefaults keys and defaults. Views use them with `@AppStorage`.
+enum Prefs {
+    static let userName = "userName"
+    static let appearance = "appearance"
+    static let showCompleted = "showCompletedInToday"
+    static let showSidebarCounts = "showSidebarCounts"
+    static let notificationsEnabled = "notificationsEnabled"
+    static let inAppAlerts = "inAppAlerts"
+    static let soundsEnabled = "soundsEnabled"
+    static let defaultSound = "defaultSound"
+    static let soundVolume = "soundVolume"
+    static let animationsEnabled = "animationsEnabled"
+    static let defaultAnimation = "defaultAnimation"
+    static let defaultSnooze = "defaultSnoozeMinutes"
+    static let defaultCategory = "defaultCategory"
+    static let quietHoursEnabled = "quietHoursEnabled"
+    static let quietStart = "quietHoursStart"
+    static let quietEnd = "quietHoursEnd"
+
+    static var defaults: [String: Any] {
+        [
+            userName: "",
+            appearance: AppearanceMode.system.rawValue,
+            showCompleted: true,
+            showSidebarCounts: true,
+            notificationsEnabled: true,
+            inAppAlerts: true,
+            soundsEnabled: true,
+            defaultSound: ReminderSound.glass.rawValue,
+            soundVolume: 0.7,
+            animationsEnabled: true,
+            defaultAnimation: AlertAnimation.gentle.rawValue,
+            defaultSnooze: 10,
+            defaultCategory: ReminderCategory.hydration.rawValue,
+            quietHoursEnabled: false,
+            quietStart: 22 * 60,
+            quietEnd: 7 * 60,
+        ]
+    }
+
+    static func register(in store: UserDefaults = .standard) {
+        store.register(defaults: defaults)
+    }
+
+    static func quietHours(from store: UserDefaults = .standard) -> QuietHours {
+        QuietHours(isEnabled: store.bool(forKey: quietHoursEnabled),
+                   startMinutes: store.integer(forKey: quietStart),
+                   endMinutes: store.integer(forKey: quietEnd))
+    }
+}

@@ -1,0 +1,49 @@
+import Foundation
+
+enum SidebarItem: Hashable, Identifiable {
+    case today
+    case habits
+    case schedule
+    case insights
+    case settings
+    case allReminders
+    case category(ReminderCategory)
+
+    static let primary: [SidebarItem] = [.today, .habits, .schedule, .insights, .settings]
+
+    var id: String {
+        switch self {
+        case .today: "today"
+        case .habits: "habits"
+        case .schedule: "schedule"
+        case .insights: "insights"
+        case .settings: "settings"
+        case .allReminders: "allReminders"
+        case .category(let category): "category.\(category.rawValue)"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .today: "Today"
+        case .habits: "Habits"
+        case .schedule: "Schedule"
+        case .insights: "Insights"
+        case .settings: "Settings"
+        case .allReminders: "All Reminders"
+        case .category(let category): category.title
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .today: "sun.max"
+        case .habits: "checkmark.circle"
+        case .schedule: "calendar"
+        case .insights: "chart.bar.xaxis"
+        case .settings: "gearshape"
+        case .allReminders: "tray.full"
+        case .category(let category): category.symbolName
+        }
+    }
+}

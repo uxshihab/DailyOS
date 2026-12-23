@@ -1,0 +1,228 @@
+import AppKit
+import UserNotifications
+import OSLog
+
+/// Everything needed to schedule one system notification.
+struct NotificationRequestSpec {
+    let identifier: String
+    let reminderID: UUID
+    let occurrence: Date
+    let fireDate: Date
+    let title: String
+    let body: String
+    let category: ReminderCategory
+    let sound: ReminderSound?
+}
+
+enum NotificationAction {
+    case complete(UUID, Date)
+    case snooze(UUID, Date)
+    case open(UUID, Date)
+}
+
+/// Wraps `UNUserNotificationCenter`: authorization, scheduling, actions and delivery callbacks.
+final class NotificationService: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+    static let categoryIdentifier = "DAILYOS_REMINDER"
+    static let completeActionIdentifier = "DAILYOS_COMPLETE"
+    static let snoozeActionIdentifier = "DAILYOS_SNOOZE"
+    private static let testPrefix = "test."
+
+    @Published private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
+    @Published private(set) var pendingCount = 0
+
+    /// Called on the main actor when the user acts on a delivered notification.
+    var onAction: (@MainActor (NotificationAction) -> Void)?
+    /// Called on the main actor when a notification arrives while DailyOS is frontmost.
+    /// Return `true` if the alert was shown in-app so the system banner is suppressed.
+    var onPresent: (@MainActor (UUID, Date) -> Bool)?
+
+    private let center: UNUserNotificationCenter?
+    private let sounds: SoundService
+    private let logger = Logger(subsystem: "com.dailyos.DailyOS", category: "Notifications")
+
+    /// - Parameter isEnabled: `false` in SwiftUI previews, where the notification center is unavailable.
+    init(isEnabled: Bool, sounds: SoundService = .shared) {
+        self.center = isEnabled ? UNUserNotificationCenter.current() : nil
+        self.sounds = sounds
+        super.init()
+        guard let center else { return }
+        center.delegate = self
+        let complete = UNNotificationAction(identifier: Self.completeActionIdentifier, title: "Mark as Done", options: [])
+        let snooze = UNNotificationAction(identifier: Self.snoozeActionIdentifier, title: "Snooze", options: [])
+        let category = UNNotificationCategory(identifier: Self.categoryIdentifier, actions: [complete, snooze],
+                                              intentIdentifiers: [], options: [])
+        center.setNotificationCategories([category])
+    }
+
+    var isAuthorized: Bool {
+        authorizationStatus == .authorized || authorizationStatus == .provisional
+    }
+
+    // MARK: Authorization
+
+    @MainActor
+    func refreshAuthorization() async {
+        guard let center else { return }
+        let settings = await center.notificationSettings()
+        authorizationStatus = settings.authorizationStatus
+        await refreshPendingCount()
+    }
+
+    @MainActor @discardableResult
+    func requestAuthorization() async -> Bool {
+        guard let center else { return false }
+        do {
+            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            await refreshAuthorization()
+            return granted
+        } catch {
+            logger.error("Authorization failed: \(error.localizedDescription, privacy: .public)")
+            await refreshAuthorization()
+            return false
+        }
+    }
+
+    static func openSystemSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    // MARK: Scheduling
+
+    /// Replaces all planned occurrence notifications with `specs`. Snoozes are left alone.
+    @MainActor
+    func replaceScheduled(with specs: [NotificationRequestSpec]) async {
+        guard let center else { return }
+        let pending = await center.pendingNotificationRequests()
+        let wanted = Set(specs.map(\.identifier))
+        let stale = pending.map(\.identifier).filter {
+            $0.hasPrefix(NotificationPlanner.occurrencePrefix) && !wanted.contains($0)
+        }
+        center.removePendingNotificationRequests(withIdentifiers: stale)
+        for spec in specs {
+            do {
+                try await center.add(makeRequest(spec, relative: false))
+            } catch {
+                logger.error("Couldn't schedule \(spec.identifier, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        await refreshPendingCount()
+    }
+
+    @MainActor
+    func scheduleOneOff(_ spec: NotificationRequestSpec) async {
+        guard let center else { return }
+        do {
+            try await center.add(makeRequest(spec, relative: true))
+        } catch {
+            logger.error("Couldn't schedule \(spec.identifier, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
+        await refreshPendingCount()
+    }
+
+    /// Sends a real notification a few seconds from now so the user can check their setup.
+    @MainActor
+    func sendTestNotification(sound: ReminderSound?) async {
+        let spec = NotificationRequestSpec(identifier: Self.testPrefix + UUID().uuidString, reminderID: UUID(),
+                                           occurrence: Date(), fireDate: Date().addingTimeInterval(5),
+                                           title: "DailyOS test notification",
+                                           body: "Notifications are working. You can switch apps — it arrives in 5 seconds.",
+                                           category: .hydration, sound: sound)
+        await scheduleOneOff(spec)
+    }
+
+    /// Removes pending and delivered notifications for one occurrence (both planned and snoozed).
+    func removeNotifications(reminderID: UUID, occurrence: Date) {
+        guard let center else { return }
+        let ids = [NotificationPlanner.identifier(for: reminderID, occurrence: occurrence),
+                   NotificationPlanner.snoozeIdentifier(for: reminderID, occurrence: occurrence)]
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+
+    /// Removes every notification belonging to a reminder (e.g. when it's deleted).
+    @MainActor
+    func removeAll(for reminderID: UUID) async {
+        guard let center else { return }
+        let marker = reminderID.uuidString
+        let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.contains(marker) }
+        center.removePendingNotificationRequests(withIdentifiers: pending)
+        let delivered = await center.deliveredNotifications().map(\.request.identifier).filter { $0.contains(marker) }
+        center.removeDeliveredNotifications(withIdentifiers: delivered)
+        await refreshPendingCount()
+    }
+
+    @MainActor
+    func removeAllPending() async {
+        center?.removeAllPendingNotificationRequests()
+        await refreshPendingCount()
+    }
+
+    @MainActor
+    private func refreshPendingCount() async {
+        guard let center else { return }
+        pendingCount = await center.pendingNotificationRequests().filter {
+            !$0.identifier.hasPrefix(Self.testPrefix)
+        }.count
+    }
+
+    private func makeRequest(_ spec: NotificationRequestSpec, relative: Bool) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = spec.title
+        content.subtitle = spec.category.title
+        content.body = spec.body
+        content.categoryIdentifier = Self.categoryIdentifier
+        content.threadIdentifier = spec.category.rawValue
+        content.sound = spec.sound.flatMap { sounds.notificationSound(for: $0) }
+        content.userInfo = ["reminderID": spec.reminderID.uuidString,
+                            "occurrence": spec.occurrence.timeIntervalSince1970]
+
+        let trigger: UNNotificationTrigger
+        if relative {
+            trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, spec.fireDate.timeIntervalSinceNow), repeats: false)
+        } else {
+            let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: spec.fireDate)
+            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        }
+        return UNNotificationRequest(identifier: spec.identifier, content: content, trigger: trigger)
+    }
+
+    private static func parse(_ info: [AnyHashable: Any]) -> (id: UUID, occurrence: Date)? {
+        guard let raw = info["reminderID"] as? String, let id = UUID(uuidString: raw),
+              let seconds = info["occurrence"] as? Double else { return nil }
+        return (id, Date(timeIntervalSince1970: seconds))
+    }
+
+    // MARK: UNUserNotificationCenterDelegate
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let parsed = Self.parse(notification.request.content.userInfo)
+        Task { @MainActor [weak self] in
+            var handled = false
+            if let parsed, let onPresent = self?.onPresent {
+                handled = onPresent(parsed.id, parsed.occurrence)
+            }
+            completionHandler(handled ? [.list] : [.banner, .list, .sound])
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let parsed = Self.parse(response.notification.request.content.userInfo)
+        let actionIdentifier = response.actionIdentifier
+        Task { @MainActor [weak self] in
+            defer { completionHandler() }
+            guard let parsed, let onAction = self?.onAction else { return }
+            switch actionIdentifier {
+            case Self.completeActionIdentifier:
+                onAction(.complete(parsed.id, parsed.occurrence))
+            case Self.snoozeActionIdentifier:
+                onAction(.snooze(parsed.id, parsed.occurrence))
+            default:
+                onAction(.open(parsed.id, parsed.occurrence))
+            }
+        }
+    }
+}
