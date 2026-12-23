@@ -55,6 +55,14 @@ final class AppModel {
     /// Opens a new main window; captured from SwiftUI's environment by `RootView`.
     @ObservationIgnored var openMainWindowAction: (() -> Void)?
     @ObservationIgnored private var closeObserver: NSObjectProtocol?
+
+    /// Smart timing: why reminders are held right now, if they are.
+    var holdReason: HoldReason?
+    /// When the current stretch at the Mac began (since the last real break).
+    var activeSince: Date?
+    @ObservationIgnored private(set) var presence: PresenceMonitor?
+    /// Snooze notifications withdrawn by a hold, to restore when it ends.
+    @ObservationIgnored private var snoozesWithdrawn = false
     @ObservationIgnored private var hidesFirstWindow = false
 
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
@@ -94,6 +102,7 @@ final class AppModel {
         applyAppearance()
         applyMenuBarSettings()
         applyShortcut()
+        startPresenceMonitoring()
         guard !isDemo else { return }
         SoundService.shared.installNotificationSounds()
 
@@ -272,6 +281,14 @@ final class AppModel {
             await notifications.removeAllPending()
             return
         }
+        if holdReason != nil {
+            // Held: withdraw everything still waiting. It's planned again when the hold ends.
+            await notifications.replaceScheduled(with: [])
+            await notifications.removePending(prefix: NotificationPlanner.snoozePrefix)
+            await notifications.removePending(prefix: NotificationService.catchUpPrefix)
+            snoozesWithdrawn = true
+            return
+        }
         let now = Date()
         let planner = NotificationPlanner()
         let reminders = reminderStore.allReminders()
@@ -285,6 +302,98 @@ final class AppModel {
             return spec(for: reminder, identifier: planned.identifier, occurrence: planned.date, fireDate: planned.date)
         }
         await notifications.replaceScheduled(with: specs)
+
+        if snoozesWithdrawn {
+            snoozesWithdrawn = false
+            let snoozed = reminderStore.logs(from: now.addingTimeInterval(-86_400), to: horizonEnd)
+                .filter { $0.status == .snoozed && ($0.snoozedUntil ?? .distantPast) > now }
+            for log in snoozed {
+                guard let until = log.snoozedUntil, let reminder = log.reminder ?? byID[log.reminderUUID] else { continue }
+                await notifications.scheduleOneOff(spec(for: reminder,
+                                                        identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: log.occurrenceDate),
+                                                        occurrence: log.occurrenceDate, fireDate: until))
+            }
+        }
+    }
+
+    // MARK: Smart timing
+
+    private func startPresenceMonitoring() {
+        guard presence == nil else { return }
+        let monitor = PresenceMonitor(settings: Prefs.smartTiming(from: defaults))
+        monitor.onEvents = { [weak self] events in self?.handlePresence(events) }
+        monitor.onUpdate = { [weak self] in self?.syncPresence() }
+        presence = monitor
+        monitor.start()
+    }
+
+    /// Re-reads the Smart Timing settings (called from Settings).
+    func applySmartTimingSettings() {
+        presence?.update(settings: Prefs.smartTiming(from: defaults))
+    }
+
+    private func syncPresence() {
+        guard let tracker = presence?.tracker else { return }
+        if holdReason != tracker.holdReason { holdReason = tracker.holdReason }
+        if activeSince != tracker.activeSince { activeSince = tracker.activeSince }
+    }
+
+    private func handlePresence(_ events: [PresenceEvent]) {
+        syncPresence()
+        var endedHold: HoldPeriod?
+        var endedBreak: BreakPeriod?
+        var holdStateChanged = false
+        for event in events {
+            switch event {
+            case .holdStarted, .holdChanged:
+                holdStateChanged = true
+            case .holdEnded(let period):
+                endedHold = period
+                holdStateChanged = true
+            case .breakEnded(let period):
+                endedBreak = period
+            }
+        }
+        if endedHold != nil || endedBreak != nil { catchUp(after: endedHold, breakPeriod: endedBreak) }
+        if holdStateChanged {
+            menuBar?.redraw()
+            scheduleNotificationRefresh()
+        }
+    }
+
+    /// After a hold or a break: log break reminders that the time away satisfied, and send
+    /// one summary of anything else that came due, a minute after you're back.
+    private func catchUp(after hold: HoldPeriod?, breakPeriod: BreakPeriod?) {
+        guard let earliest = [hold?.start, breakPeriod?.start].compactMap({ $0 }).min() else { return }
+        let settings = Prefs.smartTiming(from: defaults)
+        let now = Date()
+        // Reach back far enough to see snoozes that came due, and forward for break reminders
+        // due again too soon after the break.
+        let from = max(earliest, now.addingTimeInterval(-86_400)).addingTimeInterval(-2 * 3600)
+        let to = now.addingTimeInterval(4 * 3600)
+        let occurrences = OccurrenceBuilder.occurrences(from: from, to: to, reminders: reminderStore.allReminders(),
+                                                        logs: reminderStore.logs(from: from, to: to))
+        let candidates = occurrences.map { occurrence in
+            let schedule = occurrence.reminder.schedule
+            return CatchUpCandidate(key: occurrence.id, reminderID: occurrence.reminder.uuid,
+                                    title: occurrence.reminder.title, category: occurrence.reminder.category,
+                                    intervalMinutes: schedule.kind == .interval ? schedule.intervalMinutes : nil,
+                                    date: occurrence.date, snoozedUntil: occurrence.snoozedUntil,
+                                    isResolved: occurrence.isResolved)
+        }
+        let plan = CatchUpPlanner.plan(candidates: candidates, hold: hold, breakPeriod: breakPeriod, settings: settings)
+        let byKey = Dictionary(occurrences.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for candidate in plan.autoComplete {
+            if let occurrence = byKey[candidate.key] { complete(occurrence.reminder, occurrence: occurrence.date) }
+        }
+        guard let hold, !plan.summarize.isEmpty, !isDemo, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
+        let text = CatchUpPlanner.summary(for: plan.summarize, reason: hold.reason)
+        let sound = defaults.bool(forKey: Prefs.soundsEnabled)
+            ? (ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .system) : nil
+        Task {
+            await notifications.scheduleCatchUpSummary(title: text.title, body: text.body,
+                                                       after: SmartTimingSettings.catchUpDelay, sound: sound)
+        }
     }
 
     private func spec(for reminder: Reminder, identifier: String, occurrence: Date, fireDate: Date) -> NotificationRequestSpec {
@@ -300,7 +409,7 @@ final class AppModel {
             if let reminder = reminderStore.reminder(with: id) { complete(reminder, occurrence: occurrence) }
         case let .snooze(id, occurrence):
             if let reminder = reminderStore.reminder(with: id) { snooze(reminder, occurrence: occurrence) }
-        case .open:
+        case .open, .openToday:
             showMainWindow(selecting: .today)
         }
     }

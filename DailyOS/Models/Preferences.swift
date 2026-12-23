@@ -106,6 +106,13 @@ enum Prefs {
     static let showInDock = "showInDock"
     static let globalShortcutEnabled = "globalShortcutEnabled"
     static let globalShortcut = "globalShortcut"
+    static let holdWhenAway = "holdWhenAway"
+    static let awayMinutes = "awayMinutes"
+    static let holdInFullScreen = "holdInFullScreen"
+    static let holdWhileMirroring = "holdWhileMirroring"
+    static let countAwayAsBreak = "countAwayAsBreak"
+    static let breakMinutes = "breakMinutes"
+    static let catchUpStyle = "catchUpStyle"
 
     static var defaults: [String: Any] {
         [
@@ -130,6 +137,13 @@ enum Prefs {
             showInDock: true,
             globalShortcutEnabled: true,
             globalShortcut: KeyCombo.standard.storageValue,
+            holdWhenAway: true,
+            awayMinutes: 5,
+            holdInFullScreen: true,
+            holdWhileMirroring: true,
+            countAwayAsBreak: true,
+            breakMinutes: 5,
+            catchUpStyle: CatchUpStyle.summary.rawValue,
         ]
     }
 
@@ -141,6 +155,16 @@ enum Prefs {
     static func shortcut(from store: UserDefaults = .standard) -> KeyCombo? {
         guard store.bool(forKey: globalShortcutEnabled) else { return nil }
         return KeyCombo(storageValue: store.string(forKey: globalShortcut) ?? "").flatMap { $0.isValid ? $0 : nil }
+    }
+
+    static func smartTiming(from store: UserDefaults = .standard) -> SmartTimingSettings {
+        SmartTimingSettings(holdWhenAway: store.bool(forKey: holdWhenAway),
+                            awayMinutes: max(store.integer(forKey: awayMinutes), 1),
+                            holdInFullScreen: store.bool(forKey: holdInFullScreen),
+                            holdWhileMirroring: store.bool(forKey: holdWhileMirroring),
+                            countAwayAsBreak: store.bool(forKey: countAwayAsBreak),
+                            breakMinutes: max(store.integer(forKey: breakMinutes), 1),
+                            catchUp: CatchUpStyle(rawValue: store.string(forKey: catchUpStyle) ?? "") ?? .summary)
     }
 
     static func quietHours(from store: UserDefaults = .standard) -> QuietHours {

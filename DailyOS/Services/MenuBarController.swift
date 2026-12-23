@@ -70,14 +70,16 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     func redraw() {
         guard let button = statusItem.button else { return }
         let style = MenuBarLabelStyle(rawValue: UserDefaults.standard.string(forKey: Prefs.menuBarLabel) ?? "") ?? .nextReminder
-        button.image = StatusIcon.image(progress: status.progress, isAllDone: status.isAllDone, hasOverdue: status.overdue > 0)
+        button.image = StatusIcon.image(progress: status.progress, isAllDone: status.isAllDone,
+                                        hasOverdue: status.overdue > 0, isHeld: app.holdReason != nil)
         if let label = status.label(style: style) {
             button.title = label
             button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         } else {
             button.title = ""
         }
-        button.setAccessibilityLabel(status.accessibilityDescription())
+        let held = app.holdReason.map { ", reminders on hold \($0.phrase)" } ?? ""
+        button.setAccessibilityLabel(status.accessibilityDescription() + held)
     }
 
     /// Fires just after each minute boundary so overdue states and labels stay current.
@@ -155,10 +157,11 @@ extension ReminderOccurrence {
 }
 
 /// Draws the menu bar icon: a progress ring that fills through the day, a check when
-/// everything is done and a centre dot while something is overdue. It's a template
-/// image, so macOS tints it for light, dark and highlighted menu bars.
+/// everything is done, pause bars while reminders are held and a centre dot while something
+/// is overdue. It's a template image, so macOS tints it for light, dark and highlighted
+/// menu bars.
 enum StatusIcon {
-    static func image(progress: Double, isAllDone: Bool, hasOverdue: Bool) -> NSImage {
+    static func image(progress: Double, isAllDone: Bool, hasOverdue: Bool, isHeld: Bool = false) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             let lineWidth: CGFloat = 2
             let ring = rect.insetBy(dx: 2 + lineWidth / 2, dy: 2 + lineWidth / 2)
@@ -191,6 +194,11 @@ enum StatusIcon {
                 check.lineCapStyle = .round
                 check.lineJoinStyle = .round
                 check.stroke()
+            } else if isHeld {
+                NSBezierPath(roundedRect: NSRect(x: center.x - 2.4, y: center.y - 2.5, width: 1.7, height: 5),
+                             xRadius: 0.6, yRadius: 0.6).fill()
+                NSBezierPath(roundedRect: NSRect(x: center.x + 0.7, y: center.y - 2.5, width: 1.7, height: 5),
+                             xRadius: 0.6, yRadius: 0.6).fill()
             } else if hasOverdue {
                 NSBezierPath(ovalIn: NSRect(x: center.x - 2.25, y: center.y - 2.25, width: 4.5, height: 4.5)).fill()
             }

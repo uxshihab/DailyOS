@@ -64,6 +64,7 @@ jobs:
           grep -q "after-close policy=accessory window=false" launch-menubar.log
           grep -q "reopen policy=regular window=true" launch-dock.log
           grep -q "reopen policy=accessory window=true" launch-menubar.log
+          grep -q "presence=true" launch-dock.log
           echo "Launch checks passed"
 
       - name: Snapshots

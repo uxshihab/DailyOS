@@ -37,6 +37,7 @@ struct SettingsView: View {
         Form {
             generalSection
             MenuBarSettingsSection()
+            SmartTimingSettingsSection()
             appearanceSection
             NotificationSettingsSection(notifications: app.notifications,
                                         notificationsEnabled: $notificationsEnabled,

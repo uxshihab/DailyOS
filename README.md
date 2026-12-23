@@ -4,7 +4,7 @@ A native macOS daily wellness assistant: scheduled reminders, real system notifi
 actions, in-app animated alerts, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
-**Status:** Phase 2 (menu bar companion) on top of Phase 1 (foundation and UI).
+**Status:** Phase 3 (smart timing) on top of Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
 
 ## Requirements
 
@@ -49,6 +49,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Menu bar** | A status item whose ring fills as the day's reminders are done (a dot while something is overdue, a check when all are done), with an optional label: next reminder time, completed count or reminders left. Click for the companion panel: today's progress, the reminder that needs attention (Done, Snooze with durations, Skip), the rest of the day, and habit check-ins. Right-click for Open, New Reminder, Settings and Quit |
 | **Menu-bar-only mode** | Settings → Menu Bar → **Show Dock icon** off: DailyOS starts in the menu bar with no Dock icon or window and stays out of ⌘-Tab. The main window opens from the panel |
 | **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
+| **Smart timing** | Holds reminders while you're away, in full screen or mirroring, then sends one gentle catch-up. Time away counts as a break for eye care and movement reminders. See [Smart timing](#smart-timing) |
 | **Notifications** | Real `UNUserNotificationCenter` scheduling with **Mark as Done** and **Snooze** actions. While DailyOS is frontmost, an animated in-app alert replaces the banner |
 
 Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘5** sections, **⌘0** all reminders,
@@ -78,6 +79,32 @@ data changes, each minute, on wake and when the day changes.
 With the main window closed or hidden, in-app alerts give way to the system notification
 banner, which carries the same Done and Snooze actions.
 
+## Smart timing
+
+DailyOS holds reminders back when they can't help, and catches up gently afterwards.
+Configure it in **Settings → Smart Timing**.
+
+| When | What happens |
+|---|---|
+| **You're away**: locked, asleep, the screen saver, or no keyboard or mouse input for 5 minutes (2–15, configurable) | Pending notifications are withdrawn, and the menu bar ring shows pause bars |
+| **A full-screen app is in front** for more than 20 seconds (presentations, video, games) | Same, so nothing pops up over your slides |
+| **You're mirroring a display** | Same |
+| **You come back** | Notifications are planned again. A minute later, one quiet notification lists what came due in the last 3 hours of the hold, once per reminder (or nothing, if you choose **Stay quiet**). Withdrawn snoozes come back |
+| **Your time away was a real break** (5 minutes or more, configurable) | Eye care and movement reminders that came due while you were away are logged as done. A repeating break reminder due again within ¾ of its interval also counts |
+
+The panel and Settings show how long you've been at your Mac since your last break. After
+90 minutes it turns orange.
+
+**Focus modes:** macOS already silences DailyOS notifications during a Focus that doesn't
+allow it, and keeps them in Notification Center. Sandboxed apps can't read which Focus is
+on without asking for extra permission, so DailyOS doesn't hold reminders for Focus.
+
+The rules live in `Models/SmartTiming.swift` (`PresenceTracker`, `CatchUpPlanner`) as plain
+Foundation code with unit tests. `Services/PresenceMonitor.swift` samples macOS every 10
+seconds and on lock, sleep, screen saver and display events. It uses only public APIs that
+need no permission: input idle time, window bounds of the frontmost app (not titles or
+contents) and the display mirror set.
+
 ## Continuous integration
 
 `.github/workflows/build.yml` runs on a GitHub macOS runner for every push:
@@ -100,10 +127,11 @@ DailyOS/
 │                 menu commands, Debug snapshot and launch-check runner
 ├── Core/         Design system (spacing, type, colours, card/hover styles), persistence, sidebar items
 ├── Models/       SwiftData models (Reminder, ReminderLog, Habit, HabitEntry) and value types
-│                 (ReminderSchedule, ReminderDraft, HabitDraft, categories, templates, preferences)
+│                 (ReminderSchedule, ReminderDraft, HabitDraft, categories, templates, preferences,
+│                 menu bar status, key combos, smart timing rules)
 ├── Services/     RecurrenceEngine, NotificationPlanner, InsightsCalculator, HabitProgress,
 │                 NotificationService, SoundService, LaunchAtLoginService, MenuBarController,
-│                 HotKeyService, stores, sample data
+│                 HotKeyService, PresenceMonitor, stores, sample data
 ├── Features/     Today, Reminders, Habits, Schedule, Insights, Settings, Alerts, MenuBar
 ├── Components/   Reusable views: SymbolTile, CategoryIcon/Badge, ProgressRing, StatTile,
 │                 SectionHeader/PageHeader, WeekdayPicker, FilterChip, TileLayout,
@@ -137,3 +165,7 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Right-click the menu bar item: Open DailyOS, New Reminder, Settings and Quit
 - [ ] Press ⌃⌥D in another app to open and close the panel; record a new shortcut; try one another app already uses
 - [ ] Turn off **Show Dock icon**, quit and relaunch: no Dock icon or window; Open DailyOS from the panel works
+- [ ] Smart timing: lock the Mac across a reminder's time; on unlock the ring loses its pause bars and, a minute later, one "While you were away" notification lists it
+- [ ] Set **Away after** to 2 minutes and leave the Mac untouched: the panel says reminders are on hold; touch the mouse and the "At your Mac" timer restarts if you were gone 5+ minutes
+- [ ] Present full screen (Keynote, or a video in full screen) for over 20 seconds: reminders are held; leaving full screen brings them back
+- [ ] Step away across an eye-break reminder for 5+ minutes: it's marked done in Today without a notification

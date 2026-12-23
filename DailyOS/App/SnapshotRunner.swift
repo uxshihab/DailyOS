@@ -53,7 +53,7 @@ struct LaunchCheck {
         default: "prohibited"
         }
         let windowVisible = app.mainWindow?.isVisible ?? false
-        print("LAUNCH-CHECK \(stage) policy=\(policy) window=\(windowVisible) menubar=\(app.menuBar != nil) shortcut=\(app.hotKeys.registered?.displayString ?? "none")")
+        print("LAUNCH-CHECK \(stage) policy=\(policy) window=\(windowVisible) menubar=\(app.menuBar != nil) shortcut=\(app.hotKeys.registered?.displayString ?? "none") hold=\(app.holdReason?.rawValue ?? "none") presence=\(app.presence != nil)")
         let windows = NSApp.windows.map { "\(type(of: $0))[visible=\($0.isVisible) id=\($0.identifier?.rawValue ?? "-")]" }
         print("LAUNCH-DETAIL \(stage) openAction=\(app.openMainWindowAction != nil) windows=\(windows.joined(separator: ", "))")
     }
