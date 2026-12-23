@@ -69,6 +69,13 @@ final class AppModel {
 
     /// Smart timing: why reminders are held right now, if they are.
     var holdReason: HoldReason?
+    /// Reminders are paused until then, if you paused them.
+    var pausedUntil: Date?
+    @ObservationIgnored var pauseTask: Task<Void, Never>?
+    /// The guided break on screen, if there is one.
+    var breakSession: BreakSession?
+    @ObservationIgnored var breakTask: Task<Void, Never>?
+    @ObservationIgnored let breakScreen = BreakScreen()
     /// When the current stretch at the Mac began (since the last real break).
     var activeSince: Date?
     @ObservationIgnored private(set) var presence: PresenceMonitor?
@@ -118,6 +125,7 @@ final class AppModel {
             self?.presentInApp(reminderID: id, occurrence: occurrence) ?? false
         }
         widgets = WidgetBridge(app: self)
+        popups.shouldWait = { [weak self] late in self?.shouldPopupWait(overdueBy: late) ?? false }
         popups.onDue = { [weak self] items in self?.popUp(items) }
         popupHost.app = self
     }
@@ -130,6 +138,7 @@ final class AppModel {
         guard !hasStarted, !isPreview else { return }
         hasStarted = true
         applyAppearance()
+        restorePause()
         applyMenuBarSettings()
         applyShortcut()
         startPresenceMonitoring()
@@ -360,7 +369,8 @@ final class AppModel {
             await notifications.replaceScheduled(with: [])
             await notifications.removePending(prefix: NotificationPlanner.snoozePrefix)
             await notifications.removePending(prefix: NotificationService.catchUpPrefix)
-            popups.removeAllPending()
+            // Except one that was due before the hold and still waiting for a gap in typing.
+            popups.removeUpcoming()
             snoozesWithdrawn = true
             return
         }
@@ -369,8 +379,10 @@ final class AppModel {
         let reminders = reminderStore.allReminders()
         let horizonEnd = Calendar.current.date(byAdding: .day, value: planner.horizonDays + 1, to: now) ?? now
         let handled = reminderStore.handledKeys(from: now.addingTimeInterval(-86_400), to: horizonEnd)
+        // While paused, plan from the moment the pause ends.
+        let start = max(now, pausedUntil ?? now)
         let plan = planner.plan(reminders: reminders.map(\.snapshot), handledKeys: handled,
-                                quietHours: Prefs.quietHours(from: defaults), now: now)
+                                quietHours: Prefs.quietHours(from: defaults), now: start)
         let byID = Dictionary(reminders.map { ($0.uuid, $0) }, uniquingKeysWith: { first, _ in first })
         let specs = plan.compactMap { planned -> NotificationRequestSpec? in
             guard let reminder = byID[planned.reminderID] else { return nil }
@@ -385,13 +397,25 @@ final class AppModel {
         if snoozesWithdrawn {
             snoozesWithdrawn = false
             let snoozed = reminderStore.logs(from: now.addingTimeInterval(-86_400), to: horizonEnd)
-                .filter { $0.status == .snoozed && ($0.snoozedUntil ?? .distantPast) > now }
+                .filter { $0.status == .snoozed && ($0.snoozedUntil ?? .distantPast) > start }
             for log in snoozed {
                 guard let until = log.snoozedUntil, let reminder = log.reminder ?? byID[log.reminderUUID] else { continue }
                 await deliver(spec(for: reminder,
                                    identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: log.occurrenceDate),
                                    occurrence: log.occurrenceDate, fireDate: until))
             }
+        }
+    }
+
+    /// Takes back every snooze and catch-up that's waiting, then plans again from history.
+    /// Used when a pause starts or ends.
+    func withdrawSnoozes() {
+        popups.removeAllPending()
+        snoozesWithdrawn = true
+        Task {
+            await notifications.removePending(prefix: NotificationPlanner.snoozePrefix)
+            await notifications.removePending(prefix: NotificationService.catchUpPrefix)
+            await rescheduleNow()
         }
     }
 
@@ -436,8 +460,7 @@ final class AppModel {
         if endedHold != nil || endedBreak != nil { catchUp(after: endedHold, breakPeriod: endedBreak) }
         if holdStateChanged {
             menuBar?.redraw()
-            // Never over a presentation or a full-screen app; cards come back afterwards.
-            popups.setSuspended(holdReason.map { !$0.isAway } ?? false)
+            updatePopupVisibility()
             scheduleNotificationRefresh()
         }
     }
@@ -468,7 +491,7 @@ final class AppModel {
         for candidate in plan.autoComplete {
             if let occurrence = byKey[candidate.key] { complete(occurrence.reminder, occurrence: occurrence.date) }
         }
-        guard let hold, !plan.summarize.isEmpty, !isDemo, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
+        guard let hold, !plan.summarize.isEmpty, !isDemo, !isPaused, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
         if settings.catchUp == .each {
             // One popup or notification per missed reminder, with Done, Snooze and Skip, a minute after
             // you're back. They use the snooze identifier, so acting in the app removes them
@@ -508,6 +531,8 @@ final class AppModel {
     }
 
     private func deliver(_ spec: NotificationRequestSpec) async {
+        // Due during a pause: it stays on Today instead.
+        if isPaused, let pausedUntil, spec.fireDate <= pausedUntil { return }
         if usesPopups { popups.add(spec.popupItem) } else { await notifications.scheduleOneOff(spec) }
     }
 
@@ -551,7 +576,7 @@ final class AppModel {
     /// Reminders that have just come due.
     private func popUp(_ items: [PopupItem]) {
         // Due during a hold: the catch-up afterwards covers it.
-        guard holdReason == nil, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
+        guard holdReason == nil, !isPaused, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
         var sound: ReminderSound?
         for item in items {
             if let id = item.reminderID {
@@ -593,6 +618,8 @@ final class AppModel {
         guard defaults.bool(forKey: Prefs.soundsEnabled) else { return }
         SoundService.shared.play(sound, volume: defaults.double(forKey: Prefs.soundVolume))
     }
+
+    func playDefaultSound() { play(defaultSound) }
 
     /// Pops up a reminder now.
     func showAlert(for reminder: Reminder, occurrence: Date) {

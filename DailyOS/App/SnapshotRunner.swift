@@ -82,6 +82,34 @@ struct LaunchCheck {
         try? await Task.sleep(for: .seconds(1.5))
         print("LAUNCH-CHECK popup-answered cards=\(app.popups.cards.count) visible=\(panel?.isVisible ?? false)")
         app.undo(reminder, occurrence: occurrence)
+        await pauseAndBreakCheck(reminder)
+    }
+
+    /// Pausing leaves nothing due before the pause ends, and resuming brings reminders back.
+    /// Then a two-second guided break covers the screen, marks its reminder done and closes.
+    private func pauseAndBreakCheck(_ reminder: Reminder) async {
+        app.withdrawSnoozes()
+        try? await Task.sleep(for: .seconds(0.5))
+        let before = app.popups.pendingCount
+        app.pauseReminders(.hour)
+        try? await Task.sleep(for: .seconds(0.5))
+        let first = app.popups.nextFire ?? .distantFuture
+        print("LAUNCH-CHECK pause paused=\(app.isPaused) quiet=\(first > (app.pausedUntil ?? .distantFuture))")
+        app.resumeReminders()
+        try? await Task.sleep(for: .seconds(0.5))
+        print("LAUNCH-CHECK resume paused=\(app.isPaused) restored=\(app.popups.pendingCount >= before && before > 0)")
+
+        let occurrence = Date()
+        let card = PopupCard(reminderID: reminder.uuid, occurrence: occurrence, title: reminder.title, body: "", category: .eyeCare)
+        app.startBreak(card, guide: .eyes, seconds: 2)
+        try? await Task.sleep(for: .seconds(1))
+        let panels = app.breakScreen.panels
+        print("LAUNCH-CHECK break screens=\(panels.count == NSScreen.screens.count) covers=\(panels.first?.frame == NSScreen.screens.first?.frame) key=\(panels.contains(where: \.isKeyWindow))")
+        try? await Task.sleep(for: .seconds(4))
+        let logged = app.reminderStore.logs(from: occurrence.addingTimeInterval(-1), to: occurrence.addingTimeInterval(1))
+            .contains { $0.reminderUUID == reminder.uuid && $0.status == .completed }
+        print("LAUNCH-CHECK break-finished done=\(logged) closed=\(app.breakSession == nil && !panels.contains(where: \.isVisible))")
+        app.undo(reminder, occurrence: occurrence)
     }
 
     /// Backs up the demo data, restores it into a fresh store, and checks the result
@@ -188,6 +216,15 @@ struct SnapshotRunner {
                 await pause(1)
             }
 
+            app.previewBreak()
+            await pause(5)
+            if let panel = app.breakScreen.panels.first(where: \.isKeyWindow) ?? app.breakScreen.panels.first {
+                save(panel, as: "\(mode)-break")
+            }
+            app.cancelBreak()
+            await pause(1)
+            app.pauseReminders(.hour)
+
             for step in WelcomeStep.allCases {
                 app.welcome = WelcomeRequest(step: step)
                 await pause(1.5)
@@ -215,6 +252,7 @@ struct SnapshotRunner {
             await pause(1.5)
             if let panel = app.menuBar?.panelWindow { save(panel, as: "\(mode)-menubar-panel") }
             app.menuBar?.closePanel()
+            app.resumeReminders()
             await pause(1)
         }
 

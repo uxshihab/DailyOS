@@ -52,11 +52,13 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
 | **Smart timing** | Holds reminders while you're away, in full screen or mirroring, then reminds you of each one you missed, with its own Done, Snooze and Skip. Time away counts as a break for eye care and movement reminders. See [Smart timing](#smart-timing) |
 | **Widgets** | **Today** (small, medium, large): progress, the reminder to act on with a Done button, what's later, habits. **Habits** (small, medium): click a habit to log it. See [Widgets and Shortcuts](#widgets-and-shortcuts) |
-| **Shortcuts and Siri** | What's Next, Complete Next Reminder (optionally one category), Snooze Next Reminder, Log Habit, Get Today's Progress, Open DailyOS. Each has Siri phrases and returns a value for your own shortcuts |
+| **Shortcuts and Siri** | What's Next, Complete Next Reminder (optionally one category), Snooze Next Reminder, Pause Reminders, Resume Reminders, Log Habit, Get Today's Progress, Open DailyOS. Each has Siri phrases and returns a value for your own shortcuts |
 | **Links** | `dailyos://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open DailyOS at that place, from widgets, Shortcuts or `open` in Terminal |
 | **Backup and restore** | One `.dailyosbackup` file with every reminder, habit, history entry and setting. Restore shows what a backup contains, then either adds what's missing or replaces everything (after saving a safety copy). Automatic daily backups keep the last 7 days. See [Backup and export](#backup-and-export) |
 | **History export** | Reminder and habit history as CSV for Numbers, Excel or Google Sheets, for the last 7, 30 or 90 days, 12 months or all time |
 | **Welcome** | On a first launch with no data: what DailyOS does and your name; then how popups look (**Show Me** pops up a sample), with open at login and the menu bar item; then a starter set of reminders to pick from. Help → Welcome to DailyOS shows it again |
+| **Pause** | Pause every reminder for 30 minutes, an hour or until tomorrow: from the menu bar panel, its right-click menu, the Reminders menu, a popup's arrow or Shortcuts. The panel and Today say until when, with Resume. Reminders due meanwhile stay on Today |
+| **Guided breaks** | Eye care, stretching and breathing popups have **Start**: a countdown over a slow glow covers the screen with one instruction at a time, then marks the reminder done. **Not Now** or Esc brings the popup back. Lengths are in Settings → Guided Breaks |
 | **Reminder check** | When reminders can't reach you, Today and the menu bar panel say why and show the one button that fixes it. With DailyOS popups that's only when reminders are turned off. With macOS notifications it also covers permission, blocked notifications and the alert style |
 | **About** | DailyOS → About DailyOS: version and build, privacy promises, and shortcuts to the welcome and to Backup & Export |
 | **Updates** | When a new version is published, a popup shows what's new and downloads it, with Skip This Version and Remind Me Later. DailyOS → Check for Updates…, or Settings → Updates. See [Publishing an update](#publishing-an-update) |
@@ -76,7 +78,9 @@ due and how cards stack (Foundation only, unit tested):
   cards: a newer time takes the older one's place.
 - Closing a card leaves the reminder due on Today. Answering anywhere, such as in the menu bar
   or a widget, closes its card.
-- Cards hide in full screen and while mirroring, and come back afterwards.
+- Cards hide in full screen, while mirroring and during a guided break, and come back afterwards.
+- While you're typing, a popup waits for a 3-second gap, for up to a minute. DailyOS only asks
+  macOS how long ago a key was pressed, never which one, so it needs no permission.
 - DailyOS must be running. Closing its window is fine, but nothing pops up after you quit it,
   so the welcome offers to open it at login. Snoozes are restored at the next launch.
 - They also appear during a Focus, because DailyOS can't tell which one is on.
@@ -307,6 +311,9 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Validation: empty title, no days selected, an end time before the start time, a one-time date in the past
 - [ ] Complete, skip, snooze and undo from Today, Schedule (Day) and the context menus
 - [ ] Set a reminder a minute ahead and switch to another app: its card animates in at the top right, your typing isn't interrupted, and the first click on **Done**, **Snooze** or **Skip** works
+- [ ] Keep typing across a reminder's time: its card appears once you stop, or after a minute
+- [ ] **Start** on an eye break: the countdown covers every display, Esc brings the card back, and finishing marks it done and returns you to the app you were in
+- [ ] Pause for 30 minutes, quit and reopen DailyOS: it's still paused, and reminders start again on time
 - [ ] Popups in full screen (with holding turned off), on a second display and on another Space
 - [ ] Settings → Reminders → **macOS notification**: allow it, **Send Test Notification**, then use the buttons under **Options**. Switch back to popups and check only the popup arrives
 - [ ] Settings → Animation → **Preview** each style; check that Reduce Motion is respected

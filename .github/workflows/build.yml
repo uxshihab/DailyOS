@@ -88,6 +88,11 @@ jobs:
           grep -q "popup early=0 shown=1 visible=true key=false" launch-dock.log
           grep -q "popup early=0 shown=1 visible=true key=false" launch-menubar.log
           grep -q "popup-answered cards=0 visible=false" launch-dock.log
+          grep -E "LAUNCH-CHECK (pause|resume|break)" launch-dock.log
+          grep -q "pause paused=true quiet=true" launch-dock.log
+          grep -q "resume paused=false restored=true" launch-dock.log
+          grep -q "break screens=true covers=true key=true" launch-dock.log
+          grep -q "break-finished done=true closed=true" launch-dock.log
           grep -q "about visible=true version=" launch-dock.log
           grep "LAUNCH-CHECK updates" launch-dock.log
           grep -q "updates repository=uxshihab/DailyOS-Releases" launch-dock.log

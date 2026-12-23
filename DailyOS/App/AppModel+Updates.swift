@@ -31,7 +31,8 @@ extension AppModel {
             }
         }
         // Like reminders, the popup waits while you're away, in full screen or presenting.
-        guard let release = availableUpdate, let version = release.version?.description, holdReason == nil, welcome == nil,
+        guard let release = availableUpdate, let version = release.version?.description, holdReason == nil, !isPaused,
+              breakSession == nil, welcome == nil,
               store.string(forKey: Prefs.skippedUpdateVersion) != version, updateWindow?.isVisible != true,
               UpdatePolicy.shouldPrompt(version: version, remindLaterVersion: store.string(forKey: Prefs.remindUpdateVersion),
                                         remindLaterUntil: store.object(forKey: Prefs.remindUpdateUntil) as? Date, now: Date())
