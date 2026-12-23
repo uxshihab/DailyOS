@@ -24,23 +24,27 @@ jobs:
 
       - name: Build
         run: |
-          set -o pipefail
+          set +e
           xcodebuild build-for-testing \
             -project DailyOS.xcodeproj -scheme DailyOS \
-            -destination 'platform=macOS' \
+            -destination 'platform=macOS,arch=arm64' \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-            | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)|TEST BUILD (SUCCEEDED|FAILED)" || true
-          test "${PIPESTATUS[0]}" -eq 0
+            > build.log 2>&1
+          status=$?
+          grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u
+          exit $status
 
       - name: Test
         run: |
-          set -o pipefail
+          set +e
           xcodebuild test-without-building \
             -project DailyOS.xcodeproj -scheme DailyOS \
-            -destination 'platform=macOS' \
+            -destination 'platform=macOS,arch=arm64' \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-            | tee test.log | grep -E "error:|Test Case .* failed|Executed|TEST (SUCCEEDED|FAILED)" || true
-          test "${PIPESTATUS[0]}" -eq 0
+            > test.log 2>&1
+          status=$?
+          grep -E "error:|Test Case .* failed|Executed [0-9]+ test|TEST (SUCCEEDED|FAILED)" test.log
+          exit $status
 
       - name: Upload logs
         if: always()

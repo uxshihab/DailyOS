@@ -12,7 +12,7 @@ struct ReminderDraft: Equatable {
     var isEnabled = true
     var snoozeMinutes = 10
     var sound: ReminderSound = .glass
-    var animation: AlertAnimation = .gentle
+    var alertAnimation: AlertAnimation = .gentle
 
     enum Field { case title, schedule }
 
@@ -51,12 +51,12 @@ struct ReminderDraft: Equatable {
 
     /// A fresh draft with sensible defaults: the next whole hour, starting today.
     init(category: ReminderCategory, day: Date = Date(), now: Date = Date(),
-         snoozeMinutes: Int = 10, sound: ReminderSound = .glass, animation: AlertAnimation = .gentle,
+         snoozeMinutes: Int = 10, sound: ReminderSound = .glass, alertAnimation: AlertAnimation = .gentle,
          calendar: Calendar = .current) {
         self.category = category
         self.snoozeMinutes = snoozeMinutes
         self.sound = sound
-        self.animation = animation
+        self.alertAnimation = alertAnimation
         let nextHour = min(calendar.component(.hour, from: now) + 1, 23)
         schedule.startDate = calendar.startOfDay(for: day)
         schedule.hour = nextHour

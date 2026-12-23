@@ -43,7 +43,7 @@ final class Reminder {
         self.isEnabled = draft.isEnabled
         self.snoozeMinutes = draft.snoozeMinutes
         self.soundRaw = draft.sound.rawValue
-        self.animationRaw = draft.animation.rawValue
+        self.animationRaw = draft.alertAnimation.rawValue
         self.updatedAt = Date()
     }
 
@@ -55,7 +55,7 @@ final class Reminder {
         isEnabled = draft.isEnabled
         snoozeMinutes = draft.snoozeMinutes
         sound = draft.sound
-        animation = draft.animation
+        animation = draft.alertAnimation
         updatedAt = Date()
     }
 
@@ -102,7 +102,7 @@ final class Reminder {
         draft.isEnabled = isEnabled
         draft.snoozeMinutes = snoozeMinutes
         draft.sound = sound
-        draft.animation = animation
+        draft.alertAnimation = animation
         return draft
     }
 
