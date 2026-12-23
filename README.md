@@ -145,8 +145,11 @@ DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doi
 
 Every push builds a universal (Apple silicon and Intel) Release app and packages it as
 `DailyOS.dmg`. You can download it from the run's **Artifacts** on the Actions page.
-Pushing a version tag such as `v1.0.0` also publishes it as a GitHub Release, with the
-version taken from the tag and the build number from the run.
+A version tag such as `v1.0.0` also publishes it as a GitHub Release, with the version taken
+from the tag and the build number from the run. Push the tag with git, or on GitHub open
+**Releases → Draft a new release**, type `v1.0.0` as a new tag on `main`, paste
+`.github/release-notes.md` as the description and publish: CI attaches `DailyOS.dmg` to it
+in about ten minutes.
 
 1. Open `DailyOS.dmg` and drag DailyOS to Applications.
 2. This build is signed ad hoc, not notarized, so the first time you open it macOS says it
