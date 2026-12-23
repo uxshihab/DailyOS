@@ -3,12 +3,24 @@ import SwiftUI
 struct AppCommands: Commands {
     let app: AppModel
 
+    private var currentRange: ExportRange {
+        ExportRange(rawValue: UserDefaults.standard.string(forKey: Prefs.exportRange) ?? "") ?? .month
+    }
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button("New Reminder") { app.newReminder() }
                 .keyboardShortcut("n", modifiers: .command)
             Button("New Habit") { app.newHabit() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .importExport) {
+            Button("Back Up…") { app.backUpToFile() }
+            Button("Restore from Backup…") { app.chooseBackupToRestore() }
+            Menu("Export History") {
+                Button("Reminder History (CSV)…") { app.exportHistory(.reminders, range: currentRange) }
+                Button("Habit History (CSV)…") { app.exportHistory(.habits, range: currentRange) }
+            }
         }
         CommandMenu("Go") {
             ForEach(Array(SidebarItem.primary.enumerated()), id: \.element) { index, item in

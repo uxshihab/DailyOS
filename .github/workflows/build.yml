@@ -53,6 +53,7 @@ jobs:
           plutil -extract NSExtension.NSExtensionPointIdentifier raw "$EXT/Contents/Info.plist"
           plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$APP/Contents/Info.plist"
           test -d "$APP/Contents/Resources/Metadata.appintents" || { echo "No App Intents metadata in the app"; exit 1; }
+          plutil -extract UTExportedTypeDeclarations.0.UTTypeIdentifier raw "$APP/Contents/Info.plist"
           test -d "$EXT/Contents/Resources/Metadata.appintents" || echo "Note: no App Intents metadata in the widget extension"
           codesign -d --entitlements - "$APP" 2>/dev/null | grep -A3 application-groups || true
           echo "Bundle checks passed"
@@ -79,6 +80,7 @@ jobs:
           grep -q "presence=true" launch-dock.log
           grep -q "deeplink selection=habits window=true windows=1" launch-dock.log
           grep -q "deeplink selection=habits window=true windows=1" launch-menubar.log
+          grep -q "backup equal=true .* merge-again-adds=0" launch-dock.log
           echo "Launch checks passed"
 
       - name: Snapshots

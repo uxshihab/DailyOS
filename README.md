@@ -4,7 +4,7 @@ A native macOS daily wellness assistant: scheduled reminders, real system notifi
 actions, in-app animated alerts, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
-**Status:** Phase 4 (widgets, Shortcuts and Siri), on top of Phase 3 (smart timing), Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
+**Status:** Phase 5 (backup, restore and export), on top of Phase 4 (widgets, Shortcuts and Siri), Phase 3 (smart timing), Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
 
 ## Requirements
 
@@ -54,6 +54,8 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Widgets** | **Today** (small, medium, large): progress, the reminder to act on with a Done button, what's later, habits. **Habits** (small, medium): click a habit to log it. See [Widgets and Shortcuts](#widgets-and-shortcuts) |
 | **Shortcuts and Siri** | What's Next, Complete Next Reminder (optionally one category), Snooze Next Reminder, Log Habit, Get Today's Progress, Open DailyOS. Each has Siri phrases and returns a value for your own shortcuts |
 | **Links** | `dailyos://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open DailyOS at that place, from widgets, Shortcuts or `open` in Terminal |
+| **Backup and restore** | One `.dailyosbackup` file with every reminder, habit, history entry and setting. Restore shows what a backup contains, then either adds what's missing or replaces everything (after saving a safety copy). Automatic daily backups keep the last 7 days. See [Backup and export](#backup-and-export) |
+| **History export** | Reminder and habit history as CSV for Numbers, Excel or Google Sheets, for the last 7, 30 or 90 days, 12 months or all time |
 | **Notifications** | Real `UNUserNotificationCenter` scheduling with **Mark as Done** and **Snooze** actions. While DailyOS is frontmost, an animated in-app alert replaces the banner |
 
 Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘5** sections, **⌘0** all reminders,
@@ -136,6 +138,34 @@ overdue one, else the next one due (`WidgetSnapshot.queue`). Phrases include "Wh
 DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doing in DailyOS".
 **Settings → Widgets & Shortcuts** lists them.
 
+## Backup and export
+
+**Settings → Backup & Export**, or **File → Back Up… / Restore from Backup… / Export History**.
+
+- **Back Up Now** saves one `.dailyosbackup` file: readable JSON (`format`, `version`,
+  `reminders`, `logs`, `habits`, `habitEntries`, `preferences`). Copy it anywhere, such as
+  iCloud Drive, to move DailyOS to another Mac.
+- **Restore** reads a backup and shows what it contains (dates, counts, history range) and
+  exactly what will change, before anything does:
+  - **Add what's missing** (the default) adds reminders, habits and history this Mac doesn't
+    have, matched by their IDs. It never changes or removes anything.
+  - **Replace all data** first saves the current data as a safety backup ("DailyOS before
+    restore …", the newest three are kept), then restores the backup exactly.
+  - History and settings can each be left out.
+- **Automatic backups**, on by default, write one backup a day (at launch and at midnight)
+  to DailyOS's folder in its sandbox container, and keep the newest seven. **Restore** lists
+  them by day; **Show in Finder** opens the folder.
+- **Export** writes reminder history (date, time, reminder, category, status, snoozed until,
+  logged at) or habit history (date, habit, count, target, unit, goal met) as CSV. Files are
+  UTF-8 with a byte-order mark so Excel reads accents and emoji. Titles a spreadsheet would
+  run as a formula, such as `=1+1`, are prefixed with `'`.
+
+Backups are read defensively. A file that isn't a backup, comes from a newer DailyOS, or is
+damaged gets a clear message, and invalid values (an unknown category, hour 25) are clamped
+on restore. The format and the merge rules live in `Models/Backup.swift` (Foundation only,
+unit tested). `Services/BackupService.swift` maps them to SwiftData. CI backs up the
+sample data, restores it into an empty store and checks the result is identical.
+
 ## Continuous integration
 
 `.github/workflows/build.yml` runs on a GitHub macOS runner for every push:
@@ -146,7 +176,9 @@ DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doi
 2. **Launch checks.** Launches DailyOS normally and in menu-bar-only mode, and checks the Dock
    policy, window, status item and shortcut. It then opens, closes and reopens the main window
    as the panel's button would. Finally it sends itself a `dailyos://habits` link as an Apple
-   event, as macOS would, and checks that Habits opens in the existing window.
+   event, as macOS would, and checks that Habits opens in the existing window. It also backs
+   up the sample data, restores it into a fresh store, checks the two match exactly, and
+   checks that restoring the same backup again adds nothing.
 3. **Snapshots.** Renders every screen, the reminder editor and the menu bar panel in light and
    dark mode, plus the minimum window size and every widget size. They are uploaded as the
    `snapshots` artifact. The same run exercises the Shortcuts actions on the demo data and
@@ -164,10 +196,10 @@ DailyOS/
 ├── Core/         Design system (spacing, type, colours, card/hover styles), persistence, sidebar items
 ├── Models/       SwiftData models (Reminder, ReminderLog, Habit, HabitEntry) and value types
 │                 (ReminderSchedule, ReminderDraft, HabitDraft, categories, templates, preferences,
-│                 menu bar status, key combos, smart timing rules)
+│                 menu bar status, key combos, smart timing rules, backup format and CSV export)
 ├── Services/     RecurrenceEngine, NotificationPlanner, InsightsCalculator, HabitProgress,
 │                 NotificationService, SoundService, LaunchAtLoginService, MenuBarController,
-│                 HotKeyService, PresenceMonitor, WidgetBridge, stores, sample data
+│                 HotKeyService, PresenceMonitor, WidgetBridge, BackupService, stores, sample data
 ├── Features/     Today, Reminders, Habits, Schedule, Insights, Settings, Alerts, MenuBar
 ├── Components/   Reusable views: SymbolTile, CategoryIcon/Badge, ProgressRing, StatTile,
 │                 SectionHeader/PageHeader, WeekdayPicker, FilterChip, TileLayout,
@@ -180,7 +212,7 @@ DailyOSShared/    Compiled into both the app and the widget extension: categorie
                   the shared folder store, widget button actions, widget layouts, deep links
 DailyOSWidgets/   The WidgetKit extension: Today and Habits widgets and their timeline
 DailyOSTests/     XCTest suites for scheduling, validation, streaks, planning, insights,
-                  menu bar status, shortcuts, smart timing and widget snapshots
+                  menu bar status, shortcuts, smart timing, widget snapshots and backups
 Config/           Entitlements (App Sandbox, App Group) and Info.plist additions
                   (dailyos:// scheme, widget extension point)
 ```
@@ -216,3 +248,8 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Shortcuts app: find the DailyOS actions; run What's Next and Complete Next Reminder with a category
 - [ ] Siri: "What's next in DailyOS", "Log Hydration in DailyOS", "Log *habit name* in DailyOS"
 - [ ] Terminal: `open dailyos://habits` opens Habits in the existing window
+- [ ] Back Up Now, then Erase all data, then Restore that file with **Replace**: everything is back, including Insights history
+- [ ] Restore the same file again with **Add what's missing**: it says there's nothing to add
+- [ ] Restore a file that isn't a backup (any .json): a clear message, nothing changes
+- [ ] Export reminder and habit history and open both in Numbers or Excel
+- [ ] Automatic backups: after launch, **Show in Finder** shows today's backup

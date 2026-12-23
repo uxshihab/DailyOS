@@ -33,6 +33,7 @@ final class AppModel {
     var selection: SidebarItem? = .today
     var reminderEditor: ReminderEditorRequest?
     var habitEditor: HabitEditorRequest?
+    var restoreRequest: RestoreRequest?
     var activeAlert: ReminderAlert?
     var toast: String?
     var storageError: String?
@@ -117,6 +118,7 @@ final class AppModel {
         widgets?.start(writes: !isDemo)
         guard !isDemo else { return }
         SoundService.shared.installNotificationSounds()
+        runAutomaticBackupIfDue()
 
         Task {
             await notifications.refreshAuthorization()
@@ -127,6 +129,7 @@ final class AppModel {
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
+                self?.runAutomaticBackupIfDue()
                 self?.scheduleNotificationRefresh()
                 self?.menuBar?.refresh()
                 self?.widgets?.scheduleRefresh()
