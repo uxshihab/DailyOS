@@ -86,7 +86,7 @@ struct PauseRemindersIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let app = try runningModel()
         app.pauseReminders(until: Date().addingTimeInterval(Double(minutes) * 60))
-        let text = "Reminders are paused \(app.pauseText ?? "")."
+        let text = String(localized: "Reminders are paused \(app.pauseText ?? "").")
         return .result(value: text, dialog: "\(text)")
     }
 }

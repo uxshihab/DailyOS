@@ -12,7 +12,7 @@ extension AppModel {
         guard isPaused, let pausedUntil else { return nil }
         // Ending exactly at midnight is "until tomorrow"; an hour from 11:30 PM is a time.
         let isMidnight = pausedUntil == Calendar.current.startOfDay(for: pausedUntil)
-        return isMidnight ? "until tomorrow" : "until \(Formatters.time(pausedUntil))"
+        return isMidnight ? String(localized: "until tomorrow") : String(localized: "until \(Formatters.time(pausedUntil))")
     }
 
     /// Nothing pops up until the pause ends. Reminders due meanwhile stay on Today.
@@ -25,7 +25,7 @@ extension AppModel {
         pausedUntil = end
         popups.dismissAll()
         pauseChanged()
-        showToast("Reminders paused \(pauseText ?? "")")
+        showToast(String(localized: "Reminders paused \(pauseText ?? "")"))
     }
 
     func resumeReminders() {
@@ -103,7 +103,7 @@ extension AppModel {
             complete(reminder, occurrence: card.occurrence)
         }
         playDefaultSound()
-        announce("Break finished")
+        announce(String(localized: "Break finished"))
         breakTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.6))
             if !Task.isCancelled { self?.closeBreak() }
@@ -127,7 +127,7 @@ extension AppModel {
 
     /// Settings → Guided Breaks → Try It.
     func previewBreak() {
-        startBreak(PopupCard(occurrence: Date(), title: "20-20-20 eye break", body: "", category: .eyeCare, isPreview: true),
+        startBreak(PopupCard(occurrence: Date(), title: String(localized: "20-20-20 eye break"), body: "", category: .eyeCare, isPreview: true),
                    guide: .eyes)
     }
 

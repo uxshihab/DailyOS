@@ -78,8 +78,8 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         } else {
             button.title = ""
         }
-        let held = app.pauseText.map { ", reminders paused \($0)" }
-            ?? app.holdReason.map { ", reminders on hold \($0.phrase)" } ?? ""
+        let held = app.pauseText.map { String(localized: ", reminders paused \($0)") }
+            ?? app.holdReason.map { String(localized: ", reminders on hold \($0.phrase)") } ?? ""
         button.setAccessibilityLabel(status.accessibilityDescription() + held)
     }
 
@@ -128,11 +128,11 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     private func showContextMenu() {
         let menu = NSMenu()
-        menu.addItem(item("Open DailyOS", action: #selector(openApp)))
-        menu.addItem(item("New Reminder…", action: #selector(newReminder)))
+        menu.addItem(item(String(localized: "Open DailyOS"), action: #selector(openApp)))
+        menu.addItem(item(String(localized: "New Reminder…"), action: #selector(newReminder)))
         menu.addItem(.separator())
         if app.isPaused {
-            menu.addItem(item("Resume Reminders", action: #selector(resume)))
+            menu.addItem(item(String(localized: "Resume Reminders"), action: #selector(resume)))
         } else {
             let choices = NSMenu()
             for option in PauseOption.allCases {
@@ -140,14 +140,14 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
                 choice.representedObject = option.rawValue
                 choices.addItem(choice)
             }
-            let pauseItem = NSMenuItem(title: "Pause Reminders", action: nil, keyEquivalent: "")
+            let pauseItem = NSMenuItem(title: String(localized: "Pause Reminders"), action: nil, keyEquivalent: "")
             pauseItem.submenu = choices
             menu.addItem(pauseItem)
         }
         menu.addItem(.separator())
-        menu.addItem(item("Settings…", action: #selector(openSettings)))
+        menu.addItem(item(String(localized: "Settings…"), action: #selector(openSettings)))
         menu.addItem(.separator())
-        menu.addItem(item("Quit DailyOS", action: #selector(quit)))
+        menu.addItem(item(String(localized: "Quit DailyOS"), action: #selector(quit)))
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
         statusItem.menu = nil

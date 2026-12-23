@@ -101,8 +101,8 @@ struct OccurrenceRow: View {
     }
 
     private var doneText: String {
-        guard let log = occurrence.log else { return "Done" }
-        return "Done at \(Formatters.time(log.loggedAt))"
+        guard let log = occurrence.log else { return String(localized: "Done") }
+        return String(localized: "Done at \(Formatters.time(log.loggedAt))")
     }
 
     private var actionsMenu: some View {
@@ -165,8 +165,8 @@ struct CompletionButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isDone ? "Mark as not done" : "Mark as done")
-        .accessibilityLabel(isDone ? "Completed" : "Not completed")
-        .accessibilityHint(isDone ? "Marks the reminder as not done" : "Marks the reminder as done")
+        .help(isDone ? String(localized: "Mark as not done") : String(localized: "Mark as done"))
+        .accessibilityLabel(isDone ? String(localized: "Completed") : String(localized: "Not completed"))
+        .accessibilityHint(isDone ? String(localized: "Marks the reminder as not done") : String(localized: "Marks the reminder as done"))
     }
 }

@@ -35,10 +35,10 @@ struct RestoreSheet: View {
             }
 
             Grid(alignment: .leading, horizontalSpacing: DS.Spacing.l, verticalSpacing: 6) {
-                row("Made", archive.created.formatted(date: .abbreviated, time: .shortened) + " · DailyOS \(archive.appVersion)")
-                row("Reminders", "\(archive.reminders.count)")
-                row("Habits", "\(archive.habits.count)")
-                row("History", historyText)
+                row(String(localized: "Made"), archive.created.formatted(date: .abbreviated, time: .shortened) + String(localized: " · DailyOS \(archive.appVersion)"))
+                row(String(localized: "Reminders"), Formatters.number(archive.reminders.count))
+                row(String(localized: "Habits"), Formatters.number(archive.habits.count))
+                row(String(localized: "History"), historyText)
             }
             .padding(DS.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,7 +75,7 @@ struct RestoreSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(options.mode == .replace ? "Replace…" : "Restore") {
+                Button(options.mode == .replace ? String(localized: "Replace…") : String(localized: "Restore")) {
                     if options.mode == .replace {
                         confirmReplace = true
                     } else if app.restore(archive, options: options) {
@@ -98,10 +98,10 @@ struct RestoreSheet: View {
     }
 
     private var historyText: String {
-        guard let range = archive.historyRange else { return "None" }
+        guard let range = archive.historyRange else { return String(localized: "None") }
         let first = range.lowerBound.formatted(date: .abbreviated, time: .omitted)
         let last = range.upperBound.formatted(date: .abbreviated, time: .omitted)
-        return "\(archive.historyCount) entries, \(first == last ? first : "\(first) – \(last)")"
+        return String(localized: "\(archive.historyCount) entries, \(first == last ? first : "\(first) – \(last)")")
     }
 
     private func row(_ label: String, _ value: String) -> some View {

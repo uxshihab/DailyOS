@@ -25,10 +25,10 @@ struct HabitDraft: Equatable {
 
         var message: String {
             switch self {
-            case .emptyName: "Give your habit a name."
-            case .nameTooLong: "Keep the name under \(HabitDraft.nameLimit) characters."
-            case .noDays: "Choose at least one day."
-            case .invalidTarget: "Choose a daily goal between 1 and 20."
+            case .emptyName: String(localized: "Give your habit a name.")
+            case .nameTooLong: String(localized: "Keep the name under \(HabitDraft.nameLimit) characters.")
+            case .noDays: String(localized: "Choose at least one day.")
+            case .invalidTarget: String(localized: "Choose a daily goal between 1 and 20.")
             }
         }
     }

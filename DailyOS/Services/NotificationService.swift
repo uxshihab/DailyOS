@@ -62,11 +62,11 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
         super.init()
         guard let center else { return }
         center.delegate = self
-        let complete = UNNotificationAction(identifier: Self.completeActionIdentifier, title: "Done", options: [],
+        let complete = UNNotificationAction(identifier: Self.completeActionIdentifier, title: String(localized: "Done"), options: [],
                                             icon: UNNotificationActionIcon(systemImageName: "checkmark.circle"))
-        let snooze = UNNotificationAction(identifier: Self.snoozeActionIdentifier, title: "Snooze", options: [],
+        let snooze = UNNotificationAction(identifier: Self.snoozeActionIdentifier, title: String(localized: "Snooze"), options: [],
                                           icon: UNNotificationActionIcon(systemImageName: "zzz"))
-        let skip = UNNotificationAction(identifier: Self.skipActionIdentifier, title: "Skip", options: [],
+        let skip = UNNotificationAction(identifier: Self.skipActionIdentifier, title: String(localized: "Skip"), options: [],
                                         icon: UNNotificationActionIcon(systemImageName: "forward"))
         // Dismissing a notification without choosing is reported too, so it stays on Today as due.
         let category = UNNotificationCategory(identifier: Self.categoryIdentifier, actions: [complete, snooze, skip],
@@ -147,8 +147,8 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
     func sendTestNotification(sound: ReminderSound?) async {
         let spec = NotificationRequestSpec(identifier: Self.testPrefix + UUID().uuidString, reminderID: UUID(),
                                            occurrence: Date(), fireDate: Date().addingTimeInterval(5),
-                                           title: "DailyOS test notification",
-                                           body: "Notifications are working. You can switch apps — it arrives in 5 seconds.",
+                                           title: String(localized: "DailyOS test notification"),
+                                           body: String(localized: "Notifications are working. You can switch apps — it arrives in 5 seconds."),
                                            category: .hydration, sound: sound)
         await scheduleOneOff(spec)
     }

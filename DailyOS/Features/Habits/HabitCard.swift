@@ -75,7 +75,7 @@ struct HabitCard: View {
                         .help("Add one")
                         .accessibilityLabel("Add one to \(habit.name)")
                 } else {
-                    Text(isComplete ? "Completed today" : (isScheduledToday ? "Not done yet" : "Rest day"))
+                    Text(isComplete ? String(localized: "Completed today") : (isScheduledToday ? String(localized: "Not done yet") : String(localized: "Rest day")))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
@@ -83,7 +83,7 @@ struct HabitCard: View {
                 Button {
                     withAnimation(.snappy) { app.habitStore.toggle(habit, on: today) }
                 } label: {
-                    Label(isComplete ? "Done" : "Complete", systemImage: isComplete ? "checkmark.circle.fill" : "circle")
+                    Label(isComplete ? String(localized: "Done") : String(localized: "Complete"), systemImage: isComplete ? "checkmark.circle.fill" : "circle")
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.bordered)
@@ -99,7 +99,7 @@ struct HabitCard: View {
 
     private var scheduleText: String {
         let days = Formatters.weekdayList(Set(habit.weekdays))
-        return habit.targetCount > 1 ? "\(habit.targetCount) \(habit.unitLabel) · \(days)" : days
+        return habit.targetCount > 1 ? "\(Formatters.number(habit.targetCount)) \(habit.unitLabel) · \(days)" : days
     }
 }
 
@@ -122,7 +122,7 @@ private struct DayDot: View {
         Button {
             withAnimation(.snappy) { app.habitStore.toggle(habit, on: day) }
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 Text(day.formatted(.dateTime.weekday(.narrow)))
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(isToday ? tint : Color.secondary)
@@ -144,6 +144,6 @@ private struct DayDot: View {
         .buttonStyle(.plain)
         .disabled(isFuture)
         .help(day.formatted(.dateTime.weekday(.wide).month().day()))
-        .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide))), \(ratio >= 1 ? "completed" : "not completed")")
+        .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide))), \(ratio >= 1 ? String(localized: "completed") : String(localized: "not completed"))")
     }
 }

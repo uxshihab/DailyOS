@@ -38,6 +38,7 @@ private struct WeekDayColumn: View {
             Button { onOpenDay(day) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
+                        .lineLimit(1).minimumScaleFactor(0.6)
                         .font(.dsCaption)
                         .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
                     Text(day.formatted(.dateTime.day()))

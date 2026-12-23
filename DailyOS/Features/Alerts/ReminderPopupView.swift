@@ -20,7 +20,7 @@ struct ReminderPopupStack: View {
                     .transition(card.animation.transition(reduceMotion: reduceMotion, corner: corner))
             }
             if waiting > 0 {
-                Text("\(waiting) more after \(waiting == 1 ? "this" : "these")")
+                Text(waiting == 1 ? String(localized: "1 more after this") : String(localized: "\(waiting) more after these"))
                     .font(.system(size: 12, weight: .medium))
                     .padding(.horizontal, DS.Spacing.m)
                     .padding(.vertical, DS.Spacing.xs)
@@ -49,7 +49,7 @@ struct ReminderPopupCard: View {
     private var isStill: Bool { reduceMotion || card.animation == .none }
     private var isSummary: Bool { card.reminderID == nil && !card.isPreview }
 
-    private var when: String { card.isPreview ? "Preview" : Formatters.time(card.occurrence) }
+    private var when: String { card.isPreview ? String(localized: "Preview") : Formatters.time(card.occurrence) }
 
     var body: some View {
         let metrics = size.metrics

@@ -68,13 +68,13 @@ extension AppModel {
                 showUpdate(release, activating: true)
             case .upToDate:
                 let alert = NSAlert()
-                alert.messageText = "DailyOS is up to date"
-                alert.informativeText = "Version \(Bundle.main.shortVersion) is the newest version."
+                alert.messageText = String(localized: "DailyOS is up to date")
+                alert.informativeText = String(localized: "Version \(Bundle.main.shortVersion) is the newest version.")
                 NSApp.activate()
                 alert.runModal()
             }
         } catch {
-            showError("Couldn't check for updates", error)
+            showError(String(localized: "Couldn't check for updates"), error)
         }
     }
 
@@ -91,7 +91,7 @@ extension AppModel {
         updateWindow?.close()
         let window = NSWindow(contentViewController: NSHostingController(
             rootView: UpdateView(release: release, phase: phase).environment(self)))
-        window.title = "DailyOS Update"
+        window.title = String(localized: "DailyOS Update")
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden

@@ -142,14 +142,14 @@ struct WidgetSnapshot: Codable, Equatable {
 
     /// Plain-language summary of where today stands, for Siri and Shortcuts.
     static func summary(of day: Day, now: Date, timeFormatter: (Date) -> String) -> String {
-        guard day.total > 0 || !day.items.isEmpty else { return "Nothing is scheduled for today." }
-        let progress = "\(day.completed) of \(day.total) done today."
-        guard let focus = day.focus else { return "All done for today. \(progress)" }
+        guard day.total > 0 || !day.items.isEmpty else { return String(localized: "Nothing is scheduled for today.") }
+        let progress = String(localized: "\(day.completed) of \(day.total) done today.")
+        guard let focus = day.focus else { return String(localized: "All done for today. \(progress)") }
         if focus.isOverdue(at: now) {
-            let extra = day.overdue > 1 ? " and \(day.overdue - 1) more overdue" : ""
-            return "\(focus.title) is overdue\(extra). \(progress)"
+            let extra = day.overdue > 1 ? String(localized: " and \(day.overdue - 1) more overdue") : ""
+            return String(localized: "\(focus.title) is overdue\(extra). \(progress)")
         }
-        return "Next: \(focus.title) at \(timeFormatter(focus.dueDate)). \(progress)"
+        return String(localized: "Next: \(focus.title) at \(timeFormatter(focus.dueDate)). \(progress)")
     }
 }
 
@@ -161,21 +161,21 @@ extension WidgetSnapshot {
             calendar.date(bySettingHour: hour, minute: minute, second: 0, of: start) ?? start
         }
         let samples: [(String, ReminderCategory, Int, Int, Status)] = [
-            ("Morning stretch", .physicalHealth, 8, 0, .done),
-            ("Drink a glass of water", .hydration, 10, 0, .done),
-            ("20-20-20 eye break", .eyeCare, 12, 0, .open),
-            ("Lunch", .nutrition, 13, 0, .open),
-            ("Take vitamins", .personalCare, 14, 0, .open),
-            ("Breathe for a minute", .mentalWellness, 16, 0, .open),
+            (String(localized: "Morning stretch"), .physicalHealth, 8, 0, .done),
+            (String(localized: "Drink a glass of water"), .hydration, 10, 0, .done),
+            (String(localized: "20-20-20 eye break"), .eyeCare, 12, 0, .open),
+            (String(localized: "Lunch"), .nutrition, 13, 0, .open),
+            (String(localized: "Take vitamins"), .personalCare, 14, 0, .open),
+            (String(localized: "Breathe for a minute"), .mentalWellness, 16, 0, .open),
         ]
         let items = samples.map { title, category, hour, minute, status in
             Item(reminderID: UUID(), occurrence: at(hour, minute), title: title, category: category, status: status)
         }
         let habits = [
-            HabitItem(id: UUID(), name: "Water", symbolName: "drop.fill", colorRaw: "blue", count: 5, target: 8, unit: "glasses"),
-            HabitItem(id: UUID(), name: "Walk", symbolName: "figure.walk", colorRaw: "green", count: 1, target: 1, unit: ""),
-            HabitItem(id: UUID(), name: "Read", symbolName: "book.fill", colorRaw: "orange", count: 0, target: 1, unit: ""),
-            HabitItem(id: UUID(), name: "Meditate", symbolName: "figure.mind.and.body", colorRaw: "purple", count: 0, target: 1, unit: ""),
+            HabitItem(id: UUID(), name: String(localized: "Water"), symbolName: "drop.fill", colorRaw: "blue", count: 5, target: 8, unit: String(localized: "glasses")),
+            HabitItem(id: UUID(), name: String(localized: "Walk"), symbolName: "figure.walk", colorRaw: "green", count: 1, target: 1, unit: ""),
+            HabitItem(id: UUID(), name: String(localized: "Read"), symbolName: "book.fill", colorRaw: "orange", count: 0, target: 1, unit: ""),
+            HabitItem(id: UUID(), name: String(localized: "Meditate"), symbolName: "figure.mind.and.body", colorRaw: "purple", count: 0, target: 1, unit: ""),
         ]
         return WidgetSnapshot(generated: now, items: items, habits: habits, habitsDay: start, hasReminders: true)
     }

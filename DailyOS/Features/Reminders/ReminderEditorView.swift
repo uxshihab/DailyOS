@@ -56,7 +56,7 @@ struct ReminderEditorView: View {
         HStack(spacing: DS.Spacing.m) {
             CategoryIcon(category: draft.category, size: 34)
             VStack(alignment: .leading, spacing: 1) {
-                Text(isNew ? "New Reminder" : "Edit Reminder").font(.dsTitle)
+                Text(isNew ? String(localized: "New Reminder") : String(localized: "Edit Reminder")).font(.dsTitle)
                 Text(draft.schedule.summary()).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -73,7 +73,7 @@ struct ReminderEditorView: View {
             Spacer()
             Button("Cancel", role: .cancel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
-            Button(isNew ? "Add Reminder" : "Save") { save() }
+            Button(isNew ? String(localized: "Add Reminder") : String(localized: "Save")) { save() }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
                 .disabled(!issues.isEmpty)

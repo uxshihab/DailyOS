@@ -44,32 +44,32 @@ enum NotificationHealth: Equatable {
 
     var title: String {
         switch self {
-        case .ready: "Notifications are ready"
-        case .notAsked: "Allow notifications so DailyOS can remind you"
-        case .denied: "Notifications are blocked"
-        case .silenced: "DailyOS notifications are hidden"
-        case .offInApp: "Reminders are turned off"
-        case .banners: "Reminders disappear after a few seconds"
+        case .ready: String(localized: "Notifications are ready")
+        case .notAsked: String(localized: "Allow notifications so DailyOS can remind you")
+        case .denied: String(localized: "Notifications are blocked")
+        case .silenced: String(localized: "DailyOS notifications are hidden")
+        case .offInApp: String(localized: "Reminders are turned off")
+        case .banners: String(localized: "Reminders disappear after a few seconds")
         }
     }
 
     var detail: String {
         switch self {
-        case .ready: "Each reminder stays on screen until you choose Done, Snooze or Skip."
-        case .notAsked: "Reminders arrive as notifications with Done, Snooze and Skip. Without them you'd only see reminders inside the app."
-        case .denied: "macOS isn't showing DailyOS reminders. Turn on Allow Notifications for DailyOS in System Settings."
-        case .silenced: "DailyOS is allowed, but its alert style is None. Choose Persistent in System Settings so reminders appear."
-        case .offInApp: "Nothing pops up when a reminder is due. You'll only see it inside DailyOS."
-        case .banners: "Set DailyOS's alert style to Persistent in System Settings, so each reminder waits until you choose Done, Snooze or Skip."
+        case .ready: String(localized: "Each reminder stays on screen until you choose Done, Snooze or Skip.")
+        case .notAsked: String(localized: "Reminders arrive as notifications with Done, Snooze and Skip. Without them you'd only see reminders inside the app.")
+        case .denied: String(localized: "macOS isn't showing DailyOS reminders. Turn on Allow Notifications for DailyOS in System Settings.")
+        case .silenced: String(localized: "DailyOS is allowed, but its alert style is None. Choose Persistent in System Settings so reminders appear.")
+        case .offInApp: String(localized: "Nothing pops up when a reminder is due. You'll only see it inside DailyOS.")
+        case .banners: String(localized: "Set DailyOS's alert style to Persistent in System Settings, so each reminder waits until you choose Done, Snooze or Skip.")
         }
     }
 
     var actionTitle: String? {
         switch self {
         case .ready: nil
-        case .notAsked: "Allow Notifications"
-        case .denied, .silenced, .banners: "Open Notification Settings"
-        case .offInApp: "Turn On"
+        case .notAsked: String(localized: "Allow Notifications")
+        case .denied, .silenced, .banners: String(localized: "Open Notification Settings")
+        case .offInApp: String(localized: "Turn On")
         }
     }
 

@@ -71,12 +71,12 @@ struct BackupSettingsSection: View {
     private var range: ExportRange { ExportRange(rawValue: exportRange) ?? .month }
 
     private var lastBackupText: String {
-        guard automaticBackups else { return "Off" }
-        guard let latest = backups.first else { return "The first one is made once you have reminders or habits." }
+        guard automaticBackups else { return String(localized: "Off") }
+        guard let latest = backups.first else { return String(localized: "The first one is made once you have reminders or habits.") }
         let calendar = Calendar.current
-        if calendar.isDateInToday(latest.day) { return "Last backup: today" }
-        if calendar.isDateInYesterday(latest.day) { return "Last backup: yesterday" }
-        return "Last backup: \(latest.day.formatted(date: .abbreviated, time: .omitted))"
+        if calendar.isDateInToday(latest.day) { return String(localized: "Last backup: today") }
+        if calendar.isDateInYesterday(latest.day) { return String(localized: "Last backup: yesterday") }
+        return String(localized: "Last backup: \(latest.day.formatted(date: .abbreviated, time: .omitted))")
     }
 
     private func reload() {

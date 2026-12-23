@@ -143,9 +143,9 @@ private struct MenuBarPanelContent: View {
                 .foregroundStyle(status.total == 0 ? Color.secondary : Color.green)
                 .symbolRenderingMode(.hierarchical)
             VStack(alignment: .leading, spacing: 2) {
-                Text(status.total == 0 ? "Nothing scheduled today" : "All done for today")
+                Text(status.total == 0 ? String(localized: "Nothing scheduled today") : String(localized: "All done for today"))
                     .font(.headline)
-                Text(status.total == 0 ? "Enjoy the free day." : "\(status.completed) of \(status.total) reminders completed.")
+                Text(status.total == 0 ? String(localized: "Enjoy the free day.") : String(localized: "\(status.completed) of \(status.total) reminders completed."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -158,7 +158,7 @@ private struct MenuBarPanelContent: View {
 
     private func laterSection(_ later: [ReminderOccurrence]) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            PanelSectionTitle(title: "Later today")
+            PanelSectionTitle(title: String(localized: "Later today"))
             VStack(spacing: 0) {
                 ForEach(later.prefix(maxLaterRows)) { occurrence in
                     LaterRow(occurrence: occurrence, now: now)
@@ -176,7 +176,7 @@ private struct MenuBarPanelContent: View {
     private func habitsSection(_ todays: [Habit]) -> some View {
         let done = todays.filter { $0.progress().isComplete(on: now) }.count
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            PanelSectionTitle(title: "Habits", detail: "\(done) of \(todays.count)")
+            PanelSectionTitle(title: String(localized: "Habits"), detail: String(localized: "\(done) of \(todays.count)"))
             LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.Spacing.s), GridItem(.flexible())], spacing: DS.Spacing.s) {
                 ForEach(todays.prefix(maxHabits)) { habit in
                     HabitChip(habit: habit, day: now)
@@ -209,8 +209,8 @@ private struct MenuBarPanelContent: View {
             .foregroundStyle(app.isPaused ? Color.dsBrand : Color.secondary)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help(app.isPaused ? "Reminders are paused" : "Pause reminders")
-            .accessibilityLabel(app.isPaused ? "Reminders are paused" : "Pause reminders")
+            .help(app.isPaused ? String(localized: "Reminders are paused") : String(localized: "Pause reminders"))
+            .accessibilityLabel(app.isPaused ? String(localized: "Reminders are paused") : String(localized: "Pause reminders"))
             Menu {
                 Button("Settings…") { app.showMainWindow(selecting: .settings) }
                 Divider()
@@ -232,9 +232,9 @@ private struct MenuBarPanelContent: View {
     }
 
     private func summary(_ status: MenuBarStatus) -> String {
-        if status.total == 0 { return "No reminders today" }
-        if status.isAllDone { return "All \(status.total) done" }
-        return "\(status.completed) of \(status.total) done"
+        if status.total == 0 { return String(localized: "No reminders today") }
+        if status.isAllDone { return String(localized: "All \(status.total) done") }
+        return String(localized: "\(status.completed) of \(status.total) done")
     }
 }
 
@@ -286,7 +286,7 @@ private struct FocusCard: View {
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: DS.Spacing.xxs) {
-                        Text(isOverdue ? "Overdue" : "Up next")
+                        Text(isOverdue ? String(localized: "Overdue") : String(localized: "Up next"))
                             .fontWeight(.semibold)
                             .foregroundStyle(isOverdue ? Color.dsWarningText : Color.primary)
                         Text("· \(timing(isOverdue: isOverdue))").foregroundStyle(.secondary)
@@ -310,7 +310,7 @@ private struct FocusCard: View {
 
     private func timing(isOverdue: Bool) -> String {
         if let snoozedUntil = occurrence.snoozedUntil, snoozedUntil > now {
-            return "Snoozed until \(Formatters.time(snoozedUntil))"
+            return String(localized: "Snoozed until \(Formatters.time(snoozedUntil))")
         }
         let due = occurrence.snoozedUntil ?? occurrence.date
         return "\(Formatters.time(occurrence.date)) · \(Formatters.relative(from: now, to: due))"
@@ -347,7 +347,7 @@ private struct LaterRow: View {
         .onHover { isHovering = $0 }
         .contextMenu { OccurrenceMenuItems(occurrence: occurrence) }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(reminder.title), \(Formatters.time(occurrence.state.dueDate))\(isOverdue ? ", overdue" : "")")
+        .accessibilityLabel("\(reminder.title), \(Formatters.time(occurrence.state.dueDate))\(isOverdue ? String(localized: ", overdue") : "")")
         .accessibilityAction(named: "Mark as Done") { app.complete(reminder, occurrence: occurrence.date) }
     }
 }
@@ -400,14 +400,14 @@ private struct HabitChip: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .help(habit.targetCount > 1 && !isComplete ? "Add one \(habit.unitLabel)" : (isComplete ? "Mark as not done" : "Mark as done"))
+        .help(habit.targetCount > 1 && !isComplete ? String(localized: "Add one \(habit.unitLabel)") : (isComplete ? String(localized: "Mark as not done") : String(localized: "Mark as done")))
         .contextMenu {
             if count > 0 {
                 Button("Remove One") { app.habitStore.decrement(habit, on: day) }
             }
             Button("Open Habits") { app.showMainWindow(selecting: .habits) }
         }
-        .accessibilityLabel("\(habit.name), \(isComplete ? "done" : "\(count) of \(habit.targetCount)")")
+        .accessibilityLabel("\(habit.name), \(isComplete ? String(localized: "done") : String(localized: "\(count) of \(habit.targetCount)"))")
     }
 }
 

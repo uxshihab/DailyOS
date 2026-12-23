@@ -98,7 +98,7 @@ private struct TodayContent: View {
         let counts = Dictionary(grouping: all, by: { $0.reminder.category }).mapValues(\.count)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DS.Spacing.s) {
-                FilterChip(title: "All", count: all.count, isSelected: filter == nil) {
+                FilterChip(title: String(localized: "All"), count: all.count, isSelected: filter == nil) {
                     withAnimation(.snappy) { filter = nil }
                 }
                 ForEach(ReminderCategory.allCases.filter { counts[$0] != nil }) { category in
@@ -113,17 +113,17 @@ private struct TodayContent: View {
 
     private func timeline(_ visible: [ReminderOccurrence], total: Int) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: "Today's Schedule",
-                          subtitle: total == 0 ? "Nothing scheduled" : "\(visible.count) of \(total) shown") {
+            SectionHeader(title: String(localized: "Today's Schedule"),
+                          subtitle: total == 0 ? String(localized: "Nothing scheduled") : String(localized: "\(visible.count) of \(total) shown")) {
                 Toggle("Show completed", isOn: $showCompleted)
                     .toggleStyle(.checkbox)
                     .font(.caption)
             }
             if visible.isEmpty {
                 InlineEmptyState(symbol: total == 0 ? "calendar.badge.plus" : "checkmark.circle",
-                                 title: total == 0 ? "No reminders today" : "All clear",
-                                 message: total == 0 ? "Reminders scheduled for today will appear here."
-                                                     : "Everything matching this view is done.")
+                                 title: total == 0 ? String(localized: "No reminders today") : String(localized: "All clear"),
+                                 message: total == 0 ? String(localized: "Reminders scheduled for today will appear here.")
+                                                     : String(localized: "Everything matching this view is done."))
             } else {
                 let nowIndex = visible.firstIndex { $0.date > now } ?? visible.count
                 VStack(spacing: 0) {
@@ -151,25 +151,25 @@ private struct TodayContent: View {
     private var displayName: String {
         let trimmed = userName.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty { return trimmed }
-        return NSFullUserName().components(separatedBy: " ").first.flatMap { $0.isEmpty ? nil : $0 } ?? "there"
+        return NSFullUserName().components(separatedBy: " ").first.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "there")
     }
 
     private var greeting: String {
         switch Calendar.current.component(.hour, from: now) {
-        case 5..<12: "Good morning"
-        case 12..<17: "Good afternoon"
-        case 17..<22: "Good evening"
-        default: "Hello"
+        case 5..<12: String(localized: "Good morning")
+        case 12..<17: String(localized: "Good afternoon")
+        case 17..<22: String(localized: "Good evening")
+        default: String(localized: "Hello")
         }
     }
 
     private func encouragement(_ all: [ReminderOccurrence]) -> String {
-        guard !all.isEmpty else { return "Set up a few reminders to shape your day." }
+        guard !all.isEmpty else { return String(localized: "Set up a few reminders to shape your day.") }
         let done = all.filter(\.isDone).count
         let remaining = all.filter { !$0.isResolved }.count
-        if remaining == 0 { return "Everything's done for today. Nicely handled." }
-        if done == 0 { return "\(remaining) reminders lined up for today." }
-        return "\(done) done, \(remaining) to go. Keep it steady."
+        if remaining == 0 { return String(localized: "Everything's done for today. Nicely handled.") }
+        if done == 0 { return String(localized: "\(remaining) reminders lined up for today.") }
+        return String(localized: "\(done) done, \(remaining) to go. Keep it steady.")
     }
 }
 
@@ -220,10 +220,10 @@ private struct TodaySummaryRow: View {
             .frame(maxHeight: .infinity, alignment: .leading)
             .cardStyle()
 
-            StatTile(title: "Completed", value: "\(completed)", caption: "Great work", symbol: "checkmark.circle.fill", tint: .green)
-            StatTile(title: "Remaining", value: "\(remaining)", caption: remaining == 0 ? "All done" : "Still ahead",
+            StatTile(title: String(localized: "Completed"), value: Formatters.number(completed), caption: String(localized: "Great work"), symbol: "checkmark.circle.fill", tint: .green)
+            StatTile(title: String(localized: "Remaining"), value: Formatters.number(remaining), caption: remaining == 0 ? String(localized: "All done") : String(localized: "Still ahead"),
                      symbol: "clock.fill", tint: .orange)
-            StatTile(title: "Skipped", value: "\(skipped)", caption: "Today", symbol: "forward.end.fill", tint: .secondary)
+            StatTile(title: String(localized: "Skipped"), value: Formatters.number(skipped), caption: String(localized: "Today"), symbol: "forward.end.fill", tint: .secondary)
         }
     }
 }

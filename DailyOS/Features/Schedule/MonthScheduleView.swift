@@ -67,7 +67,7 @@ private struct MonthDayCell: View {
                         Circle().fill(category.color).frame(width: 6, height: 6)
                     }
                 }
-                Text(isPast || isToday ? "\(done)/\(occurrences.count) done" : "\(occurrences.count) reminders")
+                Text(isPast || isToday ? String(localized: "\(done)/\(occurrences.count) done") : String(localized: "\(occurrences.count) reminders"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -89,9 +89,9 @@ private struct MonthDayCell: View {
         .onHover { isHovering = $0 }
         .help("Open \(day.formatted(.dateTime.weekday(.wide).month().day()))")
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()) + (isToday ? ", today" : ""))
-        .accessibilityValue(occurrences.isEmpty ? "No reminders"
-                            : (isPast || isToday ? "\(done) of \(occurrences.count) done" : "\(occurrences.count) reminders"))
+        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()) + (isToday ? String(localized: ", today") : ""))
+        .accessibilityValue(occurrences.isEmpty ? String(localized: "No reminders")
+                            : (isPast || isToday ? String(localized: "\(done) of \(occurrences.count) done") : String(localized: "\(occurrences.count) reminders")))
         .accessibilityHint("Opens the day")
     }
 }

@@ -18,7 +18,7 @@ enum Persistence {
             let fallback = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             // An in-memory store with a valid schema cannot fail to open.
             let container = try! ModelContainer(for: schema, configurations: [fallback])
-            return (container, "DailyOS couldn't open its data store, so changes won't be saved this session. (\(error.localizedDescription))")
+            return (container, String(localized: "DailyOS couldn't open its data store, so changes won't be saved this session. (\(error.localizedDescription))"))
         }
     }
 }

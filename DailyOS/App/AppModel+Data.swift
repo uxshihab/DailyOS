@@ -17,7 +17,7 @@ struct RestoreRequest: Identifiable {
 enum HistoryKind {
     case reminders, habits
 
-    var fileLabel: String { self == .reminders ? "Reminder History" : "Habit History" }
+    var fileLabel: String { self == .reminders ? String(localized: "Reminder History") : String(localized: "Habit History") }
 }
 
 private let dataLogger = Logger(subsystem: "com.dailyos.DailyOS", category: "Data")
@@ -35,8 +35,8 @@ extension AppModel {
     /// Asks where to save, then writes a full backup there.
     func backUpToFile() {
         let panel = NSSavePanel()
-        panel.title = "Back Up DailyOS"
-        panel.message = "Saves every reminder, habit, history entry and setting in one file."
+        panel.title = String(localized: "Back Up DailyOS")
+        panel.message = String(localized: "Saves every reminder, habit, history entry and setting in one file.")
         panel.nameFieldStringValue = "DailyOS Backup \(HistoryCSV.date(Date(), .current)).\(BackupArchive.fileExtension)"
         panel.allowedContentTypes = [.dailyOSBackup]
         panel.canCreateDirectories = true
@@ -44,9 +44,9 @@ extension AppModel {
             guard let self else { return }
             do {
                 try self.makeBackup().encoded().write(to: url, options: .atomic)
-                self.showToast("Backup saved")
+                self.showToast(String(localized: "Backup saved"))
             } catch {
-                self.showError("Couldn't save the backup", error)
+                self.showError(String(localized: "Couldn't save the backup"), error)
             }
         }
     }
@@ -59,17 +59,17 @@ extension AppModel {
             ? HistoryCSV.reminders(archive.logs, from: start, through: now, calendar: calendar)
             : HistoryCSV.habits(archive.habitEntries, habits: archive.habits, from: start, through: now, calendar: calendar)
         let panel = NSSavePanel()
-        panel.title = "Export \(kind.fileLabel)"
-        panel.message = "\(range.title), as a spreadsheet (CSV) for Numbers, Excel or Google Sheets."
+        panel.title = String(localized: "Export \(kind.fileLabel)")
+        panel.message = String(localized: "\(range.title), as a spreadsheet (CSV) for Numbers, Excel or Google Sheets.")
         panel.nameFieldStringValue = "DailyOS \(kind.fileLabel) \(HistoryCSV.date(now, calendar)).csv"
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.canCreateDirectories = true
         present(panel) { [weak self] url in
             do {
                 try Data(csv.utf8).write(to: url, options: .atomic)
-                self?.showToast("\(kind.fileLabel) exported")
+                self?.showToast(String(localized: "\(kind.fileLabel) exported"))
             } catch {
-                self?.showError("Couldn't export the history", error)
+                self?.showError(String(localized: "Couldn't export the history"), error)
             }
         }
     }
@@ -79,8 +79,8 @@ extension AppModel {
     /// Asks for a backup file, reads it and shows the restore sheet.
     func chooseBackupToRestore() {
         let panel = NSOpenPanel()
-        panel.title = "Restore from Backup"
-        panel.message = "Choose a DailyOS backup. You'll see what it contains before anything changes."
+        panel.title = String(localized: "Restore from Backup")
+        panel.message = String(localized: "Choose a DailyOS backup. You'll see what it contains before anything changes.")
         panel.allowedContentTypes = [.dailyOSBackup, .json]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -95,7 +95,7 @@ extension AppModel {
             showMainWindow(selecting: selection)
             restoreRequest = RestoreRequest(archive: archive, sourceName: url.lastPathComponent)
         } catch {
-            showError("Couldn't open “\(url.lastPathComponent)”", error)
+            showError(String(localized: "Couldn't open “\(url.lastPathComponent)”"), error)
         }
     }
 
@@ -107,15 +107,15 @@ extension AppModel {
         let plan = RestorePlan.make(archive: archive, existing: service.existingKeys(), options: options)
         if plan.erasesExisting, service.hasData, !isDemo {
             guard writeSafetyBackup() else {
-                showError("Restore cancelled", BackupError.damaged,
-                          detail: "DailyOS couldn't save a copy of your current data first, so nothing was changed.")
+                showError(String(localized: "Restore cancelled"), BackupError.damaged,
+                          detail: String(localized: "DailyOS couldn't save a copy of your current data first, so nothing was changed."))
                 return false
             }
         }
         do {
             try service.apply(plan)
         } catch {
-            showError("Couldn't restore the backup", error)
+            showError(String(localized: "Couldn't restore the backup"), error)
             return false
         }
         if !plan.preferences.isEmpty {
@@ -131,7 +131,7 @@ extension AppModel {
         menuBar?.refresh()
         widgets?.scheduleRefresh()
         habitsChanged()
-        showToast(plan.isEmpty ? "Nothing new to restore" : "Backup restored")
+        showToast(plan.isEmpty ? String(localized: "Nothing new to restore") : String(localized: "Backup restored"))
         return true
     }
 

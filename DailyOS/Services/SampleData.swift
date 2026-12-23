@@ -48,11 +48,11 @@ enum SampleData {
         }
 
         let habits = [
-            HabitDraft(name: "Drink 8 glasses", symbolName: "drop.fill", color: .blue, targetCount: 8, unit: "glasses", weekdays: Weekday.all),
-            HabitDraft(name: "Morning walk", symbolName: "figure.walk", color: .green, targetCount: 1, unit: "", weekdays: Weekday.all),
-            HabitDraft(name: "Read 20 minutes", symbolName: "book.fill", color: .orange, targetCount: 1, unit: "", weekdays: Weekday.all),
-            HabitDraft(name: "Meditate", symbolName: "figure.mind.and.body", color: .purple, targetCount: 1, unit: "", weekdays: Weekday.all),
-            HabitDraft(name: "Strength training", symbolName: "dumbbell.fill", color: .red, targetCount: 1, unit: "", weekdays: [2, 4, 6]),
+            HabitDraft(name: String(localized: "Drink 8 glasses"), symbolName: "drop.fill", color: .blue, targetCount: 8, unit: String(localized: "glasses"), weekdays: Weekday.all),
+            HabitDraft(name: String(localized: "Morning walk"), symbolName: "figure.walk", color: .green, targetCount: 1, unit: "", weekdays: Weekday.all),
+            HabitDraft(name: String(localized: "Read 20 minutes"), symbolName: "book.fill", color: .orange, targetCount: 1, unit: "", weekdays: Weekday.all),
+            HabitDraft(name: String(localized: "Meditate"), symbolName: "figure.mind.and.body", color: .purple, targetCount: 1, unit: "", weekdays: Weekday.all),
+            HabitDraft(name: String(localized: "Strength training"), symbolName: "dumbbell.fill", color: .red, targetCount: 1, unit: "", weekdays: [2, 4, 6]),
         ]
         for (index, draft) in habits.enumerated() {
             let habit = Habit(draft: draft, sortOrder: index)

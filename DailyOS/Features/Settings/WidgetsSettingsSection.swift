@@ -51,7 +51,7 @@ struct WidgetsSettingsSection: View {
                 Button("Copy Today Link") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(DeepLink.today.url.absoluteString, forType: .string)
-                    app.showToast("Copied dailyos://today")
+                    app.showToast(String(localized: "Copied dailyos://today"))
                 }
                 .help("dailyos:// links open DailyOS at a section: today, habits, schedule, insights, settings, new-reminder")
             }

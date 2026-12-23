@@ -38,7 +38,7 @@ extension AppModel {
         UserDefaults.standard.set(true, forKey: Prefs.hasSeenWelcome)
         welcome = nil
         let added = addReminders(from: templates)
-        if added > 0 { showToast("Added \(added) reminders") }
+        if added > 0 { showToast(String(localized: "Added \(added) reminders")) }
         selection = .today
     }
 
@@ -52,7 +52,7 @@ extension AppModel {
     func showAbout() {
         if aboutWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: AboutView().environment(self)))
-            window.title = "About DailyOS"
+            window.title = String(localized: "About DailyOS")
             window.styleMask = [.titled, .closable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden

@@ -19,12 +19,12 @@ enum RepeatKind: String, CaseIterable, Codable, Identifiable {
 
     var title: String {
         switch self {
-        case .once: "Does not repeat"
-        case .daily: "Every day"
-        case .weekdays: "Weekdays"
-        case .weekends: "Weekends"
-        case .custom: "Specific days"
-        case .interval: "At an interval"
+        case .once: String(localized: "Does not repeat")
+        case .daily: String(localized: "Every day")
+        case .weekdays: String(localized: "Weekdays")
+        case .weekends: String(localized: "Weekends")
+        case .custom: String(localized: "Specific days")
+        case .interval: String(localized: "At an interval")
         }
     }
 }
@@ -77,15 +77,15 @@ struct ReminderSchedule: Hashable, Codable {
         let time = Formatters.time(minuteOfDay: minuteOfDay, calendar: calendar)
         switch kind {
         case .once:
-            return "\(Formatters.shortDate(startDate, calendar: calendar)) at \(time)"
+            return String(localized: "\(Formatters.shortDate(startDate, calendar: calendar)) at \(time)")
         case .daily:
-            return "Every day at \(time)"
+            return String(localized: "Every day at \(time)")
         case .weekdays:
-            return "Weekdays at \(time)"
+            return String(localized: "Weekdays at \(time)")
         case .weekends:
-            return "Weekends at \(time)"
+            return String(localized: "Weekends at \(time)")
         case .custom:
-            return "\(Formatters.weekdayList(customWeekdays, calendar: calendar)) at \(time)"
+            return String(localized: "\(Formatters.weekdayList(customWeekdays, calendar: calendar)) at \(time)")
         case .interval:
             let from = Formatters.time(minuteOfDay: windowStartMinutes, calendar: calendar)
             let until = Formatters.time(minuteOfDay: windowEndMinutes, calendar: calendar)

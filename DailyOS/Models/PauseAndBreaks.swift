@@ -10,9 +10,9 @@ enum PauseOption: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .halfHour: "For 30 Minutes"
-        case .hour: "For 1 Hour"
-        case .untilTomorrow: "Until Tomorrow"
+        case .halfHour: String(localized: "For 30 Minutes")
+        case .hour: String(localized: "For 1 Hour")
+        case .untilTomorrow: String(localized: "Until Tomorrow")
         }
     }
 
@@ -46,10 +46,13 @@ enum BreakGuide: String {
     /// The guide for a reminder, or `nil` when a countdown wouldn't help: a glass of water
     /// needs no timer, and a walk happens away from the screen.
     static func guide(for category: ReminderCategory, title: String) -> BreakGuide? {
-        switch category {
+        // Scalar by scalar: "হাঁটুন" has no whole letter "ট" to match, only "টু".
+        let scalars = Array(title.lowercased().unicodeScalars)
+        func mentions(_ words: [String]) -> Bool { words.contains { scalars.contains(Array($0.unicodeScalars)) } }
+        return switch category {
         case .eyeCare: .eyes
-        case .physicalHealth: title.localizedCaseInsensitiveContains("walk") ? nil : .movement
-        case .mentalWellness: title.localizedCaseInsensitiveContains("breath") ? .breathing : nil
+        case .physicalHealth: mentions(["walk", "হাঁট"]) ? nil : .movement
+        case .mentalWellness: mentions(["breath", "শ্বাস"]) ? .breathing : nil
         default: nil
         }
     }
@@ -63,10 +66,10 @@ enum BreakGuide: String {
 
     var steps: [String] {
         switch self {
-        case .eyes: ["Look at something 20 feet away", "Let your eyes relax, and blink slowly"]
-        case .movement: ["Stand up and shake out your arms", "Roll your shoulders back, slowly",
-                         "Reach both arms up and stretch", "Tilt your head gently from side to side"]
-        case .breathing: ["Breathe in", "Breathe out"]
+        case .eyes: [String(localized: "Look at something 20 feet away"), String(localized: "Let your eyes relax, and blink slowly")]
+        case .movement: [String(localized: "Stand up and shake out your arms"), String(localized: "Roll your shoulders back, slowly"),
+                         String(localized: "Reach both arms up and stretch"), String(localized: "Tilt your head gently from side to side")]
+        case .breathing: [String(localized: "Breathe in"), String(localized: "Breathe out")]
         }
     }
 
@@ -103,6 +106,7 @@ struct BreakSession: Identifiable, Equatable {
     /// "20", or "1:05" from a minute up. Counts down to 1 before finishing, never showing an early 0.
     func remainingText(at date: Date) -> String {
         let seconds = Int((duration - elapsed(at: date)).rounded(.up))
-        return duration > 60 ? String(format: "%d:%02d", seconds / 60, seconds % 60) : "\(seconds)"
+        guard duration > 60 else { return Formatters.number(seconds) }
+        return Formatters.number(seconds / 60) + ":" + (seconds % 60).formatted(.number.precision(.integerLength(2)))
     }
 }

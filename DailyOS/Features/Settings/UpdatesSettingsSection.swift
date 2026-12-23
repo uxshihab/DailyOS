@@ -28,9 +28,9 @@ struct UpdatesSettingsSection: View {
     }
 
     private var status: String {
-        if let release = app.availableUpdate { return "\(release.name ?? release.tag) is available" }
+        if let release = app.availableUpdate { return String(localized: "\(release.name ?? release.tag) is available") }
         // Read after `isCheckingForUpdates` changes, which redraws this row.
-        guard !app.isCheckingForUpdates, let last = app.lastUpdateCheck else { return "Version \(Bundle.main.shortVersion)" }
-        return "Version \(Bundle.main.shortVersion). Last checked \(last.formatted(date: .abbreviated, time: .shortened))"
+        guard !app.isCheckingForUpdates, let last = app.lastUpdateCheck else { return String(localized: "Version \(Bundle.main.shortVersion)") }
+        return String(localized: "Version \(Bundle.main.shortVersion). Last checked \(last.formatted(date: .abbreviated, time: .shortened))")
     }
 }

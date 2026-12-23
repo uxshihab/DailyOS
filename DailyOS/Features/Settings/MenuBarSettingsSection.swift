@@ -47,13 +47,13 @@ struct MenuBarSettingsSection: View {
     private var footer: String {
         var lines: [String] = []
         if shortcutEnabled, let combo = KeyCombo(storageValue: shortcut) {
-            lines.append(showMenuBarItem ? "Press \(combo.displayString) in any app to open the DailyOS panel."
-                                         : "Press \(combo.displayString) in any app to bring up DailyOS.")
+            lines.append(showMenuBarItem ? String(localized: "Press \(combo.displayString) in any app to open the DailyOS panel.")
+                                         : String(localized: "Press \(combo.displayString) in any app to bring up DailyOS."))
         }
         if !showInDock {
-            lines.append("Without a Dock icon, DailyOS starts in the menu bar and stays out of ⌘-Tab. Open the main window from the panel.")
+            lines.append(String(localized: "Without a Dock icon, DailyOS starts in the menu bar and stays out of ⌘-Tab. Open the main window from the panel."))
         } else if !showMenuBarItem {
-            lines.append("The Dock icon can be hidden only while DailyOS is in the menu bar.")
+            lines.append(String(localized: "The Dock icon can be hidden only while DailyOS is in the menu bar."))
         }
         return lines.joined(separator: " ")
     }

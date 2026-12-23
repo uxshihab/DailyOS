@@ -69,7 +69,7 @@ struct WeeklySummary: Equatable {
 
     /// Everything in a sentence or two, for a macOS notification or VoiceOver.
     var text: String {
-        ([total > 0 ? doneText : nil, comparison, streakText, missedText].compactMap { $0 }.map { $0 + "." }).joined(separator: " ")
+        ([total > 0 ? doneText : nil, comparison, streakText, missedText].compactMap { $0 }.map { String(localized: "\($0).") }).joined(separator: " ")
     }
 
     /// Reminders count from the moment they were due, so later today isn't held against you.

@@ -78,7 +78,7 @@ final class ReminderStore {
     @discardableResult
     func duplicate(_ reminder: Reminder) -> Reminder {
         var draft = reminder.draft
-        draft.title = String((draft.title + " copy").prefix(ReminderDraft.titleLimit))
+        draft.title = String(String(localized: "\(draft.title) copy").prefix(ReminderDraft.titleLimit))
         return save(draft, editing: nil)
     }
 
@@ -86,9 +86,9 @@ final class ReminderStore {
     @discardableResult
     func addRecommended(defaults: ReminderDraft, templates: [ReminderTemplate] = ReminderCategory.recommendedTemplates,
                         calendar: Calendar = .current) -> Int {
-        let existing = Set(allReminders().map { $0.title.lowercased() })
+        let existing = allReminders().reduce(into: Set<String>()) { $0.formUnion(Translations.bundled.identities(of: $1.title)) }
         var added = 0
-        for template in templates where !existing.contains(template.title.lowercased()) {
+        for template in templates where existing.isDisjoint(with: Translations.bundled.identities(of: template.title)) {
             var draft = defaults
             draft.schedule.startDate = calendar.startOfDay(for: Date())
             draft.apply(template, calendar: calendar)

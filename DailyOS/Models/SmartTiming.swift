@@ -14,11 +14,11 @@ enum HoldReason: String, Equatable {
     /// Short phrase for status lines: "Holding reminders while you're away".
     var phrase: String {
         switch self {
-        case .away: "while you're away"
-        case .locked: "while your Mac is locked"
-        case .asleep: "while your Mac is asleep"
-        case .fullScreen: "while a full-screen app is in front"
-        case .mirroring: "while you're mirroring a display"
+        case .away: String(localized: "while you're away")
+        case .locked: String(localized: "while your Mac is locked")
+        case .asleep: String(localized: "while your Mac is asleep")
+        case .fullScreen: String(localized: "while a full-screen app is in front")
+        case .mirroring: String(localized: "while you're mirroring a display")
         }
     }
 
@@ -42,9 +42,9 @@ enum CatchUpStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .each: "Remind me of each one"
-        case .summary: "One summary of what I missed"
-        case .quiet: "Stay quiet"
+        case .each: String(localized: "Remind me of each one")
+        case .summary: String(localized: "One summary of what I missed")
+        case .quiet: String(localized: "Stay quiet")
         }
     }
 }
@@ -248,15 +248,15 @@ enum CatchUpPlanner {
 
     /// Title and body for the catch-up notification.
     static func summary(for missed: [CatchUpCandidate], reason: HoldReason) -> (title: String, body: String) {
-        let title = reason.isAway ? "While you were away" : "Reminders you missed"
+        let title = reason.isAway ? String(localized: "While you were away") : String(localized: "Reminders you missed")
         let names = missed.map(\.title)
         let body: String
         switch names.count {
         case 0: body = ""
         case 1: body = names[0]
-        case 2: body = "\(names[0]) and \(names[1])"
-        case 3: body = "\(names[0]), \(names[1]) and \(names[2])"
-        default: body = "\(names[0]), \(names[1]) and \(names.count - 2) more"
+        case 2: body = String(localized: "\(names[0]) and \(names[1])")
+        case 3: body = String(localized: "\(names[0]), \(names[1]) and \(names[2])")
+        default: body = String(localized: "\(names[0]), \(names[1]) and \(names.count - 2) more")
         }
         return (title, body)
     }

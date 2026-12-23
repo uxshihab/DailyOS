@@ -36,13 +36,13 @@ struct ReminderDraft: Equatable {
 
         var message: String {
             switch self {
-            case .emptyTitle: "Give your reminder a title."
-            case .titleTooLong: "Keep the title under \(ReminderDraft.titleLimit) characters."
-            case .noWeekdays: "Choose at least one day."
-            case .invalidWindow: "The end time must be after the start time."
-            case .intervalTooShort: "Choose an interval of at least \(ReminderSchedule.minimumInterval) minutes."
-            case .tooManyPerDay: "That's more than \(ReminderSchedule.maximumDailyOccurrences) alerts a day. Increase the interval or shorten the window."
-            case .timeInPast: "This date and time has already passed."
+            case .emptyTitle: String(localized: "Give your reminder a title.")
+            case .titleTooLong: String(localized: "Keep the title under \(ReminderDraft.titleLimit) characters.")
+            case .noWeekdays: String(localized: "Choose at least one day.")
+            case .invalidWindow: String(localized: "The end time must be after the start time.")
+            case .intervalTooShort: String(localized: "Choose an interval of at least \(ReminderSchedule.minimumInterval) minutes.")
+            case .tooManyPerDay: String(localized: "That's more than \(ReminderSchedule.maximumDailyOccurrences) alerts a day. Increase the interval or shorten the window.")
+            case .timeInPast: String(localized: "This date and time has already passed.")
             }
         }
     }

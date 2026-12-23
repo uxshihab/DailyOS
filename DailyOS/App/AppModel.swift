@@ -647,8 +647,8 @@ final class AppModel {
     }
 
     func previewPopup(animation style: AlertAnimation? = nil, quietly: Bool = false) {
-        let card = PopupCard(occurrence: Date(), title: "Drink a glass of water",
-                             body: "Reminders look like this. They wait here until you answer.",
+        let card = PopupCard(occurrence: Date(), title: String(localized: "Drink a glass of water"),
+                             body: String(localized: "Reminders look like this. They wait here until you answer."),
                              category: .hydration, animation: animation(style ?? defaultAnimation), isPreview: true)
         popups.present(card)
         if !quietly { play(defaultSound) }
@@ -692,7 +692,7 @@ final class AppModel {
 
     func saveReminder(_ draft: ReminderDraft, editing reminder: Reminder?) {
         reminderStore.save(draft, editing: reminder)
-        showToast(reminder == nil ? "Reminder added" : "Reminder updated")
+        showToast(reminder == nil ? String(localized: "Reminder added") : String(localized: "Reminder updated"))
         Task { await requestAuthorizationIfNeeded() }
     }
 
@@ -701,7 +701,7 @@ final class AppModel {
         reminderStore.delete(reminder)
         popups.removeAll(for: id)
         Task { await notifications.removeAll(for: id) }
-        showToast("Reminder deleted")
+        showToast(String(localized: "Reminder deleted"))
     }
 
     func setEnabled(_ enabled: Bool, for reminder: Reminder) {
@@ -710,7 +710,7 @@ final class AppModel {
 
     func duplicate(_ reminder: Reminder) {
         reminderStore.duplicate(reminder)
-        showToast("Reminder duplicated")
+        showToast(String(localized: "Reminder duplicated"))
     }
 
     /// Adds the chosen starter reminders from the welcome. Returns how many were added.
@@ -724,7 +724,7 @@ final class AppModel {
 
     func addRecommendedReminders() {
         let added = reminderStore.addRecommended(defaults: baseDraft())
-        showToast(added == 0 ? "Recommended reminders are already added" : "Added \(added) reminders")
+        showToast(added == 0 ? String(localized: "Recommended reminders are already added") : String(localized: "Added \(added) reminders"))
         Task { await requestAuthorizationIfNeeded() }
     }
 
@@ -756,7 +756,7 @@ final class AppModel {
                            identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: occurrence),
                            occurrence: occurrence, fireDate: until)
         Task { await deliver(request) }
-        showToast("Snoozed for \(Formatters.duration(minutes: duration))")
+        showToast(String(localized: "Snoozed for \(Formatters.duration(minutes: duration))"))
     }
 
     func undo(_ reminder: Reminder, occurrence: Date) {
@@ -784,12 +784,12 @@ final class AppModel {
 
     func saveHabit(_ draft: HabitDraft, editing habit: Habit?) {
         habitStore.save(draft, editing: habit)
-        showToast(habit == nil ? "Habit added" : "Habit updated")
+        showToast(habit == nil ? String(localized: "Habit added") : String(localized: "Habit updated"))
     }
 
     func deleteHabit(_ habit: Habit) {
         habitStore.delete(habit)
-        showToast("Habit deleted")
+        showToast(String(localized: "Habit deleted"))
     }
 
     // MARK: Data
@@ -799,7 +799,7 @@ final class AppModel {
         popups.removeAllPending()
         popups.dismissAll()
         Task { await notifications.removeAllPending() }
-        showToast("All data erased")
+        showToast(String(localized: "All data erased"))
     }
 
     /// The model for a real launch (or, in Debug builds, a `--demo` run with sample data).
@@ -818,6 +818,7 @@ final class AppModel {
             return AppModel(container: container, isDemo: true)
         }
         #endif
+        Relauncher.waitForPreviousInstance()
         return AppModel()
     }
 
@@ -838,7 +839,7 @@ final class AppModel {
     func loadSampleData() {
         SampleData.populate(container.mainContext)
         scheduleNotificationRefresh()
-        showToast("Sample data loaded")
+        showToast(String(localized: "Sample data loaded"))
     }
 }
 

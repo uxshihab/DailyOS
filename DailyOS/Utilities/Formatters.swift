@@ -24,22 +24,22 @@ enum Formatters {
     static func interval(_ minutes: Int) -> String {
         let hours = minutes / 60
         let rest = minutes % 60
-        if hours == 0 { return "Every \(rest) min" }
-        if rest == 0 { return hours == 1 ? "Every hour" : "Every \(hours) hours" }
-        return "Every \(hours) hr \(rest) min"
+        if hours == 0 { return String(localized: "Every \(rest) min") }
+        if rest == 0 { return hours == 1 ? String(localized: "Every hour") : String(localized: "Every \(hours) hours") }
+        return String(localized: "Every \(hours) hr \(rest) min")
     }
 
     static func duration(minutes: Int) -> String {
-        if minutes < 60 { return "\(minutes) min" }
+        if minutes < 60 { return String(localized: "\(minutes) min") }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest == 0 ? "\(hours) hr" : "\(hours) hr \(rest) min"
+        return rest == 0 ? String(localized: "\(hours) hr") : String(localized: "\(hours) hr \(rest) min")
     }
 
     static func weekdayList(_ days: Set<Int>, calendar: Calendar = .current) -> String {
-        if days == Weekday.all { return "Every day" }
-        if days == Weekday.workdays { return "Weekdays" }
-        if days == Weekday.weekend { return "Weekends" }
+        if days == Weekday.all { return String(localized: "Every day") }
+        if days == Weekday.workdays { return String(localized: "Weekdays") }
+        if days == Weekday.weekend { return String(localized: "Weekends") }
         let symbols = calendar.shortWeekdaySymbols
         return calendar.orderedWeekdays.filter(days.contains).map { symbols[$0 - 1] }.joined(separator: ", ")
     }
@@ -47,14 +47,14 @@ enum Formatters {
     /// "in 25 min", "2 hr ago", "now".
     static func relative(from now: Date, to date: Date) -> String {
         let minutes = Int((date.timeIntervalSince(now) / 60).rounded())
-        if minutes == 0 { return "now" }
+        if minutes == 0 { return String(localized: "now") }
         let text = duration(minutes: abs(minutes) >= 180 ? abs(minutes) / 60 * 60 : abs(minutes))
-        return minutes > 0 ? "in \(text)" : "\(text) ago"
+        return minutes > 0 ? String(localized: "in \(text)") : String(localized: "\(text) ago")
     }
 
     static func number(_ value: Int) -> String { value.formatted() }
 
     static func percent(_ value: Double) -> String {
-        "\(Int((value * 100).rounded()))%"
+        Int((value * 100).rounded()).formatted(.percent)
     }
 }

@@ -32,8 +32,8 @@ struct DayScheduleView: View {
 
                 if occurrences.isEmpty {
                     VStack(spacing: DS.Spacing.m) {
-                        InlineEmptyState(symbol: "calendar", title: "Nothing scheduled",
-                                         message: "There are no reminders on this day.")
+                        InlineEmptyState(symbol: "calendar", title: String(localized: "Nothing scheduled"),
+                                         message: String(localized: "There are no reminders on this day."))
                         Button("Add Reminder on This Day") { app.newReminder(day: day) }
                     }
                     .cardStyle()

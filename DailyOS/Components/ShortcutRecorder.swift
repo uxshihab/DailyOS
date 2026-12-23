@@ -15,14 +15,14 @@ struct ShortcutRecorder: View {
             Button {
                 isRecording ? stop(saving: nil) : start()
             } label: {
-                Text(isRecording ? "Type shortcut…" : (combo?.displayString ?? "Record Shortcut"))
+                Text(isRecording ? String(localized: "Type shortcut…") : (combo?.displayString ?? String(localized: "Record Shortcut")))
                     .font(isRecording ? .callout : .callout.weight(.medium))
                     .frame(minWidth: 104)
             }
             .buttonStyle(.bordered)
             .tint(isRecording ? Color.accentColor : nil)
-            .help(isRecording ? "Press a key with ⌘, ⌃ or ⌥. Esc cancels." : "Click to record a new shortcut")
-            .accessibilityLabel(isRecording ? "Recording shortcut" : "Shortcut \(combo?.displayString ?? "not set")")
+            .help(isRecording ? String(localized: "Press a key with ⌘, ⌃ or ⌥. Esc cancels.") : String(localized: "Click to record a new shortcut"))
+            .accessibilityLabel(isRecording ? String(localized: "Recording shortcut") : String(localized: "Shortcut \(combo?.displayString ?? String(localized: "not set"))"))
 
             if !isRecording, combo != KeyCombo.standard {
                 Button {
