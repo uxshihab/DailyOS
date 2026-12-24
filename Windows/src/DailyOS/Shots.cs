@@ -69,7 +69,7 @@ public static class Shots
             app.CancelBreak();
             window.Close();
         }
-        for (var i = 0; i < 4; i++) { using var file = File.Create(Path.Combine(folder, $"tray-{i}.ico")); App.TrayImage(i / 3.0, i == 1, i == 3).Save(file); }
+        for (var i = 0; i < 4; i++) File.WriteAllBytes(Path.Combine(folder, $"tray-{i}.png"), App.TrayImage(i / 3.0, i == 1, i == 3).ToArray());
         return 0;
     }
 

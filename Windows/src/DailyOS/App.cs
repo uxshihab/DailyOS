@@ -91,7 +91,7 @@ public sealed class App : Application
         var tip = status.Tip(app.Now) + (stopped is null ? "" : "\n" + stopped);
         tray.ToolTipText = tip.Length > 120 ? tip[..120] : tip;
         var look = ((int)(status.Progress * 40), stopped is not null, status.IsAllDone);
-        if (look != drawn) { drawn = look; tray.Icon = TrayImage(status.Progress, stopped is not null, status.IsAllDone); }
+        if (look != drawn) { drawn = look; tray.Icon = new(TrayImage(status.Progress, stopped is not null, status.IsAllDone)); }
         var menu = new NativeMenu();
         void Add(string text, Action action) { var item = new NativeMenuItem(text); item.Click += (_, _) => action(); menu.Add(item); }
         Add(L.T("Open DailyOS"), () => app.ShowWindow());
@@ -106,7 +106,7 @@ public sealed class App : Application
     }
 
     /// <summary>A ring that fills through the day, with a check when all is done and pause bars while nothing pops up.</summary>
-    public static WindowIcon TrayImage(double progress, bool held, bool done)
+    public static MemoryStream TrayImage(double progress, bool held, bool done)
     {
         const int size = 32;
         using var bitmap = new RenderTargetBitmap(new(size, size));
@@ -122,6 +122,6 @@ public sealed class App : Application
         var file = new MemoryStream();
         bitmap.Save(file, PngBitmapEncoderOptions.Default);
         file.Position = 0;
-        return new(file);
+        return file;
     }
 }

@@ -53,6 +53,8 @@ public sealed class MainWindow : Window
     {
         this.app = app;
         (Title, Width, Height, MinWidth, MinHeight, Icon, WindowStartupLocation) = ("DailyOS", 1120, 760, 900, 600, App.WindowIcon, WindowStartupLocation.CenterScreen);
+        // On a small screen, no taller than the space above the taskbar (less its own title bar).
+        if (Screens.Primary is { } screen) (Width, Height) = (Math.Min(Width, screen.WorkingArea.Width / screen.Scaling), Math.Min(Height, screen.WorkingArea.Height / screen.Scaling - 36));
         toast = new Border { CornerRadius = new(18), Padding = new(18, 9), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(0, 0, 0, 26), IsVisible = false, IsHitTestVisible = false };
         Content = layers;
         Rebuild();
