@@ -191,24 +191,23 @@ when you build in Xcode, ready for translation.
 
 ## Publishing an update
 
-Installed copies look for updates in a **public** repository, `uxshihab/DailyOS-Releases`,
-because an app can't read this private one without a token anyone could extract. It holds
-only the DMGs and release notes, never the source code.
+Installed copies look for a newer release in this repository, `uxshihab/DailyOS`, and in
+`uxshihab/DailyOS-Releases` (`DailyOSUpdateRepositories` in `Config/DailyOS-Info.plist`), and
+offer the highest version that has a disk image. An app can only read **public** repositories,
+so one of the two has to be public. There's nothing to set up while this one is.
 
-**Set up once**
-
-1. Create the public repository `DailyOS-Releases` with a README (a release needs a commit).
-2. On GitHub: **Settings → Developer settings → Fine-grained tokens → Generate new token**.
-   Give it access to only `DailyOS-Releases`, with **Contents: Read and write**.
-3. In this repository: **Settings → Secrets and variables → Actions → New repository
-   secret**, named `RELEASES_TOKEN`, with that token as its value.
+**Only if this repository goes private again:** updates then come from `DailyOS-Releases`,
+which holds just the DMGs and release notes. For CI to publish there, generate a fine-grained
+token with access to only `DailyOS-Releases` (**Contents: Read and write**) and add it here
+under **Settings → Secrets and variables → Actions** as `RELEASES_TOKEN`.
 
 **Each release**
 
 1. Edit the "What's new" list in `.github/release-notes.md`.
 2. In this repository, open **Releases → Draft a new release**, type a new tag on `main` that's
-   higher than the last one, such as `v1.2.0`, paste the notes and click **Publish release**.
-3. CI builds that version, attaches `DailyOS.dmg` here and publishes it to `DailyOS-Releases`.
+   higher than the last one, such as `v1.2.0`, and click **Publish release**. The title and
+   notes can stay empty: CI fills them in.
+3. CI builds that version and attaches `DailyOS.dmg`. From then on installed copies offer it.
 
 Installed copies check when they open and every 6 hours after that. The popup comes forward
 without taking the keyboard, and waits while you're away, in a full-screen video, call or presentation, or mirroring. It shows the notes

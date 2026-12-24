@@ -88,8 +88,18 @@ enum UpdatePolicy {
     /// "Remind Me Later" waits this long before showing the same version again.
     static let remindLater: TimeInterval = 24 * 3600
 
+    /// The release to offer, from the latest one of each repository: the highest version that
+    /// has a disk image. One without it was only just published and is still being built.
+    static func newest(_ releases: [ReleaseInfo]) -> ReleaseInfo? {
+        let ready = releases.filter { $0.diskImage != nil }
+        return (ready.isEmpty ? releases : ready).max { left, right in
+            guard let old = left.version, let new = right.version else { return left.version == nil && right.version != nil }
+            return old < new
+        }
+    }
+
     static func decide(current: String, release: ReleaseInfo, skippedVersion: String?) -> UpdateDecision {
-        guard !release.isDraft, !release.isPrerelease,
+        guard !release.isDraft, !release.isPrerelease, release.diskImage != nil,
               let latest = release.version, let installed = AppVersion(current), installed < latest else { return .upToDate }
         if let skippedVersion, let skipped = AppVersion(skippedVersion), skipped == latest { return .skipped(release) }
         return .available(release)
@@ -106,7 +116,7 @@ enum UpdatePolicy {
         return now >= until
     }
 
-    /// Only files attached to a release of DailyOS's own releases repository are downloaded.
+    /// Only files attached to a release in one of DailyOS's own repositories are downloaded.
     static func isTrustedDownload(_ url: URL, repository: String) -> Bool {
         url.scheme == "https" && url.host == "github.com" && url.user == nil && !url.path.contains("..")
             && url.path.lowercased().hasPrefix("/\(repository.lowercased())/releases/download/")
