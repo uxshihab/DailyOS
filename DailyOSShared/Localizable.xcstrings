@@ -1457,12 +1457,12 @@
         }
       }
     },
-    "Away means locked, asleep, the screen saver, or no keyboard or mouse input. Eye care and movement reminders that come due during a break count as done. While you type, a popup waits for a gap of 3 seconds, up to a minute." : {
+    "Away means locked, asleep, the screen saver, or no keyboard or mouse input. Working in an ordinary full-screen window doesn't hold reminders. Eye care and movement reminders that come due during a break count as done. While you type, a popup waits for a gap of 3 seconds, up to a minute." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "দূরে মানে Mac লক, স্লিপ, স্ক্রিন সেভার, অথবা কিবোর্ড-মাউসে কোনো ইনপুট নেই। বিরতির মধ্যে আসা চোখের যত্ন ও নড়াচড়ার রিমাইন্ডার হয়ে গেছে বলে ধরা হয়। টাইপ করার সময় পপআপ ৩ সেকেন্ডের ফাঁকের জন্য অপেক্ষা করে, সর্বোচ্চ এক মিনিট।"
+            "value" : "দূরে মানে Mac লক, স্লিপ, স্ক্রিন সেভার, অথবা কিবোর্ড-মাউসে কোনো ইনপুট নেই। সাধারণ ফুল-স্ক্রিন উইন্ডোতে কাজ করলে রিমাইন্ডার থামে না। বিরতির মধ্যে আসা চোখের যত্ন ও নড়াচড়ার রিমাইন্ডার হয়ে গেছে বলে ধরা হয়। টাইপ করার সময় পপআপ ৩ সেকেন্ডের ফাঁকের জন্য অপেক্ষা করে, সর্বোচ্চ এক মিনিট।"
           }
         }
       }
@@ -2557,6 +2557,16 @@
         }
       }
     },
+    "Desktop widgets" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ডেস্কটপ উইজেট"
+          }
+        }
+      }
+    },
     "Development builds only: adds four weeks of example history." : {
       "localizations" : {
         "bn" : {
@@ -3487,22 +3497,22 @@
         }
       }
     },
+    "Hold during full-screen video, calls and presentations" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফুল-স্ক্রিন ভিডিও, কল ও প্রেজেন্টেশনের সময় ধরে রাখুন"
+          }
+        }
+      }
+    },
     "Hold reminders while I'm away" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "আমি দূরে থাকলে রিমাইন্ডার ধরে রাখুন"
-          }
-        }
-      }
-    },
-    "Hold while a full-screen app is in front" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ফুল-স্ক্রিন অ্যাপ সামনে থাকলে ধরে রাখুন"
           }
         }
       }
@@ -4357,6 +4367,16 @@
         }
       }
     },
+    "Next popup: %@, %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পরের পপআপ: %1$@, %2$@"
+          }
+        }
+      }
+    },
     "Next reminder time" : {
       "localizations" : {
         "bn" : {
@@ -4497,22 +4517,22 @@
         }
       }
     },
-    "No permission needed" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অনুমতি লাগে না"
-          }
-        }
-      }
-    },
     "No popups for now" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপাতত কোনো পপআপ আসবে না"
+          }
+        }
+      }
+    },
+    "No popups in the next 7 days" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আগামী ৭ দিনে কোনো পপআপ নেই"
           }
         }
       }
@@ -7997,16 +8017,6 @@
         }
       }
     },
-    "Widgets" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "উইজেট"
-          }
-        }
-      }
-    },
     "Widgets & Shortcuts" : {
       "localizations" : {
         "bn" : {
@@ -8017,22 +8027,22 @@
         }
       }
     },
+    "Widgets for the desktop need a copy of DailyOS signed with an Apple developer team. Reminder popups don't use them and work without." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ডেস্কটপ উইজেটের জন্য Apple ডেভেলপার টিম দিয়ে সাইন করা DailyOS লাগে। রিমাইন্ডার পপআপের সঙ্গে এর সম্পর্ক নেই, সেগুলো এটা ছাড়াই চলে।"
+          }
+        }
+      }
+    },
     "Widgets need DailyOS to be signed with your Apple ID team." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "উইজেটের জন্য DailyOS আপনার Apple ID টিম দিয়ে সাইন করা থাকতে হবে।"
-          }
-        }
-      }
-    },
-    "Widgets share data with DailyOS through an App Group, which needs the app signed with your team. In Xcode, select the DailyOS project, then for both the **DailyOS** and **DailyOSWidgets** targets open Signing & Capabilities and choose your team (a free Apple ID works). Then build and run again." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "উইজেট App Group-এর মাধ্যমে DailyOS-এর ডেটা পায়, এর জন্য অ্যাপটি আপনার টিম দিয়ে সাইন করা দরকার। Xcode-এ DailyOS প্রজেক্ট বেছে নিন, তারপর **DailyOS** ও **DailyOSWidgets** দুটি টার্গেটেই Signing & Capabilities খুলে আপনার টিম বাছুন (ফ্রি Apple ID হলেও চলবে)। এরপর আবার বিল্ড করে চালান।"
           }
         }
       }
@@ -8257,6 +8267,16 @@
         }
       }
     },
+    "during a full-screen video, call or presentation" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফুল-স্ক্রিন ভিডিও, কল বা প্রেজেন্টেশন চলায়"
+          }
+        }
+      }
+    },
     "e.g. Drink a glass of water" : {
       "localizations" : {
         "bn" : {
@@ -8433,16 +8453,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আগামীকাল পর্যন্ত"
-          }
-        }
-      }
-    },
-    "while a full-screen app is in front" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ফুল-স্ক্রিন অ্যাপ সামনে থাকায়"
           }
         }
       }

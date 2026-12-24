@@ -26,7 +26,7 @@ struct SmartTimingSettingsSection: View {
                 ForEach(SmartTimingSettings.awayOptions, id: \.self) { Text("\($0) minutes without input").tag($0) }
             }
             .disabled(!holdWhenAway)
-            Toggle("Hold while a full-screen app is in front", isOn: $holdInFullScreen)
+            Toggle("Hold during full-screen video, calls and presentations", isOn: $holdInFullScreen)
             Toggle("Hold while mirroring a display", isOn: $holdWhileMirroring)
             Toggle("Wait for a gap when I'm typing", isOn: $waitWhileTyping)
             Toggle("Count time away as a break", isOn: $countAwayAsBreak)
@@ -40,7 +40,7 @@ struct SmartTimingSettingsSection: View {
         } header: {
             Text("Smart Timing")
         } footer: {
-            Text("Away means locked, asleep, the screen saver, or no keyboard or mouse input. Eye care and movement reminders that come due during a break count as done. While you type, a popup waits for a gap of 3 seconds, up to a minute.")
+            Text("Away means locked, asleep, the screen saver, or no keyboard or mouse input. Working in an ordinary full-screen window doesn't hold reminders. Eye care and movement reminders that come due during a break count as done. While you type, a popup waits for a gap of 3 seconds, up to a minute.")
         }
         .onChange(of: current) { _, _ in app.applySmartTimingSettings() }
     }

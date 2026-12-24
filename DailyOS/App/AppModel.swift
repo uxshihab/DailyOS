@@ -87,6 +87,8 @@ final class AppModel {
     /// Snoozes to schedule again from history: after a hold withdrew them, after changing how
     /// reminders are delivered, and at launch (popups aren't kept when DailyOS quits).
     @ObservationIgnored private var snoozesWithdrawn = true
+    /// Missed reminders on their way after a hold.
+    @ObservationIgnored private var pendingCatchUp: PendingCatchUp?
     @ObservationIgnored private var hidesFirstWindow = false
 
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
@@ -150,7 +152,10 @@ final class AppModel {
         startAutomaticUpdateChecks()
 
         Task {
+            // Popups first: they need nothing from macOS, so they never wait for its answer.
+            if usesPopups { await rescheduleNow() }
             await notifications.refreshAuthorization()
+            guard !usesPopups else { return }
             if !reminderStore.allReminders().isEmpty { await requestAuthorizationIfNeeded() }
             await rescheduleNow()
         }
@@ -167,8 +172,8 @@ final class AppModel {
         observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 self?.widgets?.processInbox()
-                await self?.notifications.refreshAuthorization()
                 self?.scheduleNotificationRefresh()
+                await self?.notifications.refreshAuthorization()
             }
         })
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -358,22 +363,49 @@ final class AppModel {
     func rescheduleNow() async {
         guard !isPreview else { return }
         guard defaults.bool(forKey: Prefs.notificationsEnabled) else {
-            await notifications.removeAllPending()
             popups.removeAllPending()
+            await notifications.removeAllPending()
             return
         }
-        // Only one of the two ever has anything waiting.
-        if usesPopups { await notifications.removeAllPending() } else { popups.removeAllPending() }
+        // Only one of the two ever has anything waiting. Popups are planned without waiting for
+        // macOS, which can take its time to answer about notifications, or never answer.
+        if usesPopups {
+            planPopups()
+            await notifications.removeAllPending()
+            return
+        }
+        popups.removeAllPending()
         if holdReason != nil {
             // Held: withdraw everything still waiting. It's planned again when the hold ends.
+            snoozesWithdrawn = true
             await notifications.replaceScheduled(with: [])
             await notifications.removePending(prefix: NotificationPlanner.snoozePrefix)
             await notifications.removePending(prefix: NotificationService.catchUpPrefix)
-            // Except one that was due before the hold and still waiting for a gap in typing.
+            return
+        }
+        let plan = makePlan()
+        await notifications.replaceScheduled(with: plan.occurrences)
+        planWeeklySummary(from: plan.start)
+        for snooze in takeWithdrawnSnoozes(from: plan.start) { await deliver(snooze) }
+    }
+
+    /// The same for DailyOS's own popups, all in one go.
+    private func planPopups() {
+        guard holdReason == nil else {
+            // Held: take back everything except a reminder that was due before the hold and is
+            // still waiting for a gap in typing.
             popups.removeUpcoming()
             snoozesWithdrawn = true
             return
         }
+        let plan = makePlan()
+        popups.replaceOccurrences(with: plan.occurrences.map(\.popupItem))
+        planWeeklySummary(from: plan.start)
+        for snooze in takeWithdrawnSnoozes(from: plan.start) { popups.add(snooze.popupItem) }
+    }
+
+    /// The coming week's reminders, from now or from when the pause ends.
+    private func makePlan() -> (start: Date, occurrences: [NotificationRequestSpec]) {
         let now = Date()
         let planner = NotificationPlanner()
         let reminders = reminderStore.allReminders()
@@ -384,29 +416,36 @@ final class AppModel {
         let plan = planner.plan(reminders: reminders.map(\.snapshot), handledKeys: handled,
                                 quietHours: Prefs.quietHours(from: defaults), now: start)
         let byID = Dictionary(reminders.map { ($0.uuid, $0) }, uniquingKeysWith: { first, _ in first })
-        let specs = plan.compactMap { planned -> NotificationRequestSpec? in
+        return (start, plan.compactMap { planned in
             guard let reminder = byID[planned.reminderID] else { return nil }
             return spec(for: reminder, identifier: planned.identifier, occurrence: planned.date, fireDate: planned.date)
-        }
-        if usesPopups {
-            popups.replaceOccurrences(with: specs.map(\.popupItem))
-        } else {
-            await notifications.replaceScheduled(with: specs)
-        }
+        })
+    }
 
-        planWeeklySummary(from: start)
-
-        if snoozesWithdrawn {
-            snoozesWithdrawn = false
-            let snoozed = reminderStore.logs(from: now.addingTimeInterval(-86_400), to: horizonEnd)
-                .filter { $0.status == .snoozed && ($0.snoozedUntil ?? .distantPast) > start }
-            for log in snoozed {
-                guard let until = log.snoozedUntil, let reminder = log.reminder ?? byID[log.reminderUUID] else { continue }
-                await deliver(spec(for: reminder,
-                                   identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: log.occurrenceDate),
-                                   occurrence: log.occurrenceDate, fireDate: until))
-            }
+    /// Snoozes that were taken back and have to be scheduled again, from history.
+    private func takeWithdrawnSnoozes(from start: Date) -> [NotificationRequestSpec] {
+        guard snoozesWithdrawn else { return [] }
+        snoozesWithdrawn = false
+        let now = Date()
+        return reminderStore.logs(from: now.addingTimeInterval(-86_400), to: now.addingTimeInterval(8 * 86_400)).compactMap { log in
+            guard log.status == .snoozed, let until = log.snoozedUntil, until > start,
+                  let reminder = log.reminder ?? reminderStore.reminder(with: log.reminderUUID) else { return nil }
+            return spec(for: reminder,
+                        identifier: NotificationPlanner.snoozeIdentifier(for: reminder.uuid, occurrence: log.occurrenceDate),
+                        occurrence: log.occurrenceDate, fireDate: until)
         }
+    }
+
+    /// What popups are doing right now: the next one, or why there are none.
+    var popupStatus: String {
+        if let pauseText { return String(localized: "Reminders paused \(pauseText)") }
+        if let holdReason { return String(localized: "Reminders on hold \(holdReason.phrase)") }
+        guard let next = popups.nextReminder, let reminder = next.reminderID.flatMap({ reminderStore.reminder(with: $0) }) else {
+            return String(localized: "No popups in the next 7 days")
+        }
+        let time = Formatters.time(next.fireDate)
+        let when = Calendar.current.isDateInToday(next.fireDate) ? time : "\(Formatters.shortDate(next.fireDate)), \(time)"
+        return String(localized: "Next popup: \(reminder.title), \(when)")
     }
 
     /// Takes back every snooze and catch-up that's waiting, then plans again from history.
@@ -470,7 +509,10 @@ final class AppModel {
     /// After a hold or a break: log break reminders that the time away satisfied, and send
     /// a notification for each other reminder that came due (or one summary, if chosen),
     /// a minute after you're back.
-    private func catchUp(after hold: HoldPeriod?, breakPeriod: BreakPeriod?) {
+    private func catchUp(after ended: HoldPeriod?, breakPeriod: BreakPeriod?) {
+        // Coming back for less than a minute shows nothing, so cover the hold before it too.
+        let hold = ended.map { pendingCatchUp?.extending($0) ?? $0 }
+        if hold != nil { pendingCatchUp = nil }
         guard let earliest = [hold?.start, breakPeriod?.start].compactMap({ $0 }).min() else { return }
         let settings = Prefs.smartTiming(from: defaults)
         let now = Date()
@@ -494,6 +536,8 @@ final class AppModel {
             if let occurrence = byKey[candidate.key] { complete(occurrence.reminder, occurrence: occurrence.date) }
         }
         guard let hold, !plan.summarize.isEmpty, !isDemo, !isPaused, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
+        let last = settings.catchUp == .each ? Double(plan.summarize.count - 1) * 2 : 0
+        pendingCatchUp = PendingCatchUp(since: hold.start, due: now.addingTimeInterval(SmartTimingSettings.catchUpDelay + last))
         if settings.catchUp == .each {
             // One popup or notification per missed reminder, with Done, Snooze and Skip, a minute after
             // you're back. They use the snooze identifier, so acting in the app removes them
@@ -816,6 +860,9 @@ final class AppModel {
             let container = Persistence.makeContainer(inMemory: true).container
             SampleData.populate(container.mainContext)
             return AppModel(container: container, isDemo: true)
+        }
+        if LaunchOptions.checksSchedule {
+            return AppModel(container: Persistence.makeContainer(inMemory: true).container)
         }
         #endif
         Relauncher.waitForPreviousInstance()

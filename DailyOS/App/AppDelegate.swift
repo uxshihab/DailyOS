@@ -28,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { await SnapshotRunner(app: app).run() }
         } else if LaunchOptions.checksLaunch {
             Task { await LaunchCheck(app: app).run() }
+        } else if LaunchOptions.checksSchedule {
+            Task { await ScheduleCheck(app: app).run() }
         }
         #endif
     }

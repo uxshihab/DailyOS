@@ -27,6 +27,16 @@ final class PopupTests: XCTestCase {
         XCTAssertTrue(queue.takeDue(now: start.addingTimeInterval(600)).isEmpty)
     }
 
+    func testNextReminderLeavesOutSummaries() {
+        var queue = PopupQueue()
+        XCTAssertNil(queue.nextReminder)
+        queue.add(PopupItem(identifier: "weekly.summary", reminderID: nil, occurrence: start, fireDate: start))
+        XCTAssertNil(queue.nextReminder)
+        queue.replaceOccurrences(with: [item(walk, 10), item(water, 5)])
+        XCTAssertEqual(queue.nextReminder?.reminderID, water)
+        XCTAssertEqual(queue.nextFire, start)
+    }
+
     func testAfterSleepEachReminderAppearsOnceWithItsLatestTime() {
         var queue = PopupQueue()
         queue.replaceOccurrences(with: [item(water, 0), item(water, 20), item(walk, 30), item(water, 40)])

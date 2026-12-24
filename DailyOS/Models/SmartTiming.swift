@@ -17,7 +17,7 @@ enum HoldReason: String, Equatable {
         case .away: String(localized: "while you're away")
         case .locked: String(localized: "while your Mac is locked")
         case .asleep: String(localized: "while your Mac is asleep")
-        case .fullScreen: String(localized: "while a full-screen app is in front")
+        case .fullScreen: String(localized: "during a full-screen video, call or presentation")
         case .mirroring: String(localized: "while you're mirroring a display")
         }
     }
@@ -86,11 +86,57 @@ struct PresenceSample: Equatable {
     var isMirroring = false
 }
 
+/// What macOS has announced about the screen and the session. Each state has a start and an
+/// end, but an end can go missing, and then reminders would be held until DailyOS restarts.
+struct AwaySignals: Equatable {
+    enum Signal: Hashable {
+        case locked, screenSaver, displaysAsleep, systemAsleep, otherSession
+    }
+
+    private var since: [Signal: Date] = [:]
+
+    /// Input this soon after a state began can still be the hand leaving the mouse.
+    static let settleSeconds: TimeInterval = 5
+
+    var isLocked: Bool { since[.locked] != nil }
+    /// Any state but a lock.
+    var isAsleep: Bool { since.keys.contains { $0 != .locked } }
+
+    mutating func set(_ signal: Signal, _ isOn: Bool, at date: Date) {
+        since[signal] = isOn ? (since[signal] ?? date) : nil
+    }
+
+    /// Forgets states that have clearly ended. Nobody can use the Mac during any of them, so
+    /// input after one began means its end was missed. A password is typed while the Mac is
+    /// still locked, so a lock only goes when macOS says the screen is unlocked.
+    mutating func dropEnded(lastInput: Date, screenIsLocked: Bool?, now: Date) {
+        since = since.filter { signal, start in
+            let settled = start.addingTimeInterval(Self.settleSeconds)
+            return signal == .locked ? (screenIsLocked != false || now < settled) : lastInput < settled
+        }
+    }
+}
+
 /// A stretch of time during which reminders were held.
 struct HoldPeriod: Equatable {
     var reason: HoldReason
     var start: Date
     var end: Date
+}
+
+/// Reminders missed during a hold that are about to pop up.
+struct PendingCatchUp: Equatable {
+    /// When the hold they were missed in began.
+    var since: Date
+    /// When the last of them pops up.
+    var due: Date
+
+    /// A hold that begins before they've popped up takes them back, so the next catch-up
+    /// has to reach back to cover them too.
+    func extending(_ hold: HoldPeriod) -> HoldPeriod {
+        guard hold.start < due else { return hold }
+        return HoldPeriod(reason: hold.reason, start: min(since, hold.start), end: hold.end)
+    }
 }
 
 /// A stretch of time away from the Mac long enough to count as a break.

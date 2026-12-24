@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import IOKit.pwr_mgt
 
 /// Watches what the Mac and its user are doing (input idle time, lock, sleep, screen saver,
 /// full-screen apps, display mirroring) and turns it into `PresenceEvent`s with
@@ -17,11 +18,7 @@ final class PresenceMonitor {
     private var timer: Timer?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
 
-    private var isLocked = false
-    private var isScreenSaverRunning = false
-    private var areDisplaysAsleep = false
-    private var isSystemAsleep = false
-    private var isSessionInactive = false
+    private var signals = AwaySignals()
     private var lastFullScreen = false
 
     static let pollInterval: TimeInterval = 10
@@ -57,9 +54,11 @@ final class PresenceMonitor {
     // MARK: Sampling
 
     func sample() {
-        let reading = PresenceSample(date: Date(), idleSeconds: Self.idleSeconds(),
-                                     isLocked: isLocked,
-                                     isAsleep: isScreenSaverRunning || areDisplaysAsleep || isSystemAsleep || isSessionInactive,
+        let now = Date()
+        let idle = Self.idleSeconds()
+        signals.dropEnded(lastInput: now.addingTimeInterval(-idle), screenIsLocked: Self.screenIsLocked(), now: now)
+        let reading = PresenceSample(date: now, idleSeconds: idle,
+                                     isLocked: signals.isLocked, isAsleep: signals.isAsleep,
                                      isFullScreen: frontmostAppIsFullScreen(),
                                      isMirroring: Self.isMirroringDisplay())
         let events = tracker.update(reading, settings: settings)
@@ -72,19 +71,38 @@ final class PresenceMonitor {
         return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput)
     }
 
-    /// Whether the frontmost app (other than DailyOS) has a window covering a whole screen,
-    /// as full-screen apps, presentations and full-screen video do. Window bounds and owners
-    /// are available without screen recording permission; window titles are not needed.
+    /// What macOS says about the lock right now, or `nil` if it doesn't say.
+    private static func screenIsLocked() -> Bool? {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return nil }
+        return (session["CGSSessionScreenIsLocked"] as? NSNumber)?.boolValue ?? false
+    }
+
+    /// Whether something keeps the display from sleeping, as video, calls and presentations
+    /// do. Working in an ordinary full-screen window doesn't, and reminders belong there.
+    /// `nil` if macOS doesn't say.
+    static func isDisplayKeptAwake() -> Bool? {
+        var status: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsStatus(&status) == kIOReturnSuccess,
+              let levels = status?.takeRetainedValue() as? [String: Any] else { return nil }
+        return ((levels[kIOPMAssertionTypePreventUserIdleDisplaySleep as String] as? NSNumber)?.intValue ?? 0) > 0
+    }
+
+    /// Whether the frontmost app (other than DailyOS) has a window covering a whole screen
+    /// and the display is kept awake. Window bounds and owners are available without screen
+    /// recording permission; window titles are not needed.
     private func frontmostAppIsFullScreen() -> Bool {
         guard let front = NSWorkspace.shared.frontmostApplication else { return false }
-        // While DailyOS itself is in front (say, its panel opened over a full-screen app),
-        // keep the last answer so opening the panel doesn't end a hold.
-        if front.processIdentifier == ProcessInfo.processInfo.processIdentifier { return lastFullScreen }
+        // While DailyOS's panel is open over a full-screen app, keep the last answer so opening
+        // it doesn't end a hold. In DailyOS's own window you've left that app.
+        if front.processIdentifier == ProcessInfo.processInfo.processIdentifier {
+            if NSApp.keyWindow?.canBecomeMain == true { lastFullScreen = false }
+            return lastFullScreen
+        }
 
         let screenSizes = NSScreen.screens.map(\.frame.size)
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] ?? []
-        let isFullScreen = windows.contains { window in
+        let isFullScreen = Self.isDisplayKeptAwake() != false && windows.contains { window in
             guard (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == front.processIdentifier,
                   (window[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
                   let boundsInfo = window[kCGWindowBounds as String] as? NSDictionary,
@@ -107,18 +125,18 @@ final class PresenceMonitor {
 
     private func observe() {
         let distributed = DistributedNotificationCenter.default()
-        on(distributed, "com.apple.screenIsLocked") { $0.isLocked = true }
-        on(distributed, "com.apple.screenIsUnlocked") { $0.isLocked = false }
-        on(distributed, "com.apple.screensaver.didstart") { $0.isScreenSaverRunning = true }
-        on(distributed, "com.apple.screensaver.didstop") { $0.isScreenSaverRunning = false }
+        on(distributed, "com.apple.screenIsLocked") { $0.signals.set(.locked, true, at: Date()) }
+        on(distributed, "com.apple.screenIsUnlocked") { $0.signals.set(.locked, false, at: Date()) }
+        on(distributed, "com.apple.screensaver.didstart") { $0.signals.set(.screenSaver, true, at: Date()) }
+        on(distributed, "com.apple.screensaver.didstop") { $0.signals.set(.screenSaver, false, at: Date()) }
 
         let workspace = NSWorkspace.shared.notificationCenter
-        on(workspace, NSWorkspace.screensDidSleepNotification.rawValue) { $0.areDisplaysAsleep = true }
-        on(workspace, NSWorkspace.screensDidWakeNotification.rawValue) { $0.areDisplaysAsleep = false }
-        on(workspace, NSWorkspace.willSleepNotification.rawValue) { $0.isSystemAsleep = true }
-        on(workspace, NSWorkspace.didWakeNotification.rawValue) { $0.isSystemAsleep = false }
-        on(workspace, NSWorkspace.sessionDidResignActiveNotification.rawValue) { $0.isSessionInactive = true }
-        on(workspace, NSWorkspace.sessionDidBecomeActiveNotification.rawValue) { $0.isSessionInactive = false }
+        on(workspace, NSWorkspace.screensDidSleepNotification.rawValue) { $0.signals.set(.displaysAsleep, true, at: Date()) }
+        on(workspace, NSWorkspace.screensDidWakeNotification.rawValue) { $0.signals.set(.displaysAsleep, false, at: Date()) }
+        on(workspace, NSWorkspace.willSleepNotification.rawValue) { $0.signals.set(.systemAsleep, true, at: Date()) }
+        on(workspace, NSWorkspace.didWakeNotification.rawValue) { $0.signals.set(.systemAsleep, false, at: Date()) }
+        on(workspace, NSWorkspace.sessionDidResignActiveNotification.rawValue) { $0.signals.set(.otherSession, true, at: Date()) }
+        on(workspace, NSWorkspace.sessionDidBecomeActiveNotification.rawValue) { $0.signals.set(.otherSession, false, at: Date()) }
         on(workspace, NSWorkspace.didActivateApplicationNotification.rawValue) { _ in }
         on(workspace, NSWorkspace.activeSpaceDidChangeNotification.rawValue) { _ in }
         on(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification.rawValue) { _ in }

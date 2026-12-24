@@ -10,6 +10,8 @@ final class ReminderPopupCenter {
     private(set) var cards: [PopupCard] = []
     /// Which corner cards float in, and how big they are.
     private(set) var layout = Prefs.popupLayout()
+    /// The next reminder to pop up, for Settings.
+    private(set) var nextReminder: PopupItem?
 
     /// Called with reminders that have just come due.
     @ObservationIgnored var onDue: (([PopupItem]) -> Void)?
@@ -81,6 +83,7 @@ final class ReminderPopupCenter {
     private func arm() {
         timer?.invalidate()
         timer = nil
+        if nextReminder != queue.nextReminder { nextReminder = queue.nextReminder }
         guard let next = queue.nextFire else {
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
             activity = nil
