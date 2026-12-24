@@ -1,0 +1,91 @@
+# Installs DailyOS-Setup.exe on this PC, uses it like a person would, and uninstalls it.
+# Meant for a test machine: check.ps1 -Setup DailyOS-Setup.exe -Out pictures
+param([string]$Setup, [string]$Out)
+$ErrorActionPreference = 'Stop'
+$app = "$env:LOCALAPPDATA\Programs\DailyOS\DailyOS.exe"
+New-Item -ItemType Directory -Force $Out | Out-Null
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @'
+using System; using System.Runtime.InteropServices; using System.Text;
+public static class Desk {
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr w, StringBuilder t, int n);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+  public static string Front() { var t = new StringBuilder(200); GetWindowText(GetForegroundWindow(), t, 200); return t.ToString(); }
+  public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(300); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
+}
+'@
+function Shot($name) {
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $image = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+  $image.Save("$Out\$name.png")
+}
+function Running { @(Get-Process DailyOS -ErrorAction SilentlyContinue).Count }
+function Until($what, $seconds, $test) {
+  $end = (Get-Date).AddSeconds($seconds)
+  while ((Get-Date) -lt $end) { if (& $test) { Write-Host "OK    $what"; return }; Start-Sleep -Milliseconds 300 }
+  Shot 'failed'; Show-Problem; throw "Didn't happen: $what"
+}
+function Show-Problem { Get-ChildItem "$env:APPDATA\DailyOS\last-problem.txt", "$env:TEMP\DailyOS-check\last-problem.txt" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $_"; Get-Content $_ | Select-Object -First 25 } }
+
+Write-Host "== Install"
+$watch = [Diagnostics.Stopwatch]::StartNew()
+# (-Wait would also wait for DailyOS, when the installer opens it.)
+$p = Start-Process $Setup '/S' -PassThru; $null = $p.Handle; $p.WaitForExit()
+if ($p.ExitCode -ne 0) { throw "The installer ended with $($p.ExitCode)" }
+Write-Host "Installed in $([int]$watch.Elapsed.TotalSeconds)s: $((Get-Item $app).VersionInfo.ProductVersion), $([int]((Get-ChildItem (Split-Path $app) -Recurse | Measure-Object Length -Sum).Sum / 1MB)) MB"
+
+Write-Host "== First launch"
+Start-Process $app
+Until 'the window opens' 40 { (Get-Process DailyOS -ErrorAction SilentlyContinue).MainWindowTitle -eq 'DailyOS' }
+Start-Sleep 3; Shot '1-welcome'
+Start-Process $app; Start-Sleep 3
+if ((Running) -ne 1) { throw "$(Running) copies are running" }
+Write-Host "OK    opening it again keeps one copy"
+Start-Process $app '--quit'
+Until 'it quits when asked' 15 { (Running) -eq 0 }
+
+Write-Host "== A reminder, with another app in front"
+$notepad = Start-Process notepad -PassThru; Start-Sleep 3
+(New-Object -ComObject WScript.Shell).AppActivate($notepad.Id) | Out-Null
+$report = "$Out\report.txt"
+Start-Process $app "--check `"$report`""
+$seen = @{}
+$end = (Get-Date).AddSeconds(280)
+while ((Get-Date) -lt $end) {
+  Start-Sleep -Milliseconds 250
+  if (-not (Test-Path $report)) { continue }
+  foreach ($line in @(Get-Content $report)) {
+    if ($seen[$line]) { continue }
+    $seen[$line] = $true
+    Write-Host "      $line   [in front: $([Desk]::Front())]"
+    $words = $line.Split(' ')
+    switch ($words[1]) {
+      'POPUP' { Shot '2-popup' }
+      'CLICK' { [Desk]::Click([int]$words[2], [int]$words[3]) }
+      'DONE' { Start-Sleep -Milliseconds 300; Shot '3-after-done' }
+      'PANEL' { Shot '4-panel' }
+      'BREAK' { Shot '5-break' }
+      'WINDOW' { Shot '6-window' }
+      'FAIL' { Shot 'failed'; Show-Problem; throw $line }
+    }
+  }
+  if ($line -like '*PASS') { break }
+}
+if ($line -notlike '*PASS') { Shot 'failed'; Show-Problem; throw 'The check never finished' }
+
+Write-Host "== Update over a running copy"
+$before = (Get-Process DailyOS).Id
+(Start-Process $Setup '/S /RESTART' -PassThru).WaitForExit()
+Until 'it closes, updates and opens again' 40 { $now = Get-Process DailyOS -ErrorAction SilentlyContinue; $now -and $now.Id -ne $before -and $now.MainWindowTitle -eq 'DailyOS' }
+
+Write-Host "== Uninstall"
+Start-Process "$(Split-Path $app)\Uninstall.exe" '/S'
+Until 'it closes and is removed' 40 { (Running) -eq 0 -and -not (Test-Path $app) }
+if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\DailyOS.lnk") { throw 'The Start menu shortcut is still there' }
+if (-not (Test-Path "$env:APPDATA\DailyOS\settings.json")) { Write-Host 'Note: no settings file was written' } else { Write-Host 'OK    data is kept' }
+Show-Problem
+Stop-Process $notepad -ErrorAction SilentlyContinue
+Write-Host 'Everything worked.'

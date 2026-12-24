@@ -7,7 +7,10 @@ namespace DailyOS;
 public static class Program
 {
     static string[] arguments = [];
-    public static bool StartsMinimized => arguments.Contains("--minimized");
+    public static bool StartsMinimized => arguments.Contains("--minimized") || IsCheck;
+    static bool IsCheck => arguments is ["--check", _];
+    /// <summary>A check has data of its own.</summary>
+    public static string DataFolder => IsCheck ? Path.Combine(Path.GetTempPath(), "DailyOS-check") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DailyOS");
     static EventWaitHandle? wake, quit;
 
     [STAThread]
@@ -32,11 +35,8 @@ public static class Program
 
     public static AppState MakeState()
     {
-        var folder = DataFolder;
-        return new(new Store(Path.Combine(folder, "dailyos.json")), new Preferences(Path.Combine(folder, "settings.json")), isDemo: false);
+        return new(new Store(Path.Combine(DataFolder, "dailyos.json")), new Preferences(Path.Combine(DataFolder, "settings.json")), isDemo: false);
     }
-
-    static string DataFolder => AppState.Folder;
 
     public static void Ready(AppState app)
     {
@@ -49,7 +49,7 @@ public static class Program
     /// <summary>Keeps the last problem in DailyOS's folder. Nothing is sent anywhere.</summary>
     static void Log(object problem)
     {
-        try { Directory.CreateDirectory(AppState.Folder); File.WriteAllText(Path.Combine(AppState.Folder, "last-problem.txt"), $"DailyOS {AppState.Version}, {DateTimeOffset.Now:O}\n{problem}"); }
+        try { Directory.CreateDirectory(DataFolder); File.WriteAllText(Path.Combine(DataFolder, "last-problem.txt"), $"DailyOS {AppState.Version}, {DateTimeOffset.Now:O}\n{problem}"); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
 }

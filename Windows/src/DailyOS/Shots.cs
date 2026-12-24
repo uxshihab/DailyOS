@@ -86,33 +86,59 @@ public static class Shots
     }
 }
 
-/// <summary>`--check report.txt` waits, in the real app, for a reminder that comes due to show its popup.</summary>
+/// <summary>`--check report.txt` walks through the real app on a real desktop: a reminder comes due and
+/// pops up, someone clicks Done, then the tray panel, a break and the window each show for a moment.
+/// installer/check.ps1 does the clicking and takes the pictures.</summary>
 public static class Checks
 {
-    public static void Run(AppState app, string report)
+    public static async void Run(AppState app, string report)
     {
-        var lines = new List<string>();
-        void Say(string text) { lines.Add($"{DateTime.Now:HH:mm:ss} {text}"); File.WriteAllLines(report, lines); }
-        var due = Cal.At(Cal.Day(app.Now), Cal.MinuteOfDay(app.Now) + 2);
-        var draft = app.NewDraft(ReminderCategory.EyeCare);
-        (draft.Title, draft.Notes) = ("20-20-20 eye break", "Look 20 feet away for 20 seconds.");
-        draft.Schedule = new() { Kind = RepeatKind.Once, StartDate = Cal.Day(due), MinuteOfDay = Cal.MinuteOfDay(due) };
-        // Nobody touches a test machine, which isn't the same as being away.
-        app.Prefs.Set("awayMinutes", 600);
-        var reminder = app.Store.Save(draft, null);
-        Say($"version {AppState.Version}, due {due:HH:mm:ss}, {app.PopupStatus}");
-        Say($"shortcut taken: {app.ShortcutTaken}, hold: {app.Hold?.ToString() ?? "none"}, idle: {Platform.Current.Idle.TotalSeconds:0}s, presenting: {Platform.Current.IsPresenting}");
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        timer.Tick += (_, _) =>
+        void Say(string text) => File.AppendAllText(report, $"{DateTime.Now:HH:mm:ss} {text}\n");
+        async Task<bool> Until(Func<bool> condition, double seconds)
+        { for (var end = DateTime.Now.AddSeconds(seconds); DateTime.Now < end; await Task.Delay(200)) if (condition()) return true; return false; }
+        try
         {
-            if (app.Popups.Cards.FirstOrDefault(c => c.Reminder == reminder.Uuid) is { } card && app.Popups.Window is { IsVisible: true } window)
-            {
-                timer.Stop();
-                Say($"POPUP after {(app.Now - due).TotalSeconds:0.0}s at {window.Position}, size {window.ClientSize}, scale {window.RenderScaling}, active: {window.IsActive}");
-                Say("PASS");
-            }
-            else if (app.Now > due.AddSeconds(90)) { timer.Stop(); Say($"FAIL: no popup. {app.PopupStatus}, hold {app.Hold}, waiting {app.Popups.Queue.Pending.Count}"); }
-        };
-        timer.Start();
+            // Nobody touches a test machine, which isn't the same as being away.
+            app.Prefs.Set("awayMinutes", 600);
+            var due = Cal.At(Cal.Day(app.Now), Cal.MinuteOfDay(app.Now) + (Cal.Local(app.Now).Second > 45 ? 2 : 1));
+            var draft = app.NewDraft(ReminderCategory.Hydration);
+            draft.Apply(Core.Template.For(ReminderCategory.Hydration).First());
+            draft.Schedule = new() { Kind = RepeatKind.Once, StartDate = Cal.Day(due), MinuteOfDay = Cal.MinuteOfDay(due) };
+            var reminder = app.Store.Save(draft, null);
+            var platform = Platform.Current;
+            Say($"START {AppState.Version}, due {due:HH:mm:ss}. {app.PopupStatus}. Shortcut taken: {app.ShortcutTaken}, idle {platform.Idle.TotalSeconds:0}s, presenting {platform.IsPresenting}, locked {platform.IsLocked}");
+
+            if (!await Until(() => app.Popups.Window is { IsVisible: true }, 160)) { Say($"FAIL no popup. {app.PopupStatus}, hold {app.Hold}, waiting {app.Popups.Queue.Pending.Count}"); return; }
+            var window = app.Popups.Window!;
+            var late = (app.Now - due).TotalSeconds;
+            await Task.Delay(1200);
+            var done = window.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == L.T("Done"));
+            var at = done.PointToScreen(new(done.Bounds.Width / 2, done.Bounds.Height / 2));
+            Say($"POPUP {late:0.0}s after its time, at {window.Position}, {window.ClientSize}, scale {window.RenderScaling}, took the keyboard: {window.IsActive}");
+            Say($"CLICK {at.X} {at.Y}");
+            if (!await Until(() => app.Store.IsResolved(reminder.Uuid, due), 40)) { Say("FAIL clicking Done did nothing"); return; }
+            Say($"DONE clicked. Popup gone: {app.Popups.Window is null}");
+
+            app.Store.AddSamples(app.Now);
+            await Task.Delay(500);
+            app.TogglePanel();
+            await Task.Delay(1500);
+            Say($"PANEL at {app.Panel?.Position}, {app.Panel?.ClientSize}");
+            await Task.Delay(4000);
+            app.Panel?.Close();
+            app.PreviewBreak();
+            await Task.Delay(1500);
+            Say($"BREAK {app.BreakWindows.Count} window, {app.BreakWindows[0].ClientSize} at {app.BreakWindows[0].Position}");
+            await Task.Delay(4000);
+            app.CancelBreak();
+            app.Preview();
+            app.ShowWeeklyNow();
+            app.ShowWindow("today");
+            await Task.Delay(1500);
+            Say($"WINDOW {app.Window?.ClientSize}, cards {app.Popups.Cards.Count}");
+            await Task.Delay(4000);
+            Say("PASS");
+        }
+        catch (Exception error) { Say($"FAIL {error}"); }
     }
 }
