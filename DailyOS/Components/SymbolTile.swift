@@ -1,20 +1,26 @@
 import SwiftUI
 
-/// An SF Symbol on a softly tinted rounded square.
+/// A white SF Symbol on a solid rounded square, like the icons in System Settings.
 struct SymbolTile: View {
     let symbol: String
     let tint: Color
     var size: CGFloat = 28
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
         Image(systemName: symbol)
-            .font(.system(size: size * 0.46, weight: .semibold))
-            .foregroundStyle(tint)
+            .font(.system(size: size * 0.52, weight: .semibold))
+            .foregroundStyle(.white)
+            // Keeps the symbol clear on the light colours: yellow, mint and cyan.
+            .shadow(color: .black.opacity(0.18), radius: size * 0.02, y: size * 0.02)
             .frame(width: size, height: size)
-            .background(
-                RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                    .fill(tint.opacity(0.14))
-            )
+            .background {
+                shape.fill(tint)
+                // Lit from above.
+                shape.fill(LinearGradient(colors: [.white.opacity(0.2), .clear, .black.opacity(0.12)],
+                                          startPoint: .top, endPoint: .bottom))
+            }
+            .overlay(shape.strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
             .accessibilityHidden(true)
     }
 }
