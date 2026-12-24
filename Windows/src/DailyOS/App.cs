@@ -19,7 +19,7 @@ public sealed class App : Application
     public override void Initialize()
     {
         Styles.Add(new FluentTheme { Palettes = { [ThemeVariant.Light] = new() { Accent = Color.Parse("#1D7D8F") }, [ThemeVariant.Dark] = new() { Accent = Color.Parse("#3DB8CC") } } });
-        Styles.Add(new Style(x => x.OfType<Window>()) { Setters = { new Setter(Avalonia.Controls.Primitives.TemplatedControl.FontFamilyProperty, new FontFamily("Segoe UI Variable Text, Segoe UI, Nirmala UI, Inter, Noto Sans Bengali")) } });
+        ApplyFont();
         Styles.Add(new Style(x => x.OfType<ToolTip>()) { Setters = { new Setter(Avalonia.Controls.Primitives.TemplatedControl.CornerRadiusProperty, new CornerRadius(7)) } });
         foreach (var (variant, line, hover) in new[] { (ThemeVariant.Light, "#24000000", "#40000000"), (ThemeVariant.Dark, "#2EFFFFFF", "#50FFFFFF") })
         {
@@ -39,6 +39,16 @@ public sealed class App : Application
         if (Current is not App app) return;
         app.RequestedThemeVariant = choice switch { "light" => ThemeVariant.Light, "dark" => ThemeVariant.Dark, _ => ThemeVariant.Default };
         app.ThemeChanged();
+    }
+
+    /// <summary>One font that's installed, not a list of wishes: with a list, every piece of text looks for each of them.
+    /// Letters it lacks still come from others.</summary>
+    public static void ApplyFont()
+    {
+        if (Current is not App app) return;
+        var installed = FontManager.Current.SystemFonts.Select(f => f.Name).ToHashSet();
+        string[] wanted = L.Language == "bn" ? ["Nirmala UI", "Segoe UI", "Inter"] : ["Segoe UI Variable Text", "Segoe UI", "Inter"];
+        app.Resources["ContentControlThemeFontFamily"] = wanted.FirstOrDefault(installed.Contains) is { } name ? new FontFamily(name) : FontManager.Current.DefaultFontFamily;
     }
 
     void ThemeChanged()

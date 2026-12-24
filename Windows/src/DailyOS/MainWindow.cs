@@ -42,8 +42,8 @@ public abstract class Page(AppState app) : UserControl
 public sealed class MainWindow : Window
 {
     readonly AppState app;
-    readonly ContentControl content = new();
-    readonly StackPanel sidebar = new() { Spacing = 1 };
+    ContentControl content = new();
+    StackPanel sidebar = new();
     readonly Panel layers = new(), sheets = new() { IsVisible = false };
     readonly Border toast;
     public string PageName { get; private set; } = "today";
@@ -81,6 +81,7 @@ public sealed class MainWindow : Window
     {
         Background = Ui.Page;
         layers.Children.Clear();
+        (content, sidebar) = (new(), new() { Spacing = 1 });
         var add = Ui.Tap(Ui.Row(9, Ui.Icon(Symbol.AddCircle, 18, Ui.Secondary, true), Ui.Text(L.T("New Reminder"), 13, FontWeight.Medium)), () => EditReminder(null, app.NewDraft()), $"{L.T("New Reminder")} (Ctrl+N)");
         (add.Padding, add.CornerRadius, add.Margin) = (new(12, 10), new(8), new(10, 6, 10, 12));
         var side = new DockPanel { Background = Ui.Sidebar, Width = 236 };

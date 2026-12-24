@@ -4,9 +4,13 @@ A native macOS daily wellness assistant: scheduled reminders that pop up in thei
 animated cards, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
-**[Download the latest version](https://github.com/uxshihab/DailyOS/releases/latest)** for macOS
-14 or later, on Apple silicon or Intel. See [Download and install](#download-and-install) for
-the first launch. DailyOS tells you when a newer version is out.
+**[Download the latest version](https://github.com/uxshihab/DailyOS/releases/latest)**:
+`DailyOS.dmg` for macOS 14 or later, on Apple silicon or Intel, or `DailyOS-Setup.exe` for
+Windows 10 and 11. See [Download and install](#download-and-install) for the first launch.
+DailyOS tells you when a newer version is out.
+
+This page is about the Mac app. The [Windows app](#windows) is its own native app in `Windows/`,
+with the same screens, texts and backup files.
 
 ## Requirements
 
@@ -179,6 +183,10 @@ DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doi
    can't check it for malicious software. Click **Done**, then go to **System Settings →
    Privacy & Security**, scroll down and click **Open Anyway** next to DailyOS.
 
+On **Windows**, download and open `DailyOS-Setup.exe`. It isn't signed with a paid certificate, so
+Windows may say it protected your PC: click **More info**, then **Run anyway**. It installs for
+you only, without an administrator, and opens in the tray next to the clock.
+
 Test builds between releases are under **Artifacts** on each run's Actions page, for a week.
 
 To ship a notarized build that opens without that step, and gets working widgets, sign it
@@ -221,6 +229,38 @@ Only a higher version counts, so tag every release above the last. Drafts and pr
 ignored. Copies from before 1.1.0 have no update check and need one manual install. The rules
 are in `Models/UpdateCheck.swift` (unit tested); `Services/UpdateService.swift` talks to
 GitHub, over HTTPS, and downloads only from that repository's releases.
+
+## Windows
+
+`Windows/` holds the Windows app, written in C# with .NET 10 and [Avalonia](https://avaloniaui.net).
+No web views. It does what the Mac app does, except for what belongs to macOS: Siri and Shortcuts,
+widgets, macOS notifications, and hiding the Dock icon.
+
+| Folder | What's in it |
+| --- | --- |
+| `src/DailyOS.Core` | Schedules, planning, popups' rules, smart timing, streaks, insights, backups and update rules. No interface, and the same behaviour as the Swift code. Texts come from the Mac's `DailyOSShared/Localizable.xcstrings`; `Texts.windows.json` adds the Bangla for those that mention a PC |
+| `src/DailyOS` | The interface. `AppState` runs everything, `Popups` the cards and breaks, `Pages`, `Insights`, `Editors` and `Settings` the window, `TrayPanel` the panel, and `Platform` everything asked of Windows itself |
+| `tests/DailyOS.Tests` | Tests, including that every text has a Bangla translation |
+| `installer` | The NSIS installer, and a script that tries it on a real PC |
+
+On Windows, Linux or a Mac with .NET 10:
+
+```bash
+dotnet run --project Windows/tests/DailyOS.Tests
+```
+
+```bash
+dotnet run --project Windows/src/DailyOS -- --shots pictures
+```
+
+The second one draws every screen with example data. `Windows/build.sh` makes
+`Windows/out/DailyOS-Setup.exe` (it needs NSIS). The **Windows** workflow builds it for each
+tagged version, then installs it on a real Windows PC, waits for a popup over another app, clicks
+Done, updates over the running copy and uninstalls, before it's attached to the release. The
+version is in `Windows/Directory.Build.props` and has to match the tag.
+
+Data is in `%APPDATA%\DailyOS`: `dailyos.json`, `settings.json` and automatic backups. A backup made
+on a Mac can be restored on Windows, and the other way round.
 
 ## Backup and export
 

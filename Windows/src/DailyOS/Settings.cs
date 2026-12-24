@@ -30,7 +30,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
         var name = Form.Field(Prefs.Text("userName"), L.T("Name"), text => Prefs.Set("userName", text), name: L.T("Your name")).Sized(200);
         var language = Prefs.Text("language") is { Length: > 0 } saved ? saved : "system";
         return Form.Group(L.T("General"), null, Form.Row(L.T("Your name"), name),
-            Form.Row(L.T("Language"), Ui.Pick([("system", L.T("Same as Windows")), ("en", "English"), ("bn", "বাংলা")], language, choice => { Prefs.Set("language", choice); L.Use(choice); App.Window?.Rebuild(); App.Plan(); }, L.T("Language"))),
+            Form.Row(L.T("Language"), Ui.Pick([("system", L.T("Same as Windows")), ("en", "English"), ("bn", "বাংলা")], language, choice => { Prefs.Set("language", choice); L.Use(choice); DailyOS.App.ApplyFont(); App.Window?.Rebuild(); App.Plan(); }, L.T("Language"))),
             Form.Row(L.T("Open DailyOS when you sign in"), Ui.Switch(Platform.Current.OpensAtLogin, on => { if (!App.IsDemo) Platform.Current.OpensAtLogin = on; }, L.T("Open DailyOS when you sign in")), L.T("It starts in the tray, so reminders keep coming after a restart.")),
             Toggle(L.T("Show completed reminders in Today"), "showCompletedInToday"));
     }
