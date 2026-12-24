@@ -4,7 +4,6 @@ name: Windows
 on:
   push:
     tags: ["v*"]
-    branches: [windows] # Until this file is on main, it can't be started by hand.
   workflow_dispatch:
 
 concurrency:

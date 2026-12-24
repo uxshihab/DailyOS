@@ -69,9 +69,9 @@ public sealed class TodayPage(AppState app) : Page(app)
         if (App.Store.Reminders.Count == 0) { column.Children.Add(Onboarding()); return column; }
 
         var progress = all.Count == 0 ? 0 : (double)done / all.Count;
-        column.Children.Add(Ui.Tiled(190, 12,
+        column.Children.Add(Ui.Tiled(168, 12,
         [
-            Ui.Card(Ui.Row(14, Ring.With(progress, 60, 7, Ui.Accent, Ui.Text(Fmt.Percent(progress), 13, FontWeight.SemiBold)), Ui.Col(2, Ui.Text(L.T("Daily progress"), 12, FontWeight.Medium, Ui.Secondary), Ui.Text(L.T("%lld of %lld", done, all.Count), 19, FontWeight.SemiBold), Ui.Caption(L.T("completed"), Ui.Tertiary))), 16),
+            Ui.Card(Ui.Bar(Ring.With(progress, 60, 7, Ui.Accent, Ui.Text(Fmt.Percent(progress), 13, FontWeight.SemiBold)), Ui.Col(2, Ui.Text(L.T("Daily progress"), 12, FontWeight.Medium, Ui.Secondary), Ui.Text(L.T("%lld of %lld", done, all.Count), L.Language == "bn" ? 16 : 19, FontWeight.SemiBold), Ui.Caption(L.T("completed"), Ui.Tertiary)), null), 16),
             Parts.Stat(L.T("Completed"), L.N(done), L.T("Great work"), Symbol.CheckmarkCircle, Ui.Green), Parts.Stat(L.T("Remaining"), L.N(left), left == 0 ? L.T("All done") : L.T("Still ahead"), Symbol.Clock, Ui.Orange),
             Parts.Stat(L.T("Skipped"), L.N(skipped), L.T("Today"), Symbol.FastForward, Ui.Secondary),
         ]));
