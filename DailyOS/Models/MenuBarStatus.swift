@@ -22,6 +22,8 @@ struct OccurrenceState: Equatable {
     var isDone: Bool
     var isResolved: Bool
     var snoozedUntil: Date?
+    /// Due in quiet hours, so nothing pops up.
+    var isSilenced = false
 
     /// When the occurrence is next due: its snooze end if snoozed, otherwise its scheduled time.
     var dueDate: Date { snoozedUntil ?? date }
@@ -32,7 +34,8 @@ struct MenuBarStatus: Equatable {
     var total: Int
     var completed: Int
     var remaining: Int
-    /// The next one still to come. Missed ones wait on Today instead of piling up here.
+    /// The next one that will pop up. Missed ones wait on Today instead of piling up here, and
+    /// those in quiet hours aren't counted down to.
     var nextDue: Date?
 
     static let empty = MenuBarStatus(total: 0, completed: 0, remaining: 0, nextDue: nil)
@@ -49,7 +52,7 @@ struct MenuBarStatus: Equatable {
         total = states.count
         completed = states.filter(\.isDone).count
         remaining = open.count
-        nextDue = open.map(\.dueDate).filter { $0 > now }.min()
+        nextDue = open.filter { !$0.isSilenced }.map(\.dueDate).filter { $0 > now }.min()
     }
 
     var progress: Double { total == 0 ? 0 : Double(completed) / Double(total) }

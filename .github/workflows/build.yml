@@ -128,7 +128,9 @@ jobs:
           kill "$PID" 2>/dev/null && echo "Timed out"
           grep "SCHEDULE-CHECK" launch-schedule.log
           grep -q 'planned .*status=Next popup: First' launch-schedule.log
-          grep -q 'due .*cards=\["First"\] visible=true' launch-schedule.log
+          grep -q 'due active=false .*cards=\["First"\] visible=true' launch-schedule.log
+          grep -q 'quiet-hours active=.*status=Quiet hours until' launch-schedule.log
+          grep -q 'quiet-hours-off .*status=Next popup: First' launch-schedule.log
           grep -q 'screen-saver-started .*hold=asleep' launch-schedule.log
           grep -q 'screen-saver-stopped .*hold=none' launch-schedule.log
           grep -q 'display-kept-awake .*during=true' launch-schedule.log

@@ -58,6 +58,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **History export** | Reminder and habit history as CSV for Numbers, Excel or Google Sheets, for the last 7, 30 or 90 days, 12 months or all time |
 | **Welcome** | On a first launch with no data: what DailyOS does and your name; then how popups look (**Show Me** pops up a sample), with open at login and the menu bar item; then a starter set of reminders to pick from. Help → Welcome to DailyOS shows it again |
 | **Pause** | Pause every reminder for 30 minutes, an hour or until tomorrow: from the menu bar panel, its right-click menu, the Reminders menu, a popup's arrow or Shortcuts. The panel and Today say until when, with Resume. Reminders due meanwhile stay on Today |
+| **Quiet hours** | A daily window with no popups (Settings → Quiet Hours). While it lasts, the menu bar ring shows pause bars, and the panel and Today say until when, with Turn Off. Reminders due in it carry a moon, the menu bar doesn't count down to them, and the reminder editor warns when you pick such a time. A snooze still pops up |
 | **Guided breaks** | Eye care, stretching and breathing popups have **Start**: a countdown over a slow glow covers the screen with one instruction at a time, then marks the reminder done. **Not Now** or Esc brings the popup back. Lengths are in Settings → Guided Breaks |
 | **Weekly summary** | Once a week (Sunday at 6 PM unless you change it) a card sums up the last 7 days: share done, change from the week before, a bar for each day, your best habit streak and what you missed most. The same card is at the top of Insights. If your Mac was off, it shows when you're back, up to 36 hours late |
 | **Reminder check** | When reminders can't reach you, Today and the menu bar panel say why and show the one button that fixes it. With DailyOS popups that's only when reminders are turned off. With macOS notifications it also covers permission, blocked notifications and the alert style |
@@ -336,6 +337,7 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Light, dark and system appearance
 - [ ] Resize the window from the minimum size (920×620) to full screen; Today and Insights switch between one and two columns
 - [ ] Menu bar: the ring fills as you complete reminders; each **Menu bar shows** option updates the label; "Time until the next reminder" counts down
+- [ ] Quiet hours around the current time: Today, the panel and the menu bar ring say so, a new reminder warns, and **Turn Off** brings popups back
 - [ ] Panel: the next reminder counts down each minute, with no Done, Snooze or Skip before its time; a snoozed one has them, and they and the habit chips update Today immediately
 - [ ] Today and Schedule: a reminder still ahead has no checkmark, Snooze or Skip; they appear when its time comes
 - [ ] Right-click the menu bar item: Open DailyOS, New Reminder, Settings and Quit

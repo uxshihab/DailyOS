@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Pausing every reminder, and guided breaks.
+/// Pausing every reminder, quiet hours, and guided breaks.
 extension AppModel {
     // MARK: Pause
 
@@ -61,6 +61,24 @@ extension AppModel {
                 try? await Task.sleep(for: .seconds(min(left, 60)))
             }
         }
+    }
+
+    // MARK: Quiet hours
+
+    /// "Quiet hours until 7:00 PM", while they last.
+    var quietText: String? {
+        Prefs.quietHours().end(after: Date()).map { String(localized: "Quiet hours until \(Formatters.time($0))") }
+    }
+
+    func turnOffQuietHours() {
+        UserDefaults.standard.set(false, forKey: Prefs.quietHoursEnabled)
+        quietHoursChanged()
+        showToast(String(localized: "Quiet hours are off"))
+    }
+
+    func quietHoursChanged() {
+        scheduleNotificationRefresh()
+        menuBar?.refresh()
     }
 
     // MARK: Guided breaks

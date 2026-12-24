@@ -312,6 +312,7 @@ struct SnapshotRunner {
             app.menuBar?.closePanel()
             app.resumeReminders()
             await pause(1)
+            await saveQuietHours(mode)
         }
 
         // A narrow window, to check the layout at the minimum size.
@@ -347,6 +348,28 @@ struct SnapshotRunner {
 
         print("DailyOS snapshots written to \(directory.path)")
         NSApp.terminate(nil)
+    }
+
+    /// Today, the panel and the editor in quiet hours, which are put back afterwards.
+    private func saveQuietHours(_ mode: String) async {
+        let store = UserDefaults.standard
+        let keys = [Prefs.quietHoursEnabled, Prefs.quietStart, Prefs.quietEnd]
+        let saved = keys.map { store.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[$0] }
+        // All day but the last five minutes, so whenever this runs some reminders fall in it.
+        store.set(0, forKey: Prefs.quietStart)
+        store.set(23 * 60 + 55, forKey: Prefs.quietEnd)
+        store.set(true, forKey: Prefs.quietHoursEnabled)
+        app.quietHoursChanged()
+        app.showMainWindow(selecting: .today)
+        await pause(1.5)
+        if let window = app.mainWindow { save(window, as: "\(mode)-quiet-today") }
+        app.menuBar?.showPanel()
+        await pause(1.5)
+        if let panel = app.menuBar?.panelWindow { save(panel, as: "\(mode)-quiet-panel") }
+        app.menuBar?.closePanel()
+        for (key, value) in zip(keys, saved) { store.set(value, forKey: key) }
+        app.quietHoursChanged()
+        await pause(1)
     }
 
     /// Runs the Shortcuts actions' logic against the demo data and prints what Siri would say.

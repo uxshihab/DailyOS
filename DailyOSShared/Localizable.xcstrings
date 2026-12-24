@@ -161,6 +161,16 @@
         }
       }
     },
+    "%@. Nothing pops up now." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@। এখন কোনো পপআপ আসবে না।"
+          }
+        }
+      }
+    },
     "%@: %@-day streak" : {
       "localizations" : {
         "bn" : {
@@ -3567,6 +3577,16 @@
         }
       }
     },
+    "In quiet hours, so it won't pop up" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নীরব সময়ে পড়েছে, তাই পপআপ আসবে না"
+          }
+        }
+      }
+    },
     "Include history (%lld entries)" : {
       "localizations" : {
         "bn" : {
@@ -5417,6 +5437,26 @@
         }
       }
     },
+    "Quiet hours are off" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নীরব সময় বন্ধ করা হয়েছে"
+          }
+        }
+      }
+    },
+    "Quiet hours until %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ পর্যন্ত নীরব সময়"
+          }
+        }
+      }
+    },
     "Quit DailyOS" : {
       "localizations" : {
         "bn" : {
@@ -6747,6 +6787,16 @@
         }
       }
     },
+    "Some of these times are in your quiet hours (%@), so they won't pop up." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এর কিছু সময় আপনার নীরব সময়ে (%@) পড়েছে, তখন পপআপ আসবে না।"
+          }
+        }
+      }
+    },
     "Something with protein to start the day." : {
       "localizations" : {
         "bn" : {
@@ -7327,6 +7377,16 @@
         }
       }
     },
+    "This is in your quiet hours (%@), so it won't pop up." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এটি আপনার নীরব সময়ে (%@) পড়েছে, তাই পপআপ আসবে না।"
+          }
+        }
+      }
+    },
     "This removes the habit and its entire history." : {
       "localizations" : {
         "bn" : {
@@ -7553,6 +7613,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অন্য একটি ব্যাকআপ চেষ্টা করুন, যেমন প্রতিদিনের স্বয়ংক্রিয় ব্যাকআপের একটি।"
+          }
+        }
+      }
+    },
+    "Turn Off" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বন্ধ করুন"
           }
         }
       }

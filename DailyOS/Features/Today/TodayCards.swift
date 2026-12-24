@@ -21,9 +21,12 @@ struct UpNextCard: View {
                         CategoryIcon(category: occurrence.reminder.category, size: 30)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(occurrence.reminder.title).font(.dsHeadline).lineLimit(1)
-                            Text("\(Formatters.time(occurrence.date)) · \(Formatters.relative(from: now, to: occurrence.snoozedUntil ?? occurrence.date))")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 4) {
+                                Text("\(Formatters.time(occurrence.date)) · \(Formatters.relative(from: now, to: occurrence.snoozedUntil ?? occurrence.date))")
+                                QuietMark(occurrence: occurrence)
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                         if occurrence.canAct(at: now) {

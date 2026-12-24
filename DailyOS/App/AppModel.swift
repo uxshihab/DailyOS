@@ -440,6 +440,7 @@ final class AppModel {
     var popupStatus: String {
         if let pauseText { return String(localized: "Reminders paused \(pauseText)") }
         if let holdReason { return String(localized: "Reminders on hold \(holdReason.phrase)") }
+        if let quietText { return quietText }
         guard let next = popups.nextReminder, let reminder = next.reminderID.flatMap({ reminderStore.reminder(with: $0) }) else {
             return String(localized: "No popups in the next 7 days")
         }

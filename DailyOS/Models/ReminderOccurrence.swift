@@ -23,6 +23,9 @@ struct ReminderOccurrence: Identifiable, Hashable {
     /// Done, Snooze and Skip start at its time, never before.
     func canAct(at now: Date) -> Bool { date <= now }
 
+    /// Due in quiet hours, so it's listed but doesn't pop up. A snooze was asked for, so it does.
+    func isSilenced(by quietHours: QuietHours) -> Bool { snoozedUntil == nil && quietHours.contains(date) }
+
     func isOverdue(now: Date) -> Bool {
         guard !isResolved, date < now else { return false }
         if let snoozedUntil { return snoozedUntil < now }

@@ -36,6 +36,7 @@ struct OccurrenceRow: View {
                         Text(category.title)
                         Text("·")
                         statusText
+                        QuietMark(occurrence: occurrence)
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
