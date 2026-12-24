@@ -100,27 +100,39 @@ extension View {
 /// Small circular icon button with a hover state.
 struct IconButtonStyle: ButtonStyle {
     var size: CGFloat = 26
+    /// In the popups and the menu bar panel, on macOS 26 and later.
+    var isGlass = false
 
     func makeBody(configuration: ButtonStyleConfiguration) -> some View {
-        IconButtonBody(configuration: configuration, size: size)
+        IconButtonBody(configuration: configuration, size: size, isGlass: isGlass)
     }
 
     private struct IconButtonBody: View {
         let configuration: ButtonStyleConfiguration
         let size: CGFloat
+        let isGlass: Bool
+        @Environment(\.isOnGlow) private var isOnGlow
         @State private var isHovering = false
 
         var body: some View {
-            configuration.label
+            let fill = Color.primary.opacity(configuration.isPressed ? 0.12 : (isHovering ? 0.07 : 0))
+            let label = configuration.label
                 .font(.system(size: 12, weight: .semibold))
                 .frame(width: size, height: size)
-                .background(Circle().fill(Color.primary.opacity(configuration.isPressed ? 0.12 : (isHovering ? 0.07 : 0))))
-                .contentShape(Circle())
-                .onHover { isHovering = $0 }
+            Group {
+                if isGlass {
+                    label.glassControl(in: Circle(), isOnGlow: isOnGlow, fill: fill)
+                } else {
+                    label.background(Circle().fill(fill))
+                }
+            }
+            .contentShape(Circle())
+            .onHover { isHovering = $0 }
         }
     }
 }
 
 extension ButtonStyle where Self == IconButtonStyle {
     static var icon: IconButtonStyle { IconButtonStyle() }
+    static var glassIcon: IconButtonStyle { IconButtonStyle(size: 28, isGlass: true) }
 }

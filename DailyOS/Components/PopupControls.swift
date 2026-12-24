@@ -27,6 +27,23 @@ extension Color {
     })
 }
 
+extension View {
+    /// A control on Liquid Glass where macOS has it (26 and later), and on `fill` before that.
+    /// On a glow card the glass is tinted, so its text stays readable over any colour.
+    @ViewBuilder
+    func glassControl<S: Shape>(in shape: S, isOnGlow: Bool, fill: Color) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            glassEffect(.regular.tint(isOnGlow ? Color.dsGlowControl.opacity(0.45) : nil).interactive(), in: shape)
+        } else {
+            background(shape.fill(fill))
+        }
+        #else
+        background(shape.fill(fill))
+        #endif
+    }
+}
+
 /// Rounded popup button: one filled primary action, soft secondary ones, quiet text-only ones.
 struct PopupButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, quiet }
@@ -55,7 +72,7 @@ struct PopupButtonStyle: ButtonStyle {
                 .padding(.horizontal, style.kind == .quiet ? 10 : 16)
                 .frame(maxWidth: style.fillsWidth ? .infinity : nil)
                 .frame(height: style.height)
-                .background(Capsule().fill(background))
+                .modifier(Backing(isSolid: style.kind == .primary, isOnGlow: isOnGlow, fill: background))
                 .overlay(Capsule().strokeBorder(Color.dsBrand, lineWidth: 2).padding(-3).opacity(isFocused ? 1 : 0))
                 .contentShape(Capsule())
                 .opacity(isEnabled ? 1 : 0.45)
@@ -67,8 +84,28 @@ struct PopupButtonStyle: ButtonStyle {
             switch style.kind {
             case .primary: isOnGlow ? .dsOnInk : .dsOnBrand
             case .secondary: .primary
-            case .quiet: isHovering || isOnGlow ? .primary : .secondary
+            case .quiet: isHovering || isOnGlow || Self.hasGlass ? .primary : .secondary
             }
+        }
+
+        /// The main action stays solid, so it stands out from the glass around it.
+        private struct Backing: ViewModifier {
+            let isSolid: Bool
+            let isOnGlow: Bool
+            let fill: Color
+
+            func body(content: Content) -> some View {
+                if isSolid {
+                    content.background(Capsule().fill(fill))
+                } else {
+                    content.glassControl(in: Capsule(), isOnGlow: isOnGlow, fill: fill)
+                }
+            }
+        }
+
+        private static var hasGlass: Bool {
+            if #available(macOS 26, *) { return true }
+            return false
         }
 
         private var background: Color {
@@ -148,7 +185,8 @@ struct ReminderActionRow: View {
                 .accessibilityLabel("More choices")
             }
             .font(.system(size: height >= 40 ? 15 : 13, weight: .medium))
-            .background(Capsule().fill(isOnGlow ? Color.dsGlowControl.opacity(0.85) : Color.primary.opacity(0.075)))
+            .glassControl(in: Capsule(), isOnGlow: isOnGlow,
+                          fill: isOnGlow ? Color.dsGlowControl.opacity(0.85) : Color.primary.opacity(0.075))
             .hoverHighlight(cornerRadius: height / 2)
 
             Button("Skip", action: onSkip)

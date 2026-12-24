@@ -78,7 +78,7 @@ struct ReminderPopupCard: View {
                 }
                 Spacer(minLength: 0)
                 Button { app.popups.dismiss(card) } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.icon)
+                    .buttonStyle(.glassIcon)
                     .foregroundStyle(.secondary)
                     .help("Close. It stays due on Today.")
                     .accessibilityLabel("Close")

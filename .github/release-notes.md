@@ -1,5 +1,6 @@
 ## What's new
 - New icons in the style of System Settings, in the sidebar and everywhere reminders and habits are listed
+- On macOS 26, the buttons in popups and the menu bar panel are Liquid Glass
 - Desktop widgets are gone from Settings and the widget gallery, as they can't work in this download. Siri and Shortcuts work as before
 
 ## Install
