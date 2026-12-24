@@ -249,7 +249,10 @@ sample data, restores it into an empty store and checks the result is identical.
 
 ## Continuous integration
 
-`.github/workflows/build.yml` runs on a GitHub macOS runner for every push:
+`.github/workflows/build.yml` runs on a GitHub macOS runner when a `v*` version is tagged, or
+when started by hand: **Actions → Build & Test → Run workflow**. It doesn't run on pushes. In a
+private repository each minute on a Mac counts as ten of the month's free minutes, so gather
+changes and run it once, before a release. Building in Xcode on your own Mac costs nothing.
 
 1. Builds the app, the widget extension and the test bundle, then runs the unit tests.
    **Bundle checks** confirm the widget extension is embedded, the `dailyos` URL scheme is
@@ -262,7 +265,7 @@ sample data, restores it into an empty store and checks the result is identical.
    event, as macOS would, and checks that Habits opens in the existing window. It also backs
    up the sample data, restores it into a fresh store, checks the two match exactly, and
    checks that restoring the same backup again adds nothing.
-3. **Snapshots.** Renders every screen, the reminder editor, the restore sheet, each welcome step, the About
+3. **Snapshots**, only when **screenshots** is ticked. Renders every screen, the reminder editor, the restore sheet, each welcome step, the About
    window and the menu bar panel in light and
    dark mode, plus the minimum window size and every widget size. They are uploaded as the
    `snapshots` artifact. The same run exercises the Shortcuts actions on the demo data and

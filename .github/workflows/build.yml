@@ -1,9 +1,16 @@
 name: Build & Test
 
+# Never on an ordinary push: in a private repository a minute on a Mac counts as ten of the
+# month's free minutes. Runs when a version is tagged, or when started by hand.
 on:
   push:
-  pull_request:
+    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      screenshots:
+        description: Also take screenshots of every screen (about 3 minutes more)
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.ref }}
@@ -12,7 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 45
+    # A usual run takes 4 minutes, or 7 with screenshots.
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -126,6 +134,7 @@ jobs:
           grep -q 'display-kept-awake .*during=true' launch-schedule.log
 
       - name: Snapshots
+        if: inputs.screenshots
         continue-on-error: true
         run: |
           APP="build/Build/Products/Debug/DailyOS.app"
@@ -150,10 +159,12 @@ jobs:
           ls snapshots
 
       - name: Bangla check
+        if: inputs.screenshots
         run: grep -q "localization=bn .*number=২৭" snapshots-bn.log
 
       # Compressed copies in the log, for reviewing screenshots where artifact storage isn't reachable.
       - name: Snapshot previews
+        if: inputs.screenshots
         continue-on-error: true
         run: |
           mkdir -p previews
@@ -167,7 +178,7 @@ jobs:
           done
 
       - name: Upload snapshots
-        if: always()
+        if: always() && inputs.screenshots
         uses: actions/upload-artifact@v4
         with:
           name: snapshots
