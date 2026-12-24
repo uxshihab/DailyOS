@@ -278,9 +278,11 @@ private struct NextCard: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: DS.Spacing.m) {
                     CategoryIcon(category: reminder.category, size: 44)
-                    title(lines: 1)
-                    Spacer(minLength: DS.Spacing.s)
-                    countdown
+                    HStack(spacing: DS.Spacing.xs) {
+                        title(lines: 1)
+                        Spacer(minLength: 0)
+                        countdown
+                    }
                 }
                 HStack(spacing: DS.Spacing.m) {
                     CategoryIcon(category: reminder.category, size: 44)
@@ -302,7 +304,8 @@ private struct NextCard: View {
             }
         }
         .padding(14)
-        .glowCard(reminder.category.glow)
+        // Softer without buttons at the bottom, where the text would sit in the brightest part.
+        .glowCard(reminder.category.glow, intensity: occurrence.canAct(at: now) ? 1 : 0.5)
         .contextMenu { OccurrenceMenuItems(occurrence: occurrence, now: now) }
     }
 
