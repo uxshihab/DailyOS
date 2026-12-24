@@ -4,7 +4,9 @@ A native macOS daily wellness assistant: scheduled reminders that pop up in thei
 animated cards, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
-**Status:** Phase 6 (release readiness), on top of Phase 5 (backup, restore and export), Phase 4 (widgets, Shortcuts and Siri), Phase 3 (smart timing), Phase 2 (menu bar companion) and Phase 1 (foundation and UI).
+**[Download the latest version](https://github.com/uxshihab/DailyOS/releases/latest)** for macOS
+14 or later, on Apple silicon or Intel. See [Download and install](#download-and-install) for
+the first launch. DailyOS tells you when a newer version is out.
 
 ## Requirements
 
@@ -171,14 +173,13 @@ DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doi
 
 ## Download and install
 
-Every push builds a universal (Apple silicon and Intel) Release app and packages it as
-`DailyOS.dmg`. You can download it from the run's **Artifacts** on the Actions page.
-Version tags also publish it as a release: see [Publishing an update](#publishing-an-update).
-
-1. Open `DailyOS.dmg` and drag DailyOS to Applications.
+1. Download `DailyOS.dmg` from the [latest release](https://github.com/uxshihab/DailyOS/releases/latest),
+   open it and drag DailyOS to Applications.
 2. This build is signed ad hoc, not notarized, so the first time you open it macOS says it
    can't check it for malicious software. Click **Done**, then go to **System Settings →
    Privacy & Security**, scroll down and click **Open Anyway** next to DailyOS.
+
+Test builds between releases are under **Artifacts** on each run's Actions page, for a week.
 
 To ship a notarized build that opens without that step, and gets working widgets, sign it
 with a Developer ID from a paid Apple Developer account and notarize it with
@@ -187,7 +188,7 @@ with a Developer ID from a paid Apple Developer account and notarize it with
 The app has a privacy manifest (`PrivacyInfo.xcprivacy`) that declares no tracking and no
 collected data, and gives the reason it reads its own settings (`CA92.1`).
 `Localizable.xcstrings` is the string catalog: Xcode fills it with every interface string
-when you build in Xcode, ready for translation.
+when you build in Xcode, and it holds the Bangla translations.
 
 ## Publishing an update
 
