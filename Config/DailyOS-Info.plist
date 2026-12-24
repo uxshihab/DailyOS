@@ -13,8 +13,11 @@
 			</array>
 		</dict>
 	</array>
-	<key>DailyOSUpdateRepository</key>
-	<string>uxshihab/DailyOS-Releases</string>
+	<key>DailyOSUpdateRepositories</key>
+	<array>
+		<string>uxshihab/DailyOS</string>
+		<string>uxshihab/DailyOS-Releases</string>
+	</array>
 	<key>NSUserNotificationAlertStyle</key>
 	<string>alert</string>
 	<key>UTExportedTypeDeclarations</key>

@@ -71,9 +71,9 @@ struct LaunchCheck {
         app.aboutWindow?.close()
         do {
             let release = try await UpdateService.latestRelease()
-            print("LAUNCH-CHECK updates repository=\(UpdateService.repository ?? "none") network=ok latest=\(release?.tag ?? "none")")
+            print("LAUNCH-CHECK updates repositories=\(UpdateService.repositories.joined(separator: ",")) network=ok latest=\(release?.tag ?? "none")")
         } catch {
-            print("LAUNCH-CHECK updates repository=\(UpdateService.repository ?? "none") network=failed \(error.localizedDescription)")
+            print("LAUNCH-CHECK updates repositories=\(UpdateService.repositories.joined(separator: ",")) network=failed \(error.localizedDescription)")
         }
         NSApp.terminate(nil)
     }

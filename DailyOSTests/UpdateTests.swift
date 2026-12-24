@@ -42,6 +42,17 @@ final class UpdateTests: XCTestCase {
         XCTAssertEqual(UpdatePolicy.decide(current: "1.0.0", release: release("nightly"), skippedVersion: nil), .upToDate)
     }
 
+    func testNewestOfSeveralRepositories() {
+        XCTAssertNil(UpdatePolicy.newest([]))
+        let old = release("v1.1.0"), new = release("v1.10.0"), building = release("v2.0.0", assets: "[]")
+        XCTAssertEqual(UpdatePolicy.newest([old, new]), new)
+        XCTAssertEqual(UpdatePolicy.newest([new, old]), new)
+        XCTAssertEqual(UpdatePolicy.newest([release("nightly"), old]), old)
+        // Published, but its disk image isn't attached yet.
+        XCTAssertEqual(UpdatePolicy.newest([building, old]), old)
+        XCTAssertEqual(UpdatePolicy.decide(current: "1.0.0", release: building, skippedVersion: nil), .upToDate)
+    }
+
     func testSchedule() {
         let now = TestCalendar.date(2026, 12, 23, 12)
         XCTAssertTrue(UpdatePolicy.isCheckDue(lastCheck: nil, now: now))

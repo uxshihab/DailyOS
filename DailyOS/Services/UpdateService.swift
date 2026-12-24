@@ -18,10 +18,11 @@ enum UpdateError: LocalizedError {
 /// Reads DailyOS's public releases on GitHub. Requests carry no personal data, no account
 /// and no identifier, and no cookies are kept.
 enum UpdateService {
-    static var repository: String? {
-        guard let name = Bundle.main.infoDictionary?["DailyOSUpdateRepository"] as? String,
-              UpdatePolicy.isValidRepository(name) else { return nil }
-        return name
+    /// Where releases are published. More than one, so updates keep coming if either of them
+    /// is private or left behind.
+    static var repositories: [String] {
+        let names = Bundle.main.infoDictionary?["DailyOSUpdateRepositories"] as? [String] ?? []
+        return names.filter(UpdatePolicy.isValidRepository)
     }
 
     private static let session: URLSession = {
@@ -30,10 +31,28 @@ enum UpdateService {
         return URLSession(configuration: configuration)
     }()
 
-    /// The newest published release, or `nil` when nothing is published or the repository
-    /// isn't public (GitHub answers both the same way).
+    /// The newest release in any of the repositories, or `nil` when nothing is published.
     static func latestRelease() async throws -> ReleaseInfo? {
-        guard let repository, let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest") else {
+        let repositories = repositories
+        guard !repositories.isEmpty else { throw UpdateError.notConfigured }
+        var found: [ReleaseInfo] = []
+        var failure: Error?
+        for repository in repositories {
+            do {
+                if let release = try await latestRelease(in: repository) { found.append(release) }
+            } catch {
+                failure = error
+            }
+        }
+        // One that can't be read doesn't matter as long as another answers with a release.
+        if found.isEmpty, let failure { throw failure }
+        return UpdatePolicy.newest(found)
+    }
+
+    /// `nil` when nothing is published or the repository isn't public: GitHub answers both
+    /// the same way.
+    private static func latestRelease(in repository: String) async throws -> ReleaseInfo? {
+        guard let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest") else {
             throw UpdateError.notConfigured
         }
         var request = URLRequest(url: url)
@@ -50,7 +69,7 @@ enum UpdateService {
 
     /// Downloads the disk image to the Downloads folder.
     static func download(_ asset: ReleaseInfo.Asset, version: String) async throws -> URL {
-        guard let repository, UpdatePolicy.isTrustedDownload(asset.downloadURL, repository: repository) else {
+        guard repositories.contains(where: { UpdatePolicy.isTrustedDownload(asset.downloadURL, repository: $0) }) else {
             throw UpdateError.untrustedDownload
         }
         let (temporary, response) = try await session.download(from: asset.downloadURL)

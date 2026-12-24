@@ -115,7 +115,7 @@ jobs:
           grep -q "break-finished done=true closed=true" launch-dock.log
           grep -q "about visible=true version=" launch-dock.log
           grep "LAUNCH-CHECK updates" launch-dock.log
-          grep -q "updates repository=uxshihab/DailyOS-Releases" launch-dock.log
+          grep -q "updates repositories=uxshihab/DailyOS,uxshihab/DailyOS-Releases" launch-dock.log
           echo "Launch checks passed"
 
       # The checks above use the demo. This is a real launch, where macOS notifications, the
@@ -246,6 +246,15 @@ jobs:
         run: |
           # A release drafted on GitHub's website creates the tag first: attach the build to it.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            # A title or notes left empty there are filled in, before the build that makes
+            # installed copies offer this version.
+            title=$(gh release view "$GITHUB_REF_NAME" --json name -q .name)
+            if [ -z "$title" ] || [ "$title" = "$GITHUB_REF_NAME" ]; then
+              gh release edit "$GITHUB_REF_NAME" --title "DailyOS ${GITHUB_REF_NAME#v}"
+            fi
+            if [ -z "$(gh release view "$GITHUB_REF_NAME" --json body -q .body | tr -d '[:space:]')" ]; then
+              gh release edit "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
+            fi
             gh release upload "$GITHUB_REF_NAME" DailyOS.dmg --clobber
           else
             gh release create "$GITHUB_REF_NAME" DailyOS.dmg \
@@ -255,8 +264,7 @@ jobs:
           gh release view "$GITHUB_REF_NAME" --json body -q .body > notes.md
           [ -s notes.md ] || cp .github/release-notes.md notes.md
 
-      # The app can't read this private repository, so it checks a public one for updates.
-      # RELEASES_TOKEN: a fine-grained token with Contents read and write on that repository only.
+      # A second copy, so installed copies still find updates if this repository goes private.
       - name: Publish update
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -264,8 +272,8 @@ jobs:
           UPDATES: uxshihab/DailyOS-Releases
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::The RELEASES_TOKEN secret is missing, so installed copies won't see this update. See the README, Publishing an update."
-            exit 1
+            echo "::notice::No RELEASES_TOKEN secret, so there's no copy in $UPDATES. Installed copies find this version here as long as this repository is public."
+            exit 0
           fi
           if gh release view "$GITHUB_REF_NAME" --repo "$UPDATES" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" DailyOS.dmg --clobber --repo "$UPDATES"
