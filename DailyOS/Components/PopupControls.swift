@@ -29,12 +29,13 @@ extension Color {
 
 extension View {
     /// A control on Liquid Glass where macOS has it (26 and later), and on `fill` before that.
-    /// On a glow card the glass is tinted, so its text stays readable over any colour.
+    /// On a glow card the glass is lightly tinted: enough to read its text over any colour,
+    /// and little enough for the glow to come through.
     @ViewBuilder
     func glassControl<S: Shape>(in shape: S, isOnGlow: Bool, fill: Color) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
-            glassEffect(.regular.tint(isOnGlow ? Color.dsGlowControl.opacity(0.45) : nil).interactive(), in: shape)
+            glassEffect(.regular.tint(isOnGlow ? Color.dsGlowControl.opacity(0.18) : nil).interactive(), in: shape)
         } else {
             background(shape.fill(fill))
         }
