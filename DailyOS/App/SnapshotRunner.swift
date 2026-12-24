@@ -29,11 +29,12 @@ enum LaunchOptions {
             UserDefaults.standard.synchronize()
             exit(0)
         }
-        guard menuBarOnly || checksSchedule else { return }
+        let isCheck = checksLaunch || checksSchedule || takesSnapshots
+        guard menuBarOnly || isCheck else { return }
         var overrides = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         if menuBarOnly { overrides[Prefs.showInDock] = false }
-        // Nobody touches the Mac that runs the check, which would count as being away.
-        if checksSchedule { overrides[Prefs.awayMinutes] = 24 * 60 }
+        // Nobody touches the Mac that runs the checks, which would count as being away.
+        if isCheck { overrides[Prefs.awayMinutes] = 24 * 60 }
         UserDefaults.standard.setVolatileDomain(overrides, forName: UserDefaults.argumentDomain)
     }
 }
