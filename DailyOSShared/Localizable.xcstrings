@@ -1777,12 +1777,12 @@
         }
       }
     },
-    "Check in from the window, the menu bar, widgets or Siri, and see how your week went." : {
+    "Check in from the window, the menu bar or Siri, and see how your week went." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "উইন্ডো, মেনু বার, উইজেট বা Siri থেকে হিসাব রাখুন, আর দেখুন সপ্তাহটা কেমন গেল।"
+            "value" : "উইন্ডো, মেনু বার বা Siri থেকে হিসাব রাখুন, আর দেখুন সপ্তাহটা কেমন গেল।"
           }
         }
       }
@@ -6547,6 +6547,16 @@
         }
       }
     },
+    "Siri & Shortcuts" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri ও শর্টকাট"
+          }
+        }
+      }
+    },
     "Size" : {
       "localizations" : {
         "bn" : {
@@ -7667,16 +7677,6 @@
         }
       }
     },
-    "Unavailable in this build" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এই বিল্ডে নেই"
-          }
-        }
-      }
-    },
     "Undo" : {
       "localizations" : {
         "bn" : {
@@ -8093,16 +8093,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "উইজেট ও শর্টকাট"
-          }
-        }
-      }
-    },
-    "Widgets for the desktop need a copy of DailyOS signed with an Apple developer team. Reminder popups don't use them and work without." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ডেস্কটপ উইজেটের জন্য Apple ডেভেলপার টিম দিয়ে সাইন করা DailyOS লাগে। রিমাইন্ডার পপআপের সঙ্গে এর সম্পর্ক নেই, সেগুলো এটা ছাড়াই চলে।"
           }
         }
       }

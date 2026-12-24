@@ -124,7 +124,7 @@ private struct HelloStep: View {
                 Feature(symbol: "bell.badge", tint: .blue, title: String(localized: "Reminders that fit your day"),
                         detail: String(localized: "Water, movement, eye breaks, meals and rest. They hold while you're away or presenting, then catch up gently."))
                 Feature(symbol: "checkmark.circle", tint: .green, title: String(localized: "Habits and history"),
-                        detail: String(localized: "Check in from the window, the menu bar, widgets or Siri, and see how your week went."))
+                        detail: String(localized: "Check in from the window, the menu bar or Siri, and see how your week went."))
                 Feature(symbol: "lock.shield", tint: .orange, title: String(localized: "Private by design"),
                         detail: String(localized: "No account and no tracking. Everything stays on this Mac, with daily backups."))
             }
