@@ -1,0 +1,118 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using DailyOS.Core;
+
+namespace DailyOS;
+
+/// <summary>`--shots folder [en-light …]` draws the app's screens with example data, without a desktop.</summary>
+public static class Shots
+{
+    public static int Run(string folder, string[] only)
+    {
+        Directory.CreateDirectory(folder);
+        Program.Configure().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        foreach (var (language, theme) in new[] { ("en", "light"), ("en", "dark"), ("bn", "light") })
+        {
+            if (only.Length > 0 && !only.Contains($"{language}-{theme}")) continue;
+            var prefs = new Preferences();
+            prefs.Set("language", language);
+            prefs.Set("userName", language == "bn" ? "শিহাব" : "Alex");
+            var store = new Store();
+            var app = new AppState(store, prefs, isDemo: true);
+            store.AddSamples(app.Now);
+            App.ApplyTheme(theme);
+            app.Plan();
+            var prefix = $"{language}-{theme}-";
+            app.ShowWindow();
+            var window = app.Window!;
+            foreach (var page in new[] { "today", "habits", "schedule", "insights", "reminders", "eyeCare", "settings" }) { window.Go(page); Save(window, folder, prefix + page); }
+            window.Go("schedule");
+            foreach (var view in new[] { L.T("Day"), L.T("Month") }) { Settle(); Press(window, view); Save(window, folder, prefix + (view == L.T("Day") ? "day" : "month")); }
+            window.Height = 3700; window.Go("settings"); Save(window, folder, prefix + "settings-all");
+            window.Height = 1900; window.Go("insights"); Save(window, folder, prefix + "insights-all");
+            window.Height = 1250; window.Go("today");
+            var draft = app.NewDraft(ReminderCategory.EyeCare);
+            draft.Apply(Core.Template.For(ReminderCategory.EyeCare).First());
+            window.EditReminder(null, draft);
+            Save(window, folder, prefix + "editor-all"); window.CloseSheet();
+            window.Height = 760;
+            window.EditReminder(null, app.NewDraft(ReminderCategory.EyeCare));
+            Save(window, folder, prefix + "editor");
+            window.EditHabit(store.Habits[0]);
+            Save(window, folder, prefix + "habit-editor");
+            window.ShowWelcome();
+            Save(window, folder, prefix + "welcome");
+            window.ShowSheet(new RestoreSheet(app, app.MakeBackup(), "DailyOS 2026-12-24.dailyosbackup"), 520);
+            Save(window, folder, prefix + "restore");
+            window.CloseSheet();
+
+            var reminder = store.Reminders.First(r => r.Kind == ReminderCategory.EyeCare);
+            app.Popups.Present(new() { Reminder = reminder.Uuid, Occurrence = app.Now, Title = reminder.Title, Body = reminder.PopupText, Category = reminder.Kind, Animation = AlertAnimation.None });
+            app.Preview(quietly: true);
+            Save(app.Popups.Window!, folder, prefix + "popup");
+            app.Popups.DismissAll();
+            app.ShowWeeklyNow();
+            Save(app.Popups.Window!, folder, prefix + "weekly");
+            app.Popups.DismissAll();
+            app.TogglePanel();
+            Save(app.Panel!, folder, prefix + "panel");
+            app.Panel!.Close();
+            app.ShowUpdate(new Release("v9.0", null, "## What's new\n- A calmer look for popups\n- Faster start\n- Fixes for multiple screens", new("https://github.com/uxshihab/DailyOS"), false, false, [new("DailyOS-Setup.exe", new("https://github.com/uxshihab/DailyOS/releases/download/v9.0/DailyOS-Setup.exe"), 1)]), activate: true);
+            Save(app.UpdateWindow!, folder, prefix + "update");
+            app.UpdateWindow!.Close();
+            app.PreviewBreak();
+            Save(app.BreakWindows[0], folder, prefix + "break");
+            app.CancelBreak();
+            window.Close();
+        }
+        for (var i = 0; i < 4; i++) { using var file = File.Create(Path.Combine(folder, $"tray-{i}.ico")); App.TrayImage(i / 3.0, i == 1, i == 3).Save(file); }
+        return 0;
+    }
+
+    static void Press(Visual root, string name) => root.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b) == name).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+    /// <summary>Lets layout and entrances finish.</summary>
+    static void Settle() { for (var i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Thread.Sleep(55); } }
+
+    static void Save(TopLevel window, string folder, string name)
+    {
+        Settle();
+        window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), PngBitmapEncoderOptions.Default);
+        Console.WriteLine(name);
+    }
+}
+
+/// <summary>`--check report.txt` waits, in the real app, for a reminder that comes due to show its popup.</summary>
+public static class Checks
+{
+    public static void Run(AppState app, string report)
+    {
+        var lines = new List<string>();
+        void Say(string text) { lines.Add($"{DateTime.Now:HH:mm:ss} {text}"); File.WriteAllLines(report, lines); }
+        var due = Cal.At(Cal.Day(app.Now), Cal.MinuteOfDay(app.Now) + 2);
+        var draft = app.NewDraft(ReminderCategory.EyeCare);
+        (draft.Title, draft.Notes) = ("20-20-20 eye break", "Look 20 feet away for 20 seconds.");
+        draft.Schedule = new() { Kind = RepeatKind.Once, StartDate = Cal.Day(due), MinuteOfDay = Cal.MinuteOfDay(due) };
+        // Nobody touches a test machine, which isn't the same as being away.
+        app.Prefs.Set("awayMinutes", 600);
+        var reminder = app.Store.Save(draft, null);
+        Say($"version {AppState.Version}, due {due:HH:mm:ss}, {app.PopupStatus}");
+        Say($"shortcut taken: {app.ShortcutTaken}, hold: {app.Hold?.ToString() ?? "none"}, idle: {Platform.Current.Idle.TotalSeconds:0}s, presenting: {Platform.Current.IsPresenting}");
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        timer.Tick += (_, _) =>
+        {
+            if (app.Popups.Cards.FirstOrDefault(c => c.Reminder == reminder.Uuid) is { } card && app.Popups.Window is { IsVisible: true } window)
+            {
+                timer.Stop();
+                Say($"POPUP after {(app.Now - due).TotalSeconds:0.0}s at {window.Position}, size {window.ClientSize}, scale {window.RenderScaling}, active: {window.IsActive}");
+                Say("PASS");
+            }
+            else if (app.Now > due.AddSeconds(90)) { timer.Stop(); Say($"FAIL: no popup. {app.PopupStatus}, hold {app.Hold}, waiting {app.Popups.Queue.Pending.Count}"); }
+        };
+        timer.Start();
+    }
+}
