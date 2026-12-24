@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- The Mac app's texts: the same keys, so both apps share one Bangla translation. -->
+    <EmbeddedResource Include="../../../DailyOSShared/Localizable.xcstrings" LogicalName="Localizable.xcstrings" />
+    <EmbeddedResource Include="Texts.windows.json" LogicalName="Texts.windows.json" />
+  </ItemGroup>
+</Project>
