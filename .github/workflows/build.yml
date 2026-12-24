@@ -110,6 +110,21 @@ jobs:
           grep -q "updates repository=uxshihab/DailyOS-Releases" launch-dock.log
           echo "Launch checks passed"
 
+      # The checks above use the demo. This is a real launch, where macOS notifications, the
+      # schedule and smart timing all take part: a reminder for the next minute has to pop up.
+      - name: Schedule check
+        run: |
+          "build/Build/Products/Debug/DailyOS.app/Contents/MacOS/DailyOS" --schedule-check > launch-schedule.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 120); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
+          kill "$PID" 2>/dev/null && echo "Timed out"
+          grep "SCHEDULE-CHECK" launch-schedule.log
+          grep -q 'planned .*status=Next popup: First' launch-schedule.log
+          grep -q 'due .*cards=\["First"\] visible=true' launch-schedule.log
+          grep -q 'screen-saver-started .*hold=asleep' launch-schedule.log
+          grep -q 'screen-saver-stopped .*hold=none' launch-schedule.log
+          grep -q 'display-kept-awake .*during=true' launch-schedule.log
+
       - name: Snapshots
         continue-on-error: true
         run: |

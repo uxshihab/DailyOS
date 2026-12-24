@@ -50,7 +50,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Menu bar** | A status item whose ring fills as the day's reminders are done (a dot while something is overdue, a check when all are done), with an optional label: next reminder time, completed count or reminders left. Click for the companion panel: today's progress, the reminder that needs attention (Done, Snooze with durations, Skip), the rest of the day, and habit check-ins. Right-click for Open, New Reminder, Settings and Quit |
 | **Menu-bar-only mode** | Settings → Menu Bar → **Show Dock icon** off: DailyOS starts in the menu bar with no Dock icon or window and stays out of ⌘-Tab. The main window opens from the panel |
 | **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
-| **Smart timing** | Holds reminders while you're away, in full screen or mirroring, then reminds you of each one you missed, with its own Done, Snooze and Skip. Time away counts as a break for eye care and movement reminders. See [Smart timing](#smart-timing) |
+| **Smart timing** | Holds reminders while you're away, in a full-screen video, call or presentation, or mirroring, then reminds you of each one you missed, with its own Done, Snooze and Skip. Time away counts as a break for eye care and movement reminders. See [Smart timing](#smart-timing) |
 | **Widgets** | **Today** (small, medium, large): progress, the reminder to act on with a Done button, what's later, habits. **Habits** (small, medium): click a habit to log it. See [Widgets and Shortcuts](#widgets-and-shortcuts) |
 | **Shortcuts and Siri** | What's Next, Complete Next Reminder (optionally one category), Snooze Next Reminder, Pause Reminders, Resume Reminders, Log Habit, Get Today's Progress, Open DailyOS. Each has Siri phrases and returns a value for your own shortcuts |
 | **Links** | `dailyos://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open DailyOS at that place, from widgets, Shortcuts or `open` in Terminal |
@@ -80,7 +80,7 @@ due and how cards stack (Foundation only, unit tested):
   cards: a newer time takes the older one's place.
 - Closing a card leaves the reminder due on Today. Answering anywhere, such as in the menu bar
   or a widget, closes its card.
-- Cards hide in full screen, while mirroring and during a guided break, and come back afterwards.
+- Cards hide during full-screen video, calls and presentations, while mirroring and during a guided break, and come back afterwards.
 - While you're typing, a popup waits for a 3-second gap, for up to a minute. DailyOS only asks
   macOS how long ago a key was pressed, never which one, so it needs no permission.
 - DailyOS must be running. Closing its window is fine, but nothing pops up after you quit it,
@@ -117,7 +117,7 @@ Configure it in **Settings → Smart Timing**.
 | When | What happens |
 |---|---|
 | **You're away**: locked, asleep, the screen saver, or no keyboard or mouse input for 5 minutes (2–15, configurable) | Reminders waiting to pop up are withdrawn, and the menu bar ring shows pause bars |
-| **A full-screen app is in front** for more than 20 seconds (presentations, video, games) | Same, so nothing pops up over your slides |
+| **A full-screen video, call or presentation is in front** for more than 20 seconds | Same, so nothing pops up over your slides. Working in an ordinary full-screen window doesn't hold anything: DailyOS tells them apart by whether the display is being kept awake |
 | **You're mirroring a display** | Same |
 | **You come back** | Reminders are planned again. A minute later, each reminder that came due in the last 3 hours of the hold arrives on its own with Done, Snooze and Skip, once per reminder at its latest time. **When I'm back** can instead send **One summary of what I missed** (no buttons) or **Stay quiet**. Withdrawn snoozes come back |
 | **Your time away was a real break** (5 minutes or more, configurable) | Eye care and movement reminders that came due while you were away are logged as done. A repeating break reminder due again within ¾ of its interval also counts |
@@ -129,7 +129,11 @@ The panel and Settings show how long you've been at your Mac since your last bre
 Focus that doesn't allow DailyOS. Sandboxed apps can't read which Focus is on without asking
 for extra permission, so DailyOS doesn't hold reminders for one.
 
-The rules live in `Models/SmartTiming.swift` (`PresenceTracker`, `CatchUpPlanner`) as plain
+macOS announces when the screen saver, a lock or sleep starts and ends. If an end goes missing, DailyOS
+notices you're back from your input, so reminders are never held for good. **Settings → Reminders** says
+what's next ("Next popup: Drink a glass of water, 3:20 PM"), or why nothing is coming.
+
+The rules live in `Models/SmartTiming.swift` (`PresenceTracker`, `AwaySignals`, `CatchUpPlanner`) as plain
 Foundation code with unit tests. `Services/PresenceMonitor.swift` samples macOS every 10
 seconds and on lock, sleep, screen saver and display events. It uses only public APIs that
 need no permission: input idle time, window bounds of the frontmost app (not titles or
@@ -204,7 +208,7 @@ only the DMGs and release notes, never the source code.
 3. CI builds that version, attaches `DailyOS.dmg` here and publishes it to `DailyOS-Releases`.
 
 Installed copies check when they open and every 6 hours after that. The popup comes forward
-without taking the keyboard, and waits while you're away, in full screen or mirroring. It shows the notes
+without taking the keyboard, and waits while you're away, in a full-screen video, call or presentation, or mirroring. It shows the notes
 up to the "Install" heading. **Download Update** saves the DMG to Downloads, and **Quit and
 Install** opens it: drag DailyOS onto Applications and choose Replace. Data and settings are
 kept. DailyOS can't replace itself, because it's sandboxed, and until builds are notarized
@@ -268,7 +272,7 @@ sample data, restores it into an empty store and checks the result is identical.
    (uploaded as an artifact, and published as a GitHub Release for `v*` tags).
 
 The checks use Debug-only launch arguments (`App/SnapshotRunner.swift`): `--demo` (in-memory
-sample data, no notification prompts), `--snapshots`, `--launch-check`, `--menu-bar-only` and
+sample data, no notification prompts), `--snapshots`, `--launch-check`, `--schedule-check` (a real launch that waits for a popup), `--menu-bar-only` and
 `--language` (saves a language for the next launch, then quits).
 
 ## Project structure

@@ -82,6 +82,46 @@ final class PresenceTrackerTests: XCTestCase {
     }
 }
 
+final class AwaySignalsTests: XCTestCase {
+    private let start = TestCalendar.date(2026, 12, 21, 9, 0)
+    private func at(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
+
+    func testInputEndsAScreenSaverThatNeverSaidItStopped() {
+        for signal in [AwaySignals.Signal.screenSaver, .displaysAsleep, .systemAsleep, .otherSession] {
+            var signals = AwaySignals()
+            signals.set(signal, true, at: start)
+            signals.dropEnded(lastInput: at(2), screenIsLocked: false, now: at(60))
+            XCTAssertTrue(signals.isAsleep, "The hand leaving the mouse isn't being back")
+            signals.dropEnded(lastInput: at(600), screenIsLocked: false, now: at(601))
+            XCTAssertFalse(signals.isAsleep, "\(signal)")
+        }
+    }
+
+    func testStaysAwayWithoutInput() {
+        var signals = AwaySignals()
+        signals.set(.screenSaver, true, at: start)
+        signals.set(.screenSaver, true, at: at(300))
+        signals.dropEnded(lastInput: at(-600), screenIsLocked: false, now: at(3600))
+        XCTAssertTrue(signals.isAsleep)
+        signals.set(.screenSaver, false, at: at(3600))
+        XCTAssertFalse(signals.isAsleep)
+    }
+
+    func testALockEndsOnlyWhenTheScreenIsUnlocked() {
+        var signals = AwaySignals()
+        signals.set(.locked, true, at: start)
+        signals.dropEnded(lastInput: at(600), screenIsLocked: true, now: at(600))
+        XCTAssertTrue(signals.isLocked, "Typing the password")
+        signals.dropEnded(lastInput: at(600), screenIsLocked: nil, now: at(600))
+        XCTAssertTrue(signals.isLocked, "macOS doesn't say")
+        signals.dropEnded(lastInput: at(1), screenIsLocked: false, now: at(1))
+        XCTAssertTrue(signals.isLocked, "Announced a moment before macOS reports it")
+        signals.dropEnded(lastInput: at(600), screenIsLocked: false, now: at(600))
+        XCTAssertFalse(signals.isLocked)
+        XCTAssertFalse(signals.isAsleep)
+    }
+}
+
 final class CatchUpPlannerTests: XCTestCase {
     private let settings = SmartTimingSettings()
     private let start = TestCalendar.date(2026, 12, 21, 9, 0)
@@ -134,6 +174,19 @@ final class CatchUpPlannerTests: XCTestCase {
         noBreaks.countAwayAsBreak = false
         let plan = CatchUpPlanner.plan(candidates: candidates, hold: hold, breakPeriod: nil, settings: noBreaks)
         XCTAssertEqual(plan.summarize.map(\.title), ["Take vitamins"], "Only the last 3 hours of a 7 hour hold")
+    }
+
+    func testAHoldThatCutsACatchUpShortCoversItToo() {
+        let candidates = [candidate(water, "Drink water", .hydration, at: 30)]
+        // Back at 40 for half a minute, then away again: the catch-up due at 41 never showed.
+        let pending = PendingCatchUp(since: at(10), due: at(41))
+        let second = HoldPeriod(reason: .locked, start: at(40.5), end: at(60))
+        XCTAssertTrue(CatchUpPlanner.plan(candidates: candidates, hold: second, breakPeriod: nil, settings: settings).isEmpty)
+        let plan = CatchUpPlanner.plan(candidates: candidates, hold: pending.extending(second), breakPeriod: nil, settings: settings)
+        XCTAssertEqual(plan.summarize.map(\.date), [at(30)])
+        // Once it has shown, a later hold stands on its own.
+        let later = HoldPeriod(reason: .locked, start: at(50), end: at(60))
+        XCTAssertEqual(pending.extending(later), later)
     }
 
     func testSnoozedReminderIsDueAtSnoozeEnd() {

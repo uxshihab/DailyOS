@@ -19,7 +19,7 @@ struct WidgetsSettingsSection: View {
     var body: some View {
         Section {
             if app.widgets?.isAvailable == true {
-                LabeledContent("Widgets") {
+                LabeledContent("Desktop widgets") {
                     Label("Ready", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                 }
@@ -27,11 +27,11 @@ struct WidgetsSettingsSection: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
-                LabeledContent("Widgets") {
-                    Label("Unavailable in this build", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                LabeledContent("Desktop widgets") {
+                    Label("Unavailable in this build", systemImage: "info.circle")
+                        .foregroundStyle(.secondary)
                 }
-                Text("Widgets share data with DailyOS through an App Group, which needs the app signed with your team. In Xcode, select the DailyOS project, then for both the **DailyOS** and **DailyOSWidgets** targets open Signing & Capabilities and choose your team (a free Apple ID works). Then build and run again.")
+                Text("Widgets for the desktop need a copy of DailyOS signed with an Apple developer team. Reminder popups don't use them and work without.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

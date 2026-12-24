@@ -36,6 +36,10 @@ struct PopupQueue {
     private(set) var pending: [String: PopupItem] = [:]
 
     var nextFire: Date? { pending.values.map(\.fireDate).min() }
+    /// The next reminder, leaving out summaries.
+    var nextReminder: PopupItem? {
+        pending.values.filter { $0.reminderID != nil }.min { ($0.fireDate, $0.identifier) < ($1.fireDate, $1.identifier) }
+    }
 
     mutating func add(_ item: PopupItem) { pending[item.identifier] = item }
 

@@ -8,10 +8,12 @@ import WidgetKit
 /// - `--snapshots`: also renders every screen in light and dark mode to PNGs, then quits.
 /// - `--launch-check`: prints how the app launched (Dock policy, window, menu bar, shortcut),
 ///   opens the main window as the panel's button would, prints again, then quits.
+/// - `--schedule-check`: a real launch with an empty store in memory; see `ScheduleCheck`.
 enum LaunchOptions {
     private static let arguments = ProcessInfo.processInfo.arguments
     static var takesSnapshots: Bool { arguments.contains("--snapshots") }
     static var checksLaunch: Bool { arguments.contains("--launch-check") }
+    static var checksSchedule: Bool { arguments.contains("--schedule-check") }
     static var isDemo: Bool { arguments.contains("--demo") || takesSnapshots || checksLaunch }
     /// `--menu-bar-only`: start without the Dock icon, without saving that preference.
     /// (Passing `-showInDock NO` instead makes AppKit treat "NO" as a document to open.)
@@ -20,16 +22,18 @@ enum LaunchOptions {
     /// Applies launch-only preference overrides in the volatile argument domain.
     static func applyOverrides() {
         // Each check shows up in the log as it happens, so a hang shows where it stopped.
-        if isDemo { setvbuf(stdout, nil, _IOLBF, 0) }
+        if isDemo || checksSchedule { setvbuf(stdout, nil, _IOLBF, 0) }
         // `--language bn`: saves a language as Settings does, for the next launch, and quits.
         if let index = arguments.firstIndex(of: "--language"), arguments.indices.contains(index + 1) {
             (AppLanguage(rawValue: arguments[index + 1]) ?? .system).save()
             UserDefaults.standard.synchronize()
             exit(0)
         }
-        guard menuBarOnly else { return }
+        guard menuBarOnly || checksSchedule else { return }
         var overrides = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-        overrides[Prefs.showInDock] = false
+        if menuBarOnly { overrides[Prefs.showInDock] = false }
+        // Nobody touches the Mac that runs the check, which would count as being away.
+        if checksSchedule { overrides[Prefs.awayMinutes] = 24 * 60 }
         UserDefaults.standard.setVolatileDomain(overrides, forName: UserDefaults.argumentDomain)
     }
 }

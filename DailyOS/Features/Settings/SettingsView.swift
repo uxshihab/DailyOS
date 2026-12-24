@@ -299,7 +299,7 @@ private struct NotificationSettingsSection: View {
 
     private var status: String {
         if !notificationsEnabled { return String(localized: "Reminders are off") }
-        return usesPopups ? String(localized: "No permission needed") : String(localized: "\(notifications.pendingCount) notifications scheduled")
+        return usesPopups ? app.popupStatus : String(localized: "\(notifications.pendingCount) notifications scheduled")
     }
 
     private var popupOptions: some View {
