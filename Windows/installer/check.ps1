@@ -21,6 +21,10 @@ function Shot($name) {
   $image = New-Object System.Drawing.Bitmap $b.Width, $b.Height
   [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $image.Save("$Out\$name.png")
+  # In the log as well, for those who can read it but can't download files.
+  $memory = New-Object IO.MemoryStream
+  $image.Save($memory, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+  Write-Host "PICTURE $name $([Convert]::ToBase64String($memory.ToArray()))"
 }
 function Running { @(Get-Process DailyOS -ErrorAction SilentlyContinue).Count }
 function Until($what, $seconds, $test) {

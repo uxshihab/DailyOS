@@ -38,6 +38,7 @@ public sealed partial class AppState
         (Store, Prefs, IsDemo) = (store, prefs, isDemo);
         Current = this;
         L.Use(prefs.Text("language") is { Length: > 0 } language ? language : "system");
+        App.ApplyFont();
         Popups = new(this);
         Popups.Due += PopUp;
         store.Changed += () => { Plan(); QueueChange(); };
