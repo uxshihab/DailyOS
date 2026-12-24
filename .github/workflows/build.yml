@@ -183,6 +183,7 @@ jobs:
         if: always() && inputs.screenshots
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: snapshots
           path: snapshots
           if-no-files-found: ignore
@@ -191,6 +192,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: xcodebuild-logs
           path: |
             build.log
@@ -236,6 +238,7 @@ jobs:
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: DailyOS-${{ github.run_number }}
           path: DailyOS.dmg
 
