@@ -47,7 +47,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Schedule** | Day (hour by hour), Week (repeating reminders grouped per day) and Month (category dots and completion) views, with previous / today / next navigation |
 | **Insights** | Daily completion bars, completed vs skipped vs missed donut, category performance, 8-week consistency line, habit streaks (Swift Charts) |
 | **Settings** | General (name, launch at login), Appearance (system / light / dark), Reminders (popup or macOS notification, sample), Sound (default, preview, volume), Animation (style, live preview), reminder defaults, quiet hours, data management |
-| **Menu bar** | A status item whose ring fills as the day's reminders are done (a dot while something is overdue, a check when all are done), with an optional label: next reminder time, completed count or reminders left. Click for the companion panel: today's progress, the reminder that needs attention (Done, Snooze with durations, Skip), the rest of the day, and habit check-ins. Right-click for Open, New Reminder, Settings and Quit |
+| **Menu bar** | A status item whose ring fills as the day's reminders are done (a check when all are), with an optional label: time until the next reminder ("in 12 min"), completed count or reminders left. Click for the companion panel: today's progress, the next reminder and how long until it, the rest of the day, and habit check-ins. Missed reminders don't pile up here; they wait on Today. Right-click for Open, New Reminder, Settings and Quit |
 | **Menu-bar-only mode** | Settings → Menu Bar → **Show Dock icon** off: DailyOS starts in the menu bar with no Dock icon or window and stays out of ⌘-Tab. The main window opens from the panel |
 | **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
 | **Smart timing** | Holds reminders while you're away, in a full-screen video, call or presentation, or mirroring, then reminds you of each one you missed, with its own Done, Snooze and Skip. Time away counts as a break for eye care and movement reminders. See [Smart timing](#smart-timing) |
@@ -78,6 +78,8 @@ due and how cards stack (Foundation only, unit tested):
 
 - Up to three cards show at once and the rest wait their turn. A reminder never has two
   cards: a newer time takes the older one's place.
+- A reminder can be answered from its time on, never before: Done, Snooze and Skip only show once it's due
+  (`canAct(at:)`), on Today and Schedule, in the menu bar panel, widgets and Shortcuts alike.
 - Closing a card leaves the reminder due on Today. Answering anywhere, such as in the menu bar
   or a widget, closes its card.
 - Cards hide during full-screen video, calls and presentations, while mirroring and during a guided break, and come back afterwards.
@@ -161,8 +163,8 @@ unavailable. Everything else works without a team.
 
 **Shortcuts and Siri** use App Intents in the app itself (`DailyOS/Intents/`). The actions run
 inside DailyOS against your real data; if DailyOS isn't running, macOS starts it. They share
-one rule with the widgets and the menu bar panel: the reminder to act on is the earliest
-overdue one, else the next one due (`WidgetSnapshot.queue`). Phrases include "What's next in
+one rule with the widgets: they act on the earliest reminder whose time has come
+(`WidgetSnapshot.actionable`), and say what's next when nothing is due yet. Phrases include "What's next in
 DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doing in DailyOS".
 **Settings → Widgets & Shortcuts** lists them.
 
@@ -333,8 +335,9 @@ History (`ReminderLog`) is kept when a reminder is deleted, so Insights stay acc
 - [ ] Settings → General → Language → **বাংলা** → **Reopen Now**: DailyOS closes, opens again in Bangla, and reminders keep coming. Switch back the same way
 - [ ] Light, dark and system appearance
 - [ ] Resize the window from the minimum size (920×620) to full screen; Today and Insights switch between one and two columns
-- [ ] Menu bar: the ring fills as you complete reminders; each **Menu bar shows** option updates the label
-- [ ] Panel: Done, Snooze (and its durations), Skip, the later-today checkmarks and habit chips all update Today immediately
+- [ ] Menu bar: the ring fills as you complete reminders; each **Menu bar shows** option updates the label; "Time until the next reminder" counts down
+- [ ] Panel: the next reminder counts down each minute, with no Done, Snooze or Skip before its time; a snoozed one has them, and they and the habit chips update Today immediately
+- [ ] Today and Schedule: a reminder still ahead has no checkmark, Snooze or Skip; they appear when its time comes
 - [ ] Right-click the menu bar item: Open DailyOS, New Reminder, Settings and Quit
 - [ ] Press ⌃⌥D in another app to open and close the panel; record a new shortcut; try one another app already uses
 - [ ] Turn off **Show Dock icon**, quit and relaunch: no Dock icon or window; Open DailyOS from the panel works

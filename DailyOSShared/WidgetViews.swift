@@ -285,7 +285,7 @@ private struct AllDoneLabel: View {
     }
 }
 
-/// A reminder with a Done button (a circle that completes it).
+/// A reminder with a Done button (a circle that completes it) once its time has come.
 struct WidgetReminderRow: View {
     let item: WidgetSnapshot.Item
     let now: Date
@@ -306,24 +306,26 @@ struct WidgetReminderRow: View {
             }
             Spacer(minLength: 4)
             if !emphasized { DueText(item: item, now: now) }
-            Button(intent: CompleteReminderFromWidgetIntent(reminderID: item.reminderID, occurrence: item.occurrence)) {
-                if emphasized {
-                    Label("Done", systemImage: "checkmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(item.category.color))
-                        .contentShape(Capsule())
-                } else {
-                    Image(systemName: "circle")
-                        .font(.system(size: 16))
-                        .foregroundStyle(.secondary)
-                        .contentShape(Circle())
+            if item.canAct(at: now) {
+                Button(intent: CompleteReminderFromWidgetIntent(reminderID: item.reminderID, occurrence: item.occurrence)) {
+                    if emphasized {
+                        Label("Done", systemImage: "checkmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(item.category.color))
+                            .contentShape(Capsule())
+                    } else {
+                        Image(systemName: "circle")
+                            .font(.system(size: 16))
+                            .foregroundStyle(.secondary)
+                            .contentShape(Circle())
+                    }
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Mark \(item.title) as done")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Mark \(item.title) as done")
         }
     }
 }

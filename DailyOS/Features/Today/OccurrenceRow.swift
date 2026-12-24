@@ -11,6 +11,7 @@ struct OccurrenceRow: View {
 
     private var reminder: Reminder { occurrence.reminder }
     private var category: ReminderCategory { reminder.category }
+    private var canToggle: Bool { occurrence.isDone || occurrence.canAct(at: now) }
 
     var body: some View {
         HStack(alignment: .top, spacing: DS.Spacing.m) {
@@ -42,7 +43,7 @@ struct OccurrenceRow: View {
                 }
                 Spacer(minLength: DS.Spacing.s)
 
-                if isHovering && !occurrence.isResolved {
+                if isHovering && !occurrence.isResolved && occurrence.canAct(at: now) {
                     Button { app.snooze(reminder, occurrence: occurrence.date) } label: {
                         Image(systemName: "zzz")
                     }
@@ -55,6 +56,10 @@ struct OccurrenceRow: View {
                 CompletionButton(isDone: occurrence.isDone, tint: category.color) {
                     withAnimation(.snappy) { app.toggleCompletion(occurrence) }
                 }
+                // Before its time only the space is there, so the rows still line up.
+                .opacity(canToggle ? 1 : 0)
+                .disabled(!canToggle)
+                .accessibilityHidden(!canToggle)
             }
             .padding(.vertical, DS.Spacing.s)
             .padding(.horizontal, DS.Spacing.s)
@@ -64,7 +69,7 @@ struct OccurrenceRow: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovering = hovering } }
-        .contextMenu { OccurrenceMenuItems(occurrence: occurrence) }
+        .contextMenu { OccurrenceMenuItems(occurrence: occurrence, now: now) }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Edit Reminder") { app.edit(reminder) }
     }
@@ -107,7 +112,7 @@ struct OccurrenceRow: View {
 
     private var actionsMenu: some View {
         Menu {
-            OccurrenceMenuItems(occurrence: occurrence)
+            OccurrenceMenuItems(occurrence: occurrence, now: now)
         } label: {
             Image(systemName: "ellipsis")
         }
@@ -121,20 +126,23 @@ struct OccurrenceRow: View {
     }
 }
 
-/// Shared actions for an occurrence (row menu and context menu).
+/// Shared actions for an occurrence (row menu and context menu). Before its time there's
+/// nothing to answer yet, only the reminder itself to change.
 struct OccurrenceMenuItems: View {
     let occurrence: ReminderOccurrence
+    let now: Date
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let reminder = occurrence.reminder
+        let canAct = occurrence.canAct(at: now)
         if occurrence.isResolved || occurrence.status == .snoozed {
             Button("Undo", systemImage: "arrow.uturn.backward") { app.undo(reminder, occurrence: occurrence.date) }
         }
-        if !occurrence.isDone {
+        if canAct && !occurrence.isDone {
             Button("Mark as Done", systemImage: "checkmark.circle") { app.complete(reminder, occurrence: occurrence.date) }
         }
-        if !occurrence.isResolved {
+        if canAct && !occurrence.isResolved {
             Button("Skip", systemImage: "forward.end") { app.skip(reminder, occurrence: occurrence.date) }
             Menu("Snooze", systemImage: "zzz") {
                 ForEach(ReminderDraft.snoozeOptions, id: \.self) { minutes in
@@ -144,7 +152,7 @@ struct OccurrenceMenuItems: View {
                 }
             }
         }
-        Divider()
+        if canAct || occurrence.log != nil { Divider() }
         Button("Edit Reminder…", systemImage: "pencil") { app.edit(reminder) }
         Button("Disable Reminder", systemImage: "bell.slash") { app.setEnabled(false, for: reminder) }
     }

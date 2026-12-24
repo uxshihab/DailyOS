@@ -201,16 +201,6 @@
         }
       }
     },
-    "%lld due" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldটির সময় হয়েছে"
-          }
-        }
-      }
-    },
     "%lld entries, %@" : {
       "localizations" : {
         "bn" : {
@@ -675,16 +665,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld/%lld হয়েছে"
-          }
-        }
-      }
-    },
-    ", overdue" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ", সময় পেরিয়েছে"
           }
         }
       }
@@ -4067,6 +4047,16 @@
         }
       }
     },
+    "Marks the DailyOS reminder that's due as done, starting with the earliest. Reminders still ahead are left alone. Choose a category to complete only that kind, for example Hydration after a glass of water." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "যে DailyOS রিমাইন্ডারের সময় হয়েছে সেটিকে হয়েছে বলে চিহ্নিত করে, সবচেয়ে আগেরটি থেকে। যেগুলোর সময় হয়নি সেগুলো যেমন আছে তেমনই থাকে। শুধু এক ধরনের রিমাইন্ডার শেষ করতে বিভাগ বেছে নিন, যেমন পানি খাওয়ার পর “পানি পান”।"
+          }
+        }
+      }
+    },
     "Marks the reminder as done" : {
       "localizations" : {
         "bn" : {
@@ -4083,16 +4073,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "রিমাইন্ডারটি হয়নি বলে চিহ্নিত করে"
-          }
-        }
-      }
-    },
-    "Marks your next DailyOS reminder as done: the earliest overdue one, else the next one due. Choose a category to complete only that kind, for example Hydration after a glass of water." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "পরের DailyOS রিমাইন্ডারকে হয়েছে বলে চিহ্নিত করে: সময় পেরোনো সবচেয়ে আগেরটি, না থাকলে পরেরটি। শুধু এক ধরনের রিমাইন্ডার শেষ করতে বিভাগ বেছে নিন, যেমন পানি খাওয়ার পর “পানি পান”।"
           }
         }
       }
@@ -4377,16 +4357,6 @@
         }
       }
     },
-    "Next reminder time" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "পরের রিমাইন্ডারের সময়"
-          }
-        }
-      }
-    },
     "Next week" : {
       "localizations" : {
         "bn" : {
@@ -4503,6 +4473,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "কিছু মেলেনি"
+          }
+        }
+      }
+    },
+    "No more reminders today" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজ আর কোনো রিমাইন্ডার নেই"
           }
         }
       }
@@ -4693,6 +4673,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আজকের জন্য আর কিছু নেই।"
+          }
+        }
+      }
+    },
+    "Nothing is due yet. Next: %@ at %@." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখনো কোনোটির সময় হয়নি। এরপর: %1$@, %2$@।"
           }
         }
       }
@@ -6747,12 +6737,12 @@
         }
       }
     },
-    "Snoozes your next DailyOS reminder." : {
+    "Snoozes the DailyOS reminder that's due." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "পরের DailyOS রিমাইন্ডার স্নুজ করে।"
+            "value" : "যে DailyOS রিমাইন্ডারের সময় হয়েছে সেটি স্নুজ করে।"
           }
         }
       }
@@ -7407,6 +7397,16 @@
         }
       }
     },
+    "Time until the next reminder" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পরের রিমাইন্ডার কতক্ষণ পরে"
+          }
+        }
+      }
+    },
     "Title" : {
       "localizations" : {
         "bn" : {
@@ -7677,12 +7677,12 @@
         }
       }
     },
-    "Up next" : {
+    "Up next · %@" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এরপর"
+            "value" : "এরপর · %@"
           }
         }
       }
@@ -8347,7 +8347,7 @@
         }
       }
     },
-    "next at %@" : {
+    "next one %@" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
@@ -8503,16 +8503,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "© 2026 DailyOS। এটি চিকিৎসা যন্ত্র নয়: DailyOS কোনো রোগ নির্ণয় বা চিকিৎসা করে না।"
-          }
-        }
-      }
-    },
-    "· %lld overdue" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· %lldটির সময় পেরিয়েছে"
           }
         }
       }

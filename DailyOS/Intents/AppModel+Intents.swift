@@ -2,8 +2,8 @@ import AppIntents
 import Foundation
 
 /// What Shortcuts and Siri actions do, written against the app model so the same rules
-/// serve the widgets, the menu bar panel and these actions: the reminder to act on is the
-/// earliest overdue one, else the next one due.
+/// serve the widgets and these actions: they act on the earliest reminder whose time has
+/// come, and never on one that's still ahead.
 extension AppModel {
     func todayForIntents(now: Date = Date()) -> WidgetSnapshot.Day {
         (widgets ?? WidgetBridge(app: self, store: nil)).makeSnapshot(now: now).day(at: now)
@@ -19,8 +19,9 @@ extension AppModel {
     func completeNext(category: ReminderCategory?, now: Date = Date()) -> String {
         let day = todayForIntents(now: now)
         let candidates = category.map { wanted in day.items.filter { $0.category == wanted } } ?? day.items
-        guard let item = WidgetSnapshot.queue(candidates, at: now).first,
+        guard let item = WidgetSnapshot.actionable(candidates, at: now),
               let reminder = reminderStore.reminder(with: item.reminderID) else {
+            if let next = WidgetSnapshot.queue(candidates, at: now).first { return notDueText(next) }
             if let category { return String(localized: "There are no \(category.title.lowercased()) reminders left today.") }
             return String(localized: "There's nothing left to do today.")
         }
@@ -31,12 +32,18 @@ extension AppModel {
 
     func snoozeNext(minutes: Int, now: Date = Date()) -> String {
         let day = todayForIntents(now: now)
-        guard let item = day.focus, let reminder = reminderStore.reminder(with: item.reminderID) else {
+        guard let item = WidgetSnapshot.actionable(day.items, at: now),
+              let reminder = reminderStore.reminder(with: item.reminderID) else {
+            if let next = day.focus { return notDueText(next) }
             return String(localized: "There's nothing left to snooze today.")
         }
         let duration = min(max(minutes, 1), 240)
         snooze(reminder, occurrence: item.occurrence, minutes: duration)
         return String(localized: "Snoozed \(item.title) for \(Formatters.duration(minutes: duration)).")
+    }
+
+    private func notDueText(_ next: WidgetSnapshot.Item) -> String {
+        String(localized: "Nothing is due yet. Next: \(next.title) at \(Formatters.time(next.dueDate)).")
     }
 
     func logHabit(id: UUID, now: Date = Date()) throws -> String {

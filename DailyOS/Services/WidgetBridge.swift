@@ -77,13 +77,13 @@ final class WidgetBridge {
 
     // MARK: Widget presses
 
-    /// Applies one press. Returns `false` if its reminder or habit no longer exists or the
-    /// reminder was already handled.
+    /// Applies one press. Returns `false` if its reminder or habit no longer exists, or the
+    /// reminder was already handled or isn't due yet.
     @discardableResult
     func apply(_ action: WidgetAction) -> Bool {
         switch action {
         case .complete(let id, let occurrence):
-            guard let reminder = app.reminderStore.reminder(with: id) else { return false }
+            guard occurrence <= Date(), let reminder = app.reminderStore.reminder(with: id) else { return false }
             if let log = app.reminderStore.existingLog(for: reminder, occurrence: occurrence),
                log.status == .completed || log.status == .skipped {
                 return false
