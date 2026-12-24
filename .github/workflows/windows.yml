@@ -1,0 +1,88 @@
+name: Windows
+
+# Like the Mac build, never on an ordinary push: for a tagged version, or when started by hand.
+on:
+  push:
+    tags: ["v*"]
+    branches: [windows] # Until this file is on main, it can't be started by hand.
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Check the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -q "<Version>${GITHUB_REF_NAME#v}</Version>" Windows/Directory.Build.props || { echo "::error::Windows/Directory.Build.props has another version than $GITHUB_REF_NAME"; exit 1; }
+      - name: Test
+        run: dotnet run --project Windows/tests/DailyOS.Tests
+      - name: Build the installer
+        run: sudo apt-get install -yq nsis > /dev/null && Windows/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DailyOS-Setup
+          path: Windows/out/DailyOS-Setup.exe
+          compression-level: 0
+          retention-days: 7
+
+  check:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DailyOS-Setup
+      - name: Install, use, update and uninstall
+        shell: pwsh
+        run: Windows/installer/check.ps1 -Setup .\DailyOS-Setup.exe -Out pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-pictures
+          path: pictures
+          retention-days: 7
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DailyOS-Setup
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The Mac build makes the release when a tag is pushed without one.
+          for i in $(seq 40); do
+            if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" DailyOS-Setup.exe --clobber
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::There's no release for $GITHUB_REF_NAME"; exit 1

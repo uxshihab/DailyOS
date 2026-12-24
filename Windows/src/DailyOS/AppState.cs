@@ -10,8 +10,7 @@ public sealed partial class AppState
 {
     public static AppState Current { get; private set; } = null!;
     public static string Version => typeof(AppState).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.0.0";
-    public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DailyOS");
-    public static string BackupFolder => Path.Combine(Folder, "Backups");
+    public static string BackupFolder => Path.Combine(Program.DataFolder, "Backups");
 
     public Store Store { get; }
     public Preferences Prefs { get; }
