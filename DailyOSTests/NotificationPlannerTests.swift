@@ -38,6 +38,33 @@ final class NotificationPlannerTests: XCTestCase {
         XCTAssertTrue(planner.plan(reminders: [late], handledKeys: [], quietHours: quiet, now: now).isEmpty)
     }
 
+    func testQuietHoursSayWhenTheyEnd() {
+        let night = QuietHours(isEnabled: true, startMinutes: 22 * 60, endMinutes: 7 * 60)
+        XCTAssertEqual(night.end(after: TestCalendar.date(2026, 12, 21, 23), calendar: calendar), TestCalendar.date(2026, 12, 22, 7))
+        XCTAssertEqual(night.end(after: TestCalendar.date(2026, 12, 21, 6, 59), calendar: calendar), TestCalendar.date(2026, 12, 21, 7))
+        XCTAssertNil(night.end(after: now, calendar: calendar))
+        // Set for the day by mistake.
+        let day = QuietHours(isEnabled: true, startMinutes: 10 * 60, endMinutes: 19 * 60)
+        XCTAssertEqual(day.end(after: now, calendar: calendar), TestCalendar.date(2026, 12, 21, 19))
+        XCTAssertNil(QuietHours(isEnabled: false, startMinutes: 10 * 60, endMinutes: 19 * 60).end(after: now, calendar: calendar))
+    }
+
+    func testQuietHoursCoverageOfASchedule() {
+        let quiet = QuietHours(isEnabled: true, startMinutes: 22 * 60, endMinutes: 7 * 60)
+        XCTAssertEqual(quiet.coverage(of: ReminderSchedule(kind: .daily, hour: 23)), .all)
+        XCTAssertEqual(quiet.coverage(of: ReminderSchedule(kind: .daily, hour: 7)), .none)
+        let early = ReminderSchedule(kind: .interval, intervalMinutes: 60, windowStartMinutes: 6 * 60, windowEndMinutes: 9 * 60)
+        XCTAssertEqual(early.minutesOfDay, [360, 420, 480, 540])
+        XCTAssertEqual(quiet.coverage(of: early), .some)
+        XCTAssertEqual(QuietHours.disabled.coverage(of: early), .none)
+        // The same times the reminder is planned for.
+        let day = TestCalendar.date(2026, 12, 21)
+        var schedule = early
+        schedule.startDate = day
+        let planned = RecurrenceEngine(calendar: calendar).occurrences(of: schedule, on: day)
+        XCTAssertEqual(planned.map { calendar.minuteOfDay(for: $0) }, early.minutesOfDay)
+    }
+
     func testLimitKeepsSoonest() {
         let hourly = reminder(ReminderSchedule(kind: .interval, startDate: TestCalendar.date(2026, 12, 1),
                                                intervalMinutes: 30, windowStartMinutes: 0, windowEndMinutes: 23 * 60))

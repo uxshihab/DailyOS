@@ -63,7 +63,12 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let start = calendar.startOfDay(for: now)
         let occurrences = OccurrenceBuilder.occurrences(on: now, reminders: app.reminderStore.allReminders(),
                                                         logs: app.reminderStore.logs(from: start, to: calendar.endOfDay(for: start)))
-        status = MenuBarStatus(states: occurrences.map(\.state), now: now)
+        let quietHours = Prefs.quietHours()
+        status = MenuBarStatus(states: occurrences.map { occurrence in
+            var state = occurrence.state
+            state.isSilenced = occurrence.isSilenced(by: quietHours)
+            return state
+        }, now: now)
         redraw(now: now)
     }
 
@@ -71,7 +76,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         guard let button = statusItem.button else { return }
         let style = MenuBarLabelStyle(rawValue: UserDefaults.standard.string(forKey: Prefs.menuBarLabel) ?? "") ?? .nextReminder
         button.image = StatusIcon.image(progress: status.progress, isAllDone: status.isAllDone,
-                                        isHeld: app.holdReason != nil || app.isPaused)
+                                        isHeld: app.holdReason != nil || app.isPaused || app.quietText != nil)
         if let label = status.label(style: style, now: now) {
             button.title = label
             button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
@@ -79,7 +84,8 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             button.title = ""
         }
         let held = app.pauseText.map { String(localized: ", reminders paused \($0)") }
-            ?? app.holdReason.map { String(localized: ", reminders on hold \($0.phrase)") } ?? ""
+            ?? app.holdReason.map { String(localized: ", reminders on hold \($0.phrase)") }
+            ?? app.quietText.map { ", \($0)" } ?? ""
         button.setAccessibilityLabel(status.accessibilityDescription(now: now) + held)
     }
 
@@ -177,7 +183,7 @@ extension ReminderOccurrence {
 }
 
 /// Draws the menu bar icon: a progress ring that fills through the day, a check when
-/// everything is done and pause bars while reminders are held. It's a template image, so
+/// everything is done and pause bars while reminders are held, paused or in quiet hours. It's a template image, so
 /// macOS tints it for light, dark and highlighted menu bars.
 enum StatusIcon {
     static func image(progress: Double, isAllDone: Bool, isHeld: Bool = false) -> NSImage {

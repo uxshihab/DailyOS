@@ -70,6 +70,13 @@ struct ReminderSchedule: Hashable, Codable {
         return (windowEndMinutes - windowStartMinutes) / max(intervalMinutes, Self.minimumInterval) + 1
     }
 
+    /// Every minute of the day this schedule fires.
+    var minutesOfDay: [Int] {
+        guard kind == .interval else { return [minuteOfDay] }
+        let start = max(windowStartMinutes, 0), step = max(intervalMinutes, Self.minimumInterval)
+        return (0..<min(max(occurrencesPerDay, 0), Self.maximumDailyOccurrences)).map { start + $0 * step }
+    }
+
     /// Earliest minute of the day this schedule fires; used to sort lists.
     var firstMinuteOfDay: Int { kind == .interval ? windowStartMinutes : minuteOfDay }
 

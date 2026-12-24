@@ -24,6 +24,8 @@ private struct MenuBarPanelContent: View {
     @Query private var logs: [ReminderLog]
     @Query(sort: [SortDescriptor(\Habit.sortOrder), SortDescriptor(\Habit.createdAt)]) private var habits: [Habit]
 
+    private var quietHours = QuietHoursSetting()
+
     private let maxLaterRows = 3
     private let maxHabits = 4
 
@@ -38,17 +40,18 @@ private struct MenuBarPanelContent: View {
         let all = OccurrenceBuilder.occurrences(on: now, reminders: reminders, logs: logs)
         let status = MenuBarStatus(states: all.map(\.state), now: now)
         let queue = all.filter { !$0.isResolved && $0.state.dueDate > now }.sorted { $0.state.dueDate < $1.state.dueDate }
-        let next = queue.first
-        let later = Array(queue.dropFirst())
+        // The next one to pop up; those in quiet hours are only listed.
+        let next = queue.first { !$0.isSilenced(by: quietHours.value) } ?? queue.first
+        let later = queue.filter { $0.id != next?.id }
         let todaysHabits = habits.filter { !$0.isArchived && $0.progress().isScheduled(on: now) }
 
         let sections = VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-            PausedCard()
+            PausedCard(now: now)
             NotificationHealthCard(notifications: app.notifications, style: .compact, blockingOnly: true)
             if reminders.isEmpty {
                 welcome
             } else if let next {
-                NextCard(occurrence: next, now: now)
+                NextCard(occurrence: next, now: now, isSilenced: next.isSilenced(by: quietHours.value))
             } else {
                 allClear(status)
             }
@@ -264,29 +267,29 @@ private struct MoreButtonStyle: ButtonStyle {
 private struct NextCard: View {
     let occurrence: ReminderOccurrence
     let now: Date
+    let isSilenced: Bool
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let reminder = occurrence.reminder
 
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: DS.Spacing.m) {
-                CategoryTile(category: reminder.category)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(reminder.title)
-                        .font(.system(size: 15, weight: .semibold))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(timing)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+            // Side by side when there's room; a long title or time goes one above the other.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.m) {
+                    CategoryTile(category: reminder.category)
+                    title(lines: 1)
+                    Spacer(minLength: DS.Spacing.s)
+                    countdown
                 }
-                Spacer(minLength: 0)
-                Text(Formatters.countdown(from: now, to: occurrence.state.dueDate))
-                    .font(.system(size: 17, weight: .bold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .fixedSize()
+                HStack(spacing: DS.Spacing.m) {
+                    CategoryTile(category: reminder.category)
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        title(lines: 2)
+                        countdown
+                    }
+                    Spacer(minLength: 0)
+                }
             }
             if occurrence.canAct(at: now) {
                 ReminderActionRow(snoozeMinutes: reminder.snoozeMinutes, doneIsDefault: true) {
@@ -301,6 +304,34 @@ private struct NextCard: View {
         .padding(14)
         .glowCard(reminder.category.glow)
         .contextMenu { OccurrenceMenuItems(occurrence: occurrence, now: now) }
+    }
+
+    private func title(lines: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(occurrence.reminder.title)
+                .font(.system(size: 15, weight: .semibold))
+                .lineLimit(lines)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(timing)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder private var countdown: some View {
+        if isSilenced {
+            Label("Quiet hours", systemImage: "moon.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .fixedSize()
+        } else {
+            Text(Formatters.countdown(from: now, to: occurrence.state.dueDate))
+                .font(.system(size: 17, weight: .bold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .fixedSize()
+        }
     }
 
     private var timing: String {
@@ -323,6 +354,7 @@ private struct LaterRow: View {
                 .font(.system(size: 13))
                 .lineLimit(1)
             Spacer(minLength: DS.Spacing.s)
+            QuietMark(occurrence: occurrence)
             Text(Formatters.time(occurrence.state.dueDate))
                 .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(.secondary)

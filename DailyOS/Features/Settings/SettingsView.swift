@@ -69,9 +69,9 @@ struct SettingsView: View {
         }
         .onChange(of: delivery) { _, _ in Task { await app.deliveryChanged() } }
         .onChange(of: soundsEnabled) { _, _ in app.scheduleNotificationRefresh() }
-        .onChange(of: quietHoursEnabled) { _, _ in app.scheduleNotificationRefresh() }
-        .onChange(of: quietStart) { _, _ in app.scheduleNotificationRefresh() }
-        .onChange(of: quietEnd) { _, _ in app.scheduleNotificationRefresh() }
+        .onChange(of: quietHoursEnabled) { _, _ in app.quietHoursChanged() }
+        .onChange(of: quietStart) { _, _ in app.quietHoursChanged() }
+        .onChange(of: quietEnd) { _, _ in app.quietHoursChanged() }
         .confirmationDialog("Erase all DailyOS data?", isPresented: $confirmErase) {
             Button("Erase All Data", role: .destructive) { app.eraseAllData() }
         } message: {
@@ -194,6 +194,11 @@ struct SettingsView: View {
                 .disabled(!quietHoursEnabled)
             DatePicker("Until", selection: $quietEnd.asTime, displayedComponents: .hourAndMinute)
                 .disabled(!quietHoursEnabled)
+            if quietHoursEnabled, let text = app.quietText {
+                Label("\(text). Nothing pops up now.", systemImage: "moon.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
         } header: {
             Text("Quiet Hours")
         } footer: {

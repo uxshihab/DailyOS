@@ -79,13 +79,32 @@ struct QuietHours: Equatable {
     static let disabled = QuietHours(isEnabled: false, startMinutes: 22 * 60, endMinutes: 7 * 60)
 
     func contains(_ date: Date, calendar: Calendar = .current) -> Bool {
+        contains(minuteOfDay: calendar.minuteOfDay(for: date))
+    }
+
+    func contains(minuteOfDay minute: Int) -> Bool {
         guard isEnabled, startMinutes != endMinutes else { return false }
-        let minute = calendar.minuteOfDay(for: date)
         if startMinutes < endMinutes {
             return minute >= startMinutes && minute < endMinutes
         }
         // Window wraps past midnight, e.g. 22:00–07:00.
         return minute >= startMinutes || minute < endMinutes
+    }
+
+    /// When the quiet hours going on at `now` end, or `nil` outside them.
+    func end(after now: Date, calendar: Calendar = .current) -> Date? {
+        guard contains(now, calendar: calendar) else { return nil }
+        return calendar.nextDate(after: now, matching: DateComponents(hour: endMinutes / 60, minute: endMinutes % 60),
+                                 matchingPolicy: .nextTime)
+    }
+
+    enum Coverage { case none, some, all }
+
+    /// How many of a schedule's times fall in quiet hours, and so won't pop up.
+    func coverage(of schedule: ReminderSchedule) -> Coverage {
+        let times = schedule.minutesOfDay
+        let quiet = times.filter { contains(minuteOfDay: $0) }.count
+        return quiet == 0 ? .none : (quiet == times.count ? .all : .some)
     }
 }
 

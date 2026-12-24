@@ -42,6 +42,14 @@ final class MenuBarStatusTests: XCTestCase {
         XCTAssertFalse(missed.isAllDone)
     }
 
+    func testCountsDownToTheNextOneThatPopsUp() {
+        var quiet = state(13)
+        quiet.isSilenced = true
+        let status = MenuBarStatus(states: [quiet, state(15)], now: now)
+        XCTAssertEqual(status.label(style: .nextReminder, now: now), "in 3 hr", "13:00 is in quiet hours")
+        XCTAssertEqual(status.remaining, 2, "It's still on the list")
+    }
+
     func testCountdownFollowsTheClock() {
         let due = TestCalendar.date(2026, 12, 21, 12, 12)
         func text(_ minute: Int, _ second: Double) -> String {

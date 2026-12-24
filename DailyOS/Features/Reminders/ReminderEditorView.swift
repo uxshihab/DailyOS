@@ -158,6 +158,7 @@ struct ReminderEditorView: View {
                 }
             }
             IssueList(issues: draft.issues(for: .schedule, in: issues))
+            QuietHoursNote(schedule: draft.schedule)
         }
     }
 
