@@ -3,6 +3,7 @@
 - Reminders now pop up in DailyOS's own animated cards, with Done, Snooze and Skip. No notification permission needed
 - Popups wait for a gap when you're typing, and you can pause them all for 30 minutes, an hour or until tomorrow
 - Choose the corner and size of popups
+- The menu bar counts down to your next reminder, and reminders can be marked done or skipped only once they're due
 - A weekly summary card, once a week and in Insights
 - DailyOS now speaks Bangla. Choose it in Settings → General → Language
 - Guided breaks: press Start on an eye, stretching or breathing reminder for a full-screen countdown

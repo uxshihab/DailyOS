@@ -33,6 +33,9 @@ struct WidgetSnapshot: Codable, Equatable {
         var dueDate: Date { snoozedUntil ?? occurrence }
         var isOpen: Bool { status == .open }
 
+        /// Done and Snooze start at its time, never before.
+        func canAct(at now: Date) -> Bool { occurrence <= now }
+
         func isOverdue(at now: Date) -> Bool {
             isOpen && dueDate <= now
         }
@@ -60,7 +63,7 @@ struct WidgetSnapshot: Codable, Equatable {
         var total: Int
         var completed: Int
         var overdue: Int
-        /// The reminder to act on: the earliest overdue one, else the next one due.
+        /// The reminder to show first: the earliest overdue one, else the next one due.
         var focus: Item?
         /// Open reminders after `focus`, in the order they come due.
         var later: [Item]
@@ -80,6 +83,11 @@ struct WidgetSnapshot: Codable, Equatable {
                    completed: todays.filter { $0.status == .done }.count,
                    overdue: todays.filter { $0.isOverdue(at: now) }.count,
                    focus: queue.first, later: Array(queue.dropFirst()))
+    }
+
+    /// The one Shortcuts and Siri act on: the earliest open one whose time has come.
+    static func actionable(_ items: [Item], at now: Date) -> Item? {
+        queue(items, at: now).first { $0.canAct(at: now) }
     }
 
     /// Open items in the order to act on them: overdue first (earliest first), then upcoming.

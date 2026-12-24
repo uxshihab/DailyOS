@@ -9,7 +9,7 @@ enum MenuBarLabelStyle: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .iconOnly: String(localized: "Icon only")
-        case .nextReminder: String(localized: "Next reminder time")
+        case .nextReminder: String(localized: "Time until the next reminder")
         case .progress: String(localized: "Completed today")
         case .remaining: String(localized: "Reminders left")
         }
@@ -32,16 +32,15 @@ struct MenuBarStatus: Equatable {
     var total: Int
     var completed: Int
     var remaining: Int
-    var overdue: Int
+    /// The next one still to come. Missed ones wait on Today instead of piling up here.
     var nextDue: Date?
 
-    static let empty = MenuBarStatus(total: 0, completed: 0, remaining: 0, overdue: 0, nextDue: nil)
+    static let empty = MenuBarStatus(total: 0, completed: 0, remaining: 0, nextDue: nil)
 
-    init(total: Int, completed: Int, remaining: Int, overdue: Int, nextDue: Date?) {
+    init(total: Int, completed: Int, remaining: Int, nextDue: Date?) {
         self.total = total
         self.completed = completed
         self.remaining = remaining
-        self.overdue = overdue
         self.nextDue = nextDue
     }
 
@@ -50,7 +49,6 @@ struct MenuBarStatus: Equatable {
         total = states.count
         completed = states.filter(\.isDone).count
         remaining = open.count
-        overdue = open.filter { $0.dueDate <= now }.count
         nextDue = open.map(\.dueDate).filter { $0 > now }.min()
     }
 
@@ -58,13 +56,12 @@ struct MenuBarStatus: Equatable {
     var isAllDone: Bool { total > 0 && remaining == 0 }
 
     /// Text shown beside the icon, or `nil` for the icon alone.
-    func label(style: MenuBarLabelStyle, calendar: Calendar = .current) -> String? {
+    func label(style: MenuBarLabelStyle, now: Date) -> String? {
         switch style {
         case .iconOnly:
             return nil
         case .nextReminder:
-            if overdue > 0 { return String(localized: "\(overdue) due") }
-            return nextDue.map { Formatters.time($0, calendar: calendar) }
+            return nextDue.map { Formatters.countdown(from: now, to: $0) }
         case .progress:
             return total == 0 ? nil : "\(Formatters.number(completed))/\(Formatters.number(total))"
         case .remaining:
@@ -74,11 +71,10 @@ struct MenuBarStatus: Equatable {
     }
 
     /// Spoken description of the menu bar item for VoiceOver.
-    func accessibilityDescription(calendar: Calendar = .current) -> String {
+    func accessibilityDescription(now: Date) -> String {
         guard total > 0 else { return String(localized: "DailyOS, nothing scheduled today") }
         var parts = [String(localized: "DailyOS, \(completed) of \(total) done")]
-        if overdue > 0 { parts.append(String(localized: "\(overdue) overdue")) }
-        if let nextDue { parts.append(String(localized: "next at \(Formatters.time(nextDue, calendar: calendar))")) }
+        if let nextDue { parts.append(String(localized: "next one \(Formatters.countdown(from: now, to: nextDue))")) }
         return parts.joined(separator: ", ")
     }
 }

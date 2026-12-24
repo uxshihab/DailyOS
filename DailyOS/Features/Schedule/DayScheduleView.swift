@@ -8,14 +8,19 @@ struct DayScheduleView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
+        // Each minute, so a reminder can be marked done as soon as its time comes.
+        TimelineView(.everyMinute) { context in content(now: context.date) }
+    }
+
+    private func content(now: Date) -> some View {
         let calendar = Calendar.current
         let byHour = Dictionary(grouping: occurrences) { calendar.component(.hour, from: $0.date) }
         let hours = visibleHours(byHour.keys)
         let isToday = calendar.isDateInToday(day)
-        let currentHour = calendar.component(.hour, from: Date())
+        let currentHour = calendar.component(.hour, from: now)
         let done = occurrences.filter(\.isDone).count
 
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
                 HStack(spacing: DS.Spacing.l) {
                     Label("\(occurrences.count) reminders", systemImage: "bell")
@@ -48,7 +53,7 @@ struct DayScheduleView: View {
                                     .padding(.top, DS.Spacing.s)
                                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                                     ForEach(byHour[hour] ?? []) { occurrence in
-                                        EventChip(occurrence: occurrence, style: .full)
+                                        EventChip(occurrence: occurrence, style: .full, now: now)
                                     }
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
@@ -83,11 +88,12 @@ struct EventChip: View {
     var style: EventChipStyle = .full
     var count: Int = 1
     var doneCount: Int = 0
+    var now = Date()
 
     @Environment(AppModel.self) private var app
 
     private var category: ReminderCategory { occurrence.reminder.category }
-    private var canLog: Bool { occurrence.date <= Calendar.current.endOfDay(for: Date()) }
+    private var canLog: Bool { occurrence.log != nil || occurrence.canAct(at: now) }
 
     var body: some View {
         HStack(spacing: style == .full ? DS.Spacing.s : DS.Spacing.xs) {
@@ -127,7 +133,7 @@ struct EventChip: View {
             Spacer(minLength: 0)
             if style == .full {
                 statusBadge
-                if canLog {
+                if occurrence.isDone || occurrence.canAct(at: now) {
                     CompletionButton(isDone: occurrence.isDone, tint: category.color) {
                         withAnimation(.snappy) { app.toggleCompletion(occurrence) }
                     }
@@ -158,7 +164,7 @@ struct EventChip: View {
         .onTapGesture(count: 2) { app.edit(occurrence.reminder) }
         .accessibilityAction(named: "Edit Reminder") { app.edit(occurrence.reminder) }
         .contextMenu {
-            if canLog { OccurrenceMenuItems(occurrence: occurrence) } else {
+            if canLog { OccurrenceMenuItems(occurrence: occurrence, now: now) } else {
                 Button("Edit Reminder…") { app.edit(occurrence.reminder) }
             }
         }
@@ -168,7 +174,7 @@ struct EventChip: View {
     @ViewBuilder private var statusBadge: some View {
         if occurrence.isSkipped {
             Text("Skipped").font(.caption).foregroundStyle(.secondary)
-        } else if occurrence.isOverdue(now: Date()) {
+        } else if occurrence.isOverdue(now: now) {
             Text("Missed").font(.caption).foregroundStyle(.orange)
         }
     }

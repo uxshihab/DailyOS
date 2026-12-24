@@ -811,7 +811,7 @@ final class AppModel {
     func toggleCompletion(_ occurrence: ReminderOccurrence) {
         if occurrence.isDone {
             undo(occurrence.reminder, occurrence: occurrence.date)
-        } else {
+        } else if occurrence.canAct(at: Date()) {
             complete(occurrence.reminder, occurrence: occurrence.date)
         }
     }

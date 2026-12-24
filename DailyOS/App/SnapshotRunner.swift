@@ -359,7 +359,7 @@ struct SnapshotRunner {
         if let habit = app.habitEntities().first {
             print("INTENT log-habit: \((try? app.logHabit(id: habit.id)) ?? "failed")")
         }
-        if let item = app.widgets?.makeSnapshot().day(at: Date()).focus {
+        if let item = WidgetSnapshot.actionable(app.widgets?.makeSnapshot().day(at: Date()).items ?? [], at: Date()) {
             WidgetActionDispatcher.dispatch(.complete(reminderID: item.reminderID, occurrence: item.occurrence))
             let done = app.widgets?.makeSnapshot().items.first { $0.id == item.id }?.status == .done
             print("INTENT widget-done: \(item.title) done=\(done)")

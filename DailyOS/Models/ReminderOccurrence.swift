@@ -20,6 +20,9 @@ struct ReminderOccurrence: Identifiable, Hashable {
     var isResolved: Bool { isDone || isSkipped }
     var snoozedUntil: Date? { status == .snoozed ? log?.snoozedUntil : nil }
 
+    /// Done, Snooze and Skip start at its time, never before.
+    func canAct(at now: Date) -> Bool { date <= now }
+
     func isOverdue(now: Date) -> Bool {
         guard !isResolved, date < now else { return false }
         if let snoozedUntil { return snoozedUntil < now }

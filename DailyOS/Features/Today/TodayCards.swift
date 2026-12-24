@@ -26,11 +26,13 @@ struct UpNextCard: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
-                        CompletionButton(isDone: false, tint: occurrence.reminder.category.color) {
-                            withAnimation(.snappy) { app.complete(occurrence.reminder, occurrence: occurrence.date) }
+                        if occurrence.canAct(at: now) {
+                            CompletionButton(isDone: false, tint: occurrence.reminder.category.color) {
+                                withAnimation(.snappy) { app.complete(occurrence.reminder, occurrence: occurrence.date) }
+                            }
                         }
                     }
-                    .contextMenu { OccurrenceMenuItems(occurrence: occurrence) }
+                    .contextMenu { OccurrenceMenuItems(occurrence: occurrence, now: now) }
                 }
             }
         }

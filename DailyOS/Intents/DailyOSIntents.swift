@@ -34,7 +34,7 @@ struct WhatsNextIntent: AppIntent {
 
 struct CompleteNextReminderIntent: AppIntent {
     static var title: LocalizedStringResource = "Complete Next Reminder"
-    static var description = IntentDescription("Marks your next DailyOS reminder as done: the earliest overdue one, else the next one due. Choose a category to complete only that kind, for example Hydration after a glass of water.")
+    static var description = IntentDescription("Marks the DailyOS reminder that's due as done, starting with the earliest. Reminders still ahead are left alone. Choose a category to complete only that kind, for example Hydration after a glass of water.")
 
     @Parameter(title: "Category") var category: ReminderCategory?
 
@@ -57,7 +57,7 @@ struct CompleteNextReminderIntent: AppIntent {
 
 struct SnoozeNextReminderIntent: AppIntent {
     static var title: LocalizedStringResource = "Snooze Next Reminder"
-    static var description = IntentDescription("Snoozes your next DailyOS reminder.")
+    static var description = IntentDescription("Snoozes the DailyOS reminder that's due.")
 
     @Parameter(title: "Minutes", default: 10) var minutes: Int
 

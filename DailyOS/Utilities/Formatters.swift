@@ -52,6 +52,12 @@ enum Formatters {
         return minutes > 0 ? String(localized: "in \(text)") : String(localized: "\(text) ago")
     }
 
+    /// "in 12 min": counts whole minutes as a clock does, down to "in 1 min".
+    static func countdown(from now: Date, to date: Date) -> String {
+        let minutes = max(Int((date.timeIntervalSince(now) / 60).rounded(.up)), 1)
+        return String(localized: "in \(duration(minutes: minutes))")
+    }
+
     static func number(_ value: Int) -> String { value.formatted() }
 
     static func percent(_ value: Double) -> String {

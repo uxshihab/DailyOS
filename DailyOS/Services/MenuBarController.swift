@@ -64,15 +64,15 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let occurrences = OccurrenceBuilder.occurrences(on: now, reminders: app.reminderStore.allReminders(),
                                                         logs: app.reminderStore.logs(from: start, to: calendar.endOfDay(for: start)))
         status = MenuBarStatus(states: occurrences.map(\.state), now: now)
-        redraw()
+        redraw(now: now)
     }
 
-    func redraw() {
+    func redraw(now: Date = Date()) {
         guard let button = statusItem.button else { return }
         let style = MenuBarLabelStyle(rawValue: UserDefaults.standard.string(forKey: Prefs.menuBarLabel) ?? "") ?? .nextReminder
         button.image = StatusIcon.image(progress: status.progress, isAllDone: status.isAllDone,
-                                        hasOverdue: status.overdue > 0, isHeld: app.holdReason != nil || app.isPaused)
-        if let label = status.label(style: style) {
+                                        isHeld: app.holdReason != nil || app.isPaused)
+        if let label = status.label(style: style, now: now) {
             button.title = label
             button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         } else {
@@ -80,10 +80,10 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         }
         let held = app.pauseText.map { String(localized: ", reminders paused \($0)") }
             ?? app.holdReason.map { String(localized: ", reminders on hold \($0.phrase)") } ?? ""
-        button.setAccessibilityLabel(status.accessibilityDescription() + held)
+        button.setAccessibilityLabel(status.accessibilityDescription(now: now) + held)
     }
 
-    /// Fires just after each minute boundary so overdue states and labels stay current.
+    /// Fires just after each minute boundary so the countdown stays current.
     private func scheduleMinuteTimer() {
         minuteTimer?.invalidate()
         let now = Date()
@@ -177,11 +177,10 @@ extension ReminderOccurrence {
 }
 
 /// Draws the menu bar icon: a progress ring that fills through the day, a check when
-/// everything is done, pause bars while reminders are held and a centre dot while something
-/// is overdue. It's a template image, so macOS tints it for light, dark and highlighted
-/// menu bars.
+/// everything is done and pause bars while reminders are held. It's a template image, so
+/// macOS tints it for light, dark and highlighted menu bars.
 enum StatusIcon {
-    static func image(progress: Double, isAllDone: Bool, hasOverdue: Bool, isHeld: Bool = false) -> NSImage {
+    static func image(progress: Double, isAllDone: Bool, isHeld: Bool = false) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             let lineWidth: CGFloat = 2
             let ring = rect.insetBy(dx: 2 + lineWidth / 2, dy: 2 + lineWidth / 2)
@@ -219,8 +218,6 @@ enum StatusIcon {
                              xRadius: 0.6, yRadius: 0.6).fill()
                 NSBezierPath(roundedRect: NSRect(x: center.x + 0.7, y: center.y - 2.5, width: 1.7, height: 5),
                              xRadius: 0.6, yRadius: 0.6).fill()
-            } else if hasOverdue {
-                NSBezierPath(ovalIn: NSRect(x: center.x - 2.25, y: center.y - 2.25, width: 4.5, height: 4.5)).fill()
             }
             return true
         }

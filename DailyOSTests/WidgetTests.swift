@@ -55,6 +55,18 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(day.later.first?.title, "Eye break")
     }
 
+    func testOnlyRemindersWhoseTimeHasComeCanBeAnswered() {
+        let items = snapshot().items
+        XCTAssertNil(WidgetSnapshot.actionable(items, at: at(8, 30)), "9:00 is still ahead")
+        XCTAssertFalse(items[1].canAct(at: at(8, 59)))
+        XCTAssertTrue(items[1].canAct(at: at(9)))
+        XCTAssertEqual(WidgetSnapshot.actionable(items, at: at(10, 30))?.title, "Eye break", "The earliest first")
+        // Snoozed after it was due: it can still be marked done early.
+        var snoozed = items[1]
+        snoozed.snoozedUntil = at(9, 40)
+        XCTAssertEqual(WidgetSnapshot.actionable([items[2], snoozed], at: at(9, 30)), snoozed)
+    }
+
     func testTomorrowAndAllDone() {
         let tomorrow = snapshot().day(at: at(7, dayOffset: 1), calendar: calendar)
         XCTAssertEqual(tomorrow.total, 1)

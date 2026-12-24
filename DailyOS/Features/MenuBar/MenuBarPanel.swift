@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// The companion panel that opens from the menu bar: today's progress, the reminder that
-/// needs attention now, the rest of the day, and quick habit check-ins.
+/// The companion panel that opens from the menu bar: today's progress, how long until the
+/// next reminder, the rest of the day, and quick habit check-ins.
 struct MenuBarPanel: View {
     static let width: CGFloat = 360
 
@@ -37,11 +37,8 @@ private struct MenuBarPanelContent: View {
     var body: some View {
         let all = OccurrenceBuilder.occurrences(on: now, reminders: reminders, logs: logs)
         let status = MenuBarStatus(states: all.map(\.state), now: now)
-        let open = all.filter { !$0.isResolved }
-        let overdue = open.filter { $0.isOverdue(now: now) }
-        let upcoming = open.filter { !$0.isOverdue(now: now) }.sorted { $0.state.dueDate < $1.state.dueDate }
-        let queue = overdue + upcoming
-        let focus = queue.first
+        let queue = all.filter { !$0.isResolved && $0.state.dueDate > now }.sorted { $0.state.dueDate < $1.state.dueDate }
+        let next = queue.first
         let later = Array(queue.dropFirst())
         let todaysHabits = habits.filter { !$0.isArchived && $0.progress().isScheduled(on: now) }
 
@@ -50,8 +47,8 @@ private struct MenuBarPanelContent: View {
             NotificationHealthCard(notifications: app.notifications, style: .compact, blockingOnly: true)
             if reminders.isEmpty {
                 welcome
-            } else if let focus {
-                FocusCard(occurrence: focus, now: now)
+            } else if let next {
+                NextCard(occurrence: next, now: now)
             } else {
                 allClear(status)
             }
@@ -82,16 +79,9 @@ private struct MenuBarPanelContent: View {
                     .font(.system(size: 20, weight: .bold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                HStack(spacing: DS.Spacing.xs) {
-                    Text(now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                        .foregroundStyle(.secondary)
-                    if status.overdue > 0 {
-                        Text("· \(status.overdue) overdue")
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Color.dsWarningText)
-                    }
-                }
-                .font(.system(size: 12))
+                Text(now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
                 // The paused card below says it instead.
                 if !app.isPaused {
                     PresenceStatusLine()
@@ -136,14 +126,16 @@ private struct MenuBarPanelContent: View {
         }
     }
 
+    /// Nothing more to come: a free day, everything done, or a day that ended with some missed.
     private func allClear(_ status: MenuBarStatus) -> some View {
         HStack(spacing: DS.Spacing.m) {
-            Image(systemName: status.total == 0 ? "calendar" : "checkmark.seal.fill")
+            Image(systemName: status.total == 0 ? "calendar" : (status.isAllDone ? "checkmark.seal.fill" : "moon.stars.fill"))
                 .font(.system(size: 26))
-                .foregroundStyle(status.total == 0 ? Color.secondary : Color.green)
+                .foregroundStyle(status.isAllDone ? Color.green : Color.secondary)
                 .symbolRenderingMode(.hierarchical)
             VStack(alignment: .leading, spacing: 2) {
-                Text(status.total == 0 ? String(localized: "Nothing scheduled today") : String(localized: "All done for today"))
+                Text(status.total == 0 ? String(localized: "Nothing scheduled today")
+                     : (status.isAllDone ? String(localized: "All done for today") : String(localized: "No more reminders today")))
                     .font(.headline)
                 Text(status.total == 0 ? String(localized: "Enjoy the free day.") : String(localized: "\(status.completed) of \(status.total) reminders completed."))
                     .font(.caption)
@@ -153,7 +145,7 @@ private struct MenuBarPanelContent: View {
         }
         .padding(DS.Spacing.l)
         .padding(.bottom, DS.Spacing.s)
-        .glowCard(status.total == 0 ? .brand : .success)
+        .glowCard(status.isAllDone ? .success : .brand)
     }
 
     private func laterSection(_ later: [ReminderOccurrence]) -> some View {
@@ -267,15 +259,15 @@ private struct MoreButtonStyle: ButtonStyle {
     }
 }
 
-/// The reminder that needs attention now, with Done, Snooze and Skip.
-private struct FocusCard: View {
+/// The next reminder and how long until it. Done, Snooze and Skip come with its popup, when
+/// it's due; only one that was due before and is snoozed has them here.
+private struct NextCard: View {
     let occurrence: ReminderOccurrence
     let now: Date
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let reminder = occurrence.reminder
-        let isOverdue = occurrence.isOverdue(now: now)
 
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: DS.Spacing.m) {
@@ -285,47 +277,45 @@ private struct FocusCard: View {
                         .font(.system(size: 15, weight: .semibold))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: DS.Spacing.xxs) {
-                        Text(isOverdue ? String(localized: "Overdue") : String(localized: "Up next"))
-                            .fontWeight(.semibold)
-                            .foregroundStyle(isOverdue ? Color.dsWarningText : Color.primary)
-                        Text("· \(timing(isOverdue: isOverdue))").foregroundStyle(.secondary)
-                    }
-                    .font(.system(size: 12))
+                    Text(timing)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
+                Text(Formatters.countdown(from: now, to: occurrence.state.dueDate))
+                    .font(.system(size: 17, weight: .bold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .fixedSize()
             }
-            ReminderActionRow(snoozeMinutes: reminder.snoozeMinutes, doneIsDefault: true) {
-                withAnimation(.snappy) { app.complete(reminder, occurrence: occurrence.date) }
-            } onSnooze: { minutes in
-                app.snooze(reminder, occurrence: occurrence.date, minutes: minutes)
-            } onSkip: {
-                withAnimation(.snappy) { app.skip(reminder, occurrence: occurrence.date) }
+            if occurrence.canAct(at: now) {
+                ReminderActionRow(snoozeMinutes: reminder.snoozeMinutes, doneIsDefault: true) {
+                    withAnimation(.snappy) { app.complete(reminder, occurrence: occurrence.date) }
+                } onSnooze: { minutes in
+                    app.snooze(reminder, occurrence: occurrence.date, minutes: minutes)
+                } onSkip: {
+                    withAnimation(.snappy) { app.skip(reminder, occurrence: occurrence.date) }
+                }
             }
         }
         .padding(14)
         .glowCard(reminder.category.glow)
-        .contextMenu { OccurrenceMenuItems(occurrence: occurrence) }
+        .contextMenu { OccurrenceMenuItems(occurrence: occurrence, now: now) }
     }
 
-    private func timing(isOverdue: Bool) -> String {
-        if let snoozedUntil = occurrence.snoozedUntil, snoozedUntil > now {
-            return String(localized: "Snoozed until \(Formatters.time(snoozedUntil))")
-        }
-        let due = occurrence.snoozedUntil ?? occurrence.date
-        return "\(Formatters.time(occurrence.date)) · \(Formatters.relative(from: now, to: due))"
+    private var timing: String {
+        let time = Formatters.time(occurrence.state.dueDate)
+        return occurrence.snoozedUntil == nil ? String(localized: "Up next · \(time)") : String(localized: "Snoozed until \(time)")
     }
 }
 
 private struct LaterRow: View {
     let occurrence: ReminderOccurrence
     let now: Date
-    @Environment(AppModel.self) private var app
     @State private var isHovering = false
 
     var body: some View {
         let reminder = occurrence.reminder
-        let isOverdue = occurrence.isOverdue(now: now)
 
         HStack(spacing: DS.Spacing.s) {
             CategoryIcon(category: reminder.category, size: 28)
@@ -335,20 +325,15 @@ private struct LaterRow: View {
             Spacer(minLength: DS.Spacing.s)
             Text(Formatters.time(occurrence.state.dueDate))
                 .font(.system(size: 12).monospacedDigit())
-                .foregroundStyle(isOverdue ? Color.dsWarningText : Color.secondary)
-            CompletionButton(isDone: false, tint: reminder.category.color) {
-                withAnimation(.snappy) { app.complete(reminder, occurrence: occurrence.date) }
-            }
+                .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
         .padding(.horizontal, DS.Spacing.xs)
         .background(isHovering ? Color.dsSubtleFill : Color.clear,
                     in: RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
         .onHover { isHovering = $0 }
-        .contextMenu { OccurrenceMenuItems(occurrence: occurrence) }
+        .contextMenu { OccurrenceMenuItems(occurrence: occurrence, now: now) }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(reminder.title), \(Formatters.time(occurrence.state.dueDate))\(isOverdue ? String(localized: ", overdue") : "")")
-        .accessibilityAction(named: "Mark as Done") { app.complete(reminder, occurrence: occurrence.date) }
     }
 }
 
