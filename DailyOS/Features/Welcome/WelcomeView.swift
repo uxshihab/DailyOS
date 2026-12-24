@@ -232,7 +232,7 @@ private struct PopupsStep: View {
 
             VStack(spacing: DS.Spacing.l) {
                 HStack(spacing: DS.Spacing.m) {
-                    CategoryTile(category: .hydration, size: 48)
+                    CategoryIcon(category: .hydration, size: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Drink a glass of water").font(.system(size: 17, weight: .semibold))
                         Text("Done, snooze it for later, or skip.").foregroundStyle(.secondary)

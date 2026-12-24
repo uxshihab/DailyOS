@@ -14,24 +14,20 @@ struct SidebarView: View {
         List(selection: $app.selection) {
             Section {
                 ForEach(SidebarItem.primary) { item in
-                    Label(item.title, systemImage: item.symbolName)
+                    SidebarLabel(item: item)
                         .badge(showCounts ? badge(for: item, enabled: enabled) : 0)
                         .tag(item)
                 }
             }
 
             Section("Reminders") {
-                Label(SidebarItem.allReminders.title, systemImage: SidebarItem.allReminders.symbolName)
+                SidebarLabel(item: .allReminders)
                     .badge(showCounts ? reminders.count : 0)
                     .tag(SidebarItem.allReminders)
                 ForEach(ReminderCategory.allCases) { category in
-                    Label {
-                        Text(category.title)
-                    } icon: {
-                        Image(systemName: category.symbolName).foregroundStyle(category.color)
-                    }
-                    .badge(showCounts ? enabled.filter { $0.category == category }.count : 0)
-                    .tag(SidebarItem.category(category))
+                    SidebarLabel(item: .category(category))
+                        .badge(showCounts ? enabled.filter { $0.category == category }.count : 0)
+                        .tag(SidebarItem.category(category))
                 }
             }
         }
@@ -56,6 +52,42 @@ struct SidebarView: View {
             return habits.filter { !$0.isArchived }.count
         default:
             return 0
+        }
+    }
+}
+
+/// A title beside its icon tile, which follows the sidebar icon size chosen in System Settings.
+private struct SidebarLabel: View {
+    let item: SidebarItem
+    @Environment(\.sidebarRowSize) private var rowSize
+
+    var body: some View {
+        Label {
+            Text(item.title)
+        } icon: {
+            SymbolTile(symbol: item.symbolName, tint: item.tint, size: size)
+        }
+    }
+
+    private var size: CGFloat {
+        switch rowSize {
+        case .small: 18
+        case .large: 24
+        default: 21
+        }
+    }
+}
+
+private extension SidebarItem {
+    var tint: Color {
+        switch self {
+        case .today: .orange
+        case .habits: .green
+        case .schedule: .red
+        case .insights: .blue
+        case .settings: .gray
+        case .allReminders: .dsBrand
+        case .category(let category): category.color
         }
     }
 }

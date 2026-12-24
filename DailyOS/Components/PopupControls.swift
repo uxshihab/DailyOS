@@ -156,18 +156,3 @@ struct ReminderActionRow: View {
         }
     }
 }
-
-/// Solid rounded tile with the category's symbol, for the one reminder a popup is about.
-struct CategoryTile: View {
-    let category: ReminderCategory
-    var size: CGFloat = 44
-
-    var body: some View {
-        Image(systemName: category.symbolName)
-            .font(.system(size: size * 0.45, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(category.color))
-            .accessibilityHidden(true)
-    }
-}

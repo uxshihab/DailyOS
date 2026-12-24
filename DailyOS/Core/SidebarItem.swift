@@ -37,12 +37,12 @@ enum SidebarItem: Hashable, Identifiable {
 
     var symbolName: String {
         switch self {
-        case .today: "sun.max"
-        case .habits: "checkmark.circle"
+        case .today: "sun.max.fill"
+        case .habits: "checkmark"
         case .schedule: "calendar"
-        case .insights: "chart.bar.xaxis"
-        case .settings: "gearshape"
-        case .allReminders: "tray.full"
+        case .insights: "chart.bar.fill"
+        case .settings: "gearshape.fill"
+        case .allReminders: "tray.full.fill"
         case .category(let category): category.symbolName
         }
     }

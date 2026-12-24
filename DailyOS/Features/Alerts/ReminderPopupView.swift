@@ -55,7 +55,7 @@ struct ReminderPopupCard: View {
         let metrics = size.metrics
         VStack(alignment: .leading, spacing: metrics.spacing) {
             HStack(alignment: .top, spacing: size == .compact ? 10 : 14) {
-                CategoryTile(category: card.category, size: metrics.tile)
+                CategoryIcon(category: card.category, size: metrics.tile)
                     .symbolEffect(.pulse, options: .repeating, isActive: card.animation == .pulse && !reduceMotion)
                     .symbolEffect(.bounce, value: bounce)
                 VStack(alignment: .leading, spacing: 3) {

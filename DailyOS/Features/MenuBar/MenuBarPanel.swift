@@ -277,13 +277,13 @@ private struct NextCard: View {
             // Side by side when there's room; a long title or time goes one above the other.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: DS.Spacing.m) {
-                    CategoryTile(category: reminder.category)
+                    CategoryIcon(category: reminder.category, size: 44)
                     title(lines: 1)
                     Spacer(minLength: DS.Spacing.s)
                     countdown
                 }
                 HStack(spacing: DS.Spacing.m) {
-                    CategoryTile(category: reminder.category)
+                    CategoryIcon(category: reminder.category, size: 44)
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                         title(lines: 2)
                         countdown
