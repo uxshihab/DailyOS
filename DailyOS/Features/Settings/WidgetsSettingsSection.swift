@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Settings → Widgets & Shortcuts: whether widgets are available in this build, and the
-/// Siri phrases and Shortcuts actions DailyOS offers.
+/// Settings → Siri & Shortcuts: the phrases and actions DailyOS offers. In a build signed with
+/// an Apple developer team it covers widgets too; elsewhere they can't work, so nothing is said.
 struct WidgetsSettingsSection: View {
     @Environment(AppModel.self) private var app
 
@@ -16,22 +16,16 @@ struct WidgetsSettingsSection: View {
         "How am I doing in DailyOS",
     ]
 
+    private var hasWidgets: Bool { app.widgets?.isAvailable == true }
+
     var body: some View {
         Section {
-            if app.widgets?.isAvailable == true {
+            if hasWidgets {
                 LabeledContent("Desktop widgets") {
                     Label("Ready", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                 }
                 Text("Right-click the desktop and choose Edit Widgets, or open Notification Center and click Edit Widgets, then add **Today** or **Habits**. Click Done on a reminder or a habit right in the widget.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else {
-                LabeledContent("Desktop widgets") {
-                    Label("Unavailable in this build", systemImage: "info.circle")
-                        .foregroundStyle(.secondary)
-                }
-                Text("Widgets for the desktop need a copy of DailyOS signed with an Apple developer team. Reminder popups don't use them and work without.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -56,7 +50,7 @@ struct WidgetsSettingsSection: View {
                 .help("dailyos:// links open DailyOS at a section: today, habits, schedule, insights, settings, new-reminder")
             }
         } header: {
-            Text("Widgets & Shortcuts")
+            Text(hasWidgets ? String(localized: "Widgets & Shortcuts") : String(localized: "Siri & Shortcuts"))
         } footer: {
             Text("Shortcuts actions run inside DailyOS on this Mac. Nothing leaves your Mac.")
         }

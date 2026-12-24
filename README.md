@@ -53,7 +53,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Menu-bar-only mode** | Settings → Menu Bar → **Show Dock icon** off: DailyOS starts in the menu bar with no Dock icon or window and stays out of ⌘-Tab. The main window opens from the panel |
 | **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
 | **Smart timing** | Holds reminders while you're away, in a full-screen video, call or presentation, or mirroring, then reminds you of each one you missed, with its own Done, Snooze and Skip. Time away counts as a break for eye care and movement reminders. See [Smart timing](#smart-timing) |
-| **Widgets** | **Today** (small, medium, large): progress, the reminder to act on with a Done button, what's later, habits. **Habits** (small, medium): click a habit to log it. See [Widgets and Shortcuts](#widgets-and-shortcuts) |
+| **Widgets** | Only in a build signed with an Apple developer team, so not in the downloads. **Today** (small, medium, large): progress, the reminder to act on with a Done button, what's later, habits. **Habits** (small, medium): click a habit to log it. See [Widgets and Shortcuts](#widgets-and-shortcuts) |
 | **Shortcuts and Siri** | What's Next, Complete Next Reminder (optionally one category), Snooze Next Reminder, Pause Reminders, Resume Reminders, Log Habit, Get Today's Progress, Open DailyOS. Each has Siri phrases and returns a value for your own shortcuts |
 | **Links** | `dailyos://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open DailyOS at that place, from widgets, Shortcuts or `open` in Terminal |
 | **Backup and restore** | One `.dailyosbackup` file with every reminder, habit, history entry and setting. Restore shows what a backup contains, then either adds what's missing or replaces everything (after saving a safety copy). Automatic daily backups keep the last 7 days. See [Backup and export](#backup-and-export) |
@@ -161,15 +161,15 @@ Pressing **Done** or a habit in a widget:
 
 The App Group is `<TeamID>.com.dailyos.DailyOS`. macOS lets an app use a group prefixed with
 its own team ID without asking. An ad-hoc signed build (the project default, and CI) has no
-team, so widgets show a message explaining how to sign, and Settings says why they're
-unavailable. Everything else works without a team.
+team, so widgets can't work there: Settings leaves them out, and CI takes the extension out of
+the DMG. They come back on their own in a build signed with a team. Everything else works without.
 
 **Shortcuts and Siri** use App Intents in the app itself (`DailyOS/Intents/`). The actions run
 inside DailyOS against your real data; if DailyOS isn't running, macOS starts it. They share
 one rule with the widgets: they act on the earliest reminder whose time has come
 (`WidgetSnapshot.actionable`), and say what's next when nothing is due yet. Phrases include "What's next in
 DailyOS", "Log Hydration in DailyOS", "Log *habit* in DailyOS" and "How am I doing in DailyOS".
-**Settings → Widgets & Shortcuts** lists them.
+**Settings → Siri & Shortcuts** lists them.
 
 ## Download and install
 

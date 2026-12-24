@@ -220,10 +220,18 @@ jobs:
         run: |
           set -e
           APP=build-release/Build/Products/Release/DailyOS.app
+          test -d "$APP/Contents/PlugIns/DailyOSWidgets.appex"
+          # Widgets only work when the app is signed by an Apple developer team. Without one,
+          # leave them out, so the widget gallery doesn't offer any that can't show anything.
+          if codesign -dv "$APP" 2>&1 | grep -q "TeamIdentifier=not set"; then
+            rm -r "$APP/Contents/PlugIns/DailyOSWidgets.appex"
+            codesign --force --sign - --preserve-metadata=entitlements,flags,runtime "$APP"
+            codesign -d --entitlements - "$APP" 2>/dev/null | grep -q app-sandbox || { echo "Entitlements lost"; exit 1; }
+            echo "Left out the widgets: no developer team"
+          fi
           codesign --verify --deep --strict "$APP" && echo "Signature OK"
           echo "Architectures: $(lipo -archs "$APP/Contents/MacOS/DailyOS")"
           echo "Version: $(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist") ($(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist"))"
-          test -d "$APP/Contents/PlugIns/DailyOSWidgets.appex"
           # The Release app has no debug launch flags: start it for real and check it stays up.
           "$APP/Contents/MacOS/DailyOS" > release-launch.log 2>&1 &
           PID=$!
