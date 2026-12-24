@@ -1,0 +1,55 @@
+using Avalonia;
+using Avalonia.Threading;
+using DailyOS.Core;
+
+namespace DailyOS;
+
+public static class Program
+{
+    static string[] arguments = [];
+    public static bool StartsMinimized => arguments.Contains("--minimized");
+    static EventWaitHandle? wake, quit;
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        arguments = args;
+        if (args is ["--shots", var folder, .. var only]) return Shots.Run(folder, only);
+
+        // Opening DailyOS again brings forward the one that's running.
+        using var single = new Mutex(true, "DailyOS.Running", out var isFirst);
+        wake = new EventWaitHandle(false, EventResetMode.AutoReset, OperatingSystem.IsWindows() ? "DailyOS.Show" : null);
+        quit = new EventWaitHandle(false, EventResetMode.AutoReset, OperatingSystem.IsWindows() ? "DailyOS.Quit" : null);
+        if (!isFirst) { (args is ["--quit"] ? quit : wake).Set(); return 0; }
+        if (args is ["--quit"]) return 0;
+        if (OperatingSystem.IsWindows()) Platform.Current = new WindowsPlatform();
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log(e.ExceptionObject);
+        try { return Configure().UsePlatformDetect().StartWithClassicDesktopLifetime(args); }
+        catch (Exception error) { Log(error); throw; }
+    }
+
+    public static AppBuilder Configure() => AppBuilder.Configure<App>();
+
+    public static AppState MakeState()
+    {
+        var folder = DataFolder;
+        return new(new Store(Path.Combine(folder, "dailyos.json")), new Preferences(Path.Combine(folder, "settings.json")), isDemo: false);
+    }
+
+    static string DataFolder => AppState.Folder;
+
+    public static void Ready(AppState app)
+    {
+        ThreadPool.RegisterWaitForSingleObject(wake!, (_, _) => Dispatcher.UIThread.Post(() => app.ShowWindow()), null, Timeout.Infinite, executeOnlyOnce: false);
+        ThreadPool.RegisterWaitForSingleObject(quit!, (_, _) => Dispatcher.UIThread.Post(app.Quit), null, Timeout.Infinite, executeOnlyOnce: true);
+        Dispatcher.UIThread.UnhandledException += (_, e) => Log(e.Exception);
+        if (arguments is ["--check", var report]) Checks.Run(app, report);
+    }
+
+    /// <summary>Keeps the last problem in DailyOS's folder. Nothing is sent anywhere.</summary>
+    static void Log(object problem)
+    {
+        try { Directory.CreateDirectory(AppState.Folder); File.WriteAllText(Path.Combine(AppState.Folder, "last-problem.txt"), $"DailyOS {AppState.Version}, {DateTimeOffset.Now:O}\n{problem}"); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
+}
