@@ -185,7 +185,7 @@ private struct MenuBarPanelContent: View {
     }
 
     private var footer: some View {
-        HStack(spacing: DS.Spacing.xxs) {
+        HStack(spacing: DS.Spacing.xs) {
             Button {
                 app.showMainWindow()
                 app.newReminder()
@@ -200,7 +200,7 @@ private struct MenuBarPanelContent: View {
                 Image(systemName: app.isPaused ? "play.circle" : "pause.circle")
             }
             .menuStyle(.button)
-            .buttonStyle(.icon)
+            .buttonStyle(.glassIcon)
             .foregroundStyle(app.isPaused ? Color.dsBrand : Color.secondary)
             .menuIndicator(.hidden)
             .fixedSize()
@@ -214,7 +214,7 @@ private struct MenuBarPanelContent: View {
                 Image(systemName: "gearshape")
             }
             .menuStyle(.button)
-            .buttonStyle(.icon)
+            .buttonStyle(.glassIcon)
             .foregroundStyle(.secondary)
             .menuIndicator(.hidden)
             .fixedSize()
