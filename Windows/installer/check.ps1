@@ -112,9 +112,12 @@ while ((Get-Date) -lt $end) {
 if ($line -notlike '*PASS') { Shot 'failed'; Show-Problem; throw 'The check never finished' }
 
 Write-Host "== The tray icon's menu"
-$arrow = Find-OnScreen 'Show Hidden Icons' 5
-if ($arrow) { [Desk]::Click($arrow[0], $arrow[1]); Start-Sleep 2 }
-$icon = Find-OnScreen 'DailyOS,' 8
+$icon = Find-OnScreen 'DailyOS,' 1
+if (-not $icon) {
+  $arrow = Find-OnScreen 'Show Hidden Icons' 5
+  if ($arrow) { [Desk]::Click($arrow[0], $arrow[1]); Start-Sleep 2 }
+  $icon = Find-OnScreen 'DailyOS,' 8
+}
 if (-not $icon) { Shot 'failed'; throw 'The tray icon is gone' }
 [Desk]::RightClick($icon[0], $icon[1]); Start-Sleep 2; Shot '7-tray-menu'
 [System.Windows.Forms.SendKeys]::SendWait('{ESC}')

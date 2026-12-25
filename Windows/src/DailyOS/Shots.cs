@@ -30,6 +30,7 @@ public static class Shots
             app.ShowWindow();
             var window = app.Window!;
             foreach (var page in new[] { "today", "habits", "schedule", "insights", "reminders", "eyeCare", "settings" }) { window.Go(page); Save(window, folder, prefix + page); }
+            window.Width = 1000; window.Go("today"); Save(window, folder, prefix + "today-small"); window.Width = 1120;
             window.Go("schedule");
             foreach (var view in new[] { L.T("Day"), L.T("Month") }) { Settle(); Press(window, view); Save(window, folder, prefix + (view == L.T("Day") ? "day" : "month")); }
             window.Height = 3700; window.Go("settings"); Save(window, folder, prefix + "settings-all");

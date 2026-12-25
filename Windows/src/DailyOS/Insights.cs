@@ -142,7 +142,7 @@ public sealed class InsightsPage(AppState app) : Page(app)
         var (outcomes, average) = (insights.Outcomes(days, Now), insights.AverageRate(days, Today));
         var progress = habits.Select(h => (Habit: h, Progress: App.Store.Progress(h))).ToList();
         var best = progress.Select(p => p.Progress.CurrentStreak(Today)).DefaultIfEmpty(0).Max();
-        column.Children.Add(Ui.Tiled(168, 12,
+        column.Children.Add(Ui.Tiled(160, 12,
         [
             Parts.Stat(L.T("Avg. completion"), Fmt.Percent(average), L.T("Last %lld days", days), Symbol.TopSpeed, Ui.AccentFill), Parts.Stat(L.T("Completed"), L.N(outcomes.Completed), L.T("Reminders done"), Symbol.CheckmarkCircle, Ui.Green),
             Parts.Stat(L.T("Skipped"), L.N(outcomes.Skipped), L.T("%lld missed", outcomes.Missed), Symbol.FastForward, Ui.Orange), Parts.Stat(L.T("Best active streak"), L.N(best), best == 1 ? L.T("day") : L.T("days"), Symbol.Fire, Ui.Red),
