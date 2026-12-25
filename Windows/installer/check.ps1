@@ -4,7 +4,7 @@ param([string]$Setup, [string]$Out)
 $ErrorActionPreference = 'Stop'
 $app = "$env:LOCALAPPDATA\Programs\DailyOS\DailyOS.exe"
 New-Item -ItemType Directory -Force $Out | Out-Null
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Text;
 public static class Desk {
@@ -13,6 +13,7 @@ public static class Desk {
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
   public static string Front() { var t = new StringBuilder(200); GetWindowText(GetForegroundWindow(), t, 200); return t.ToString(); }
+  public static void RightClick(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(300); mouse_event(8, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(16, 0, 0, 0, UIntPtr.Zero); }
   public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(300); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
 }
 '@
@@ -25,6 +26,26 @@ function Shot($name) {
   $memory = New-Object IO.MemoryStream
   $image.Save($memory, [System.Drawing.Imaging.ImageFormat]::Jpeg)
   Write-Host "PICTURE $name $([Convert]::ToBase64String($memory.ToArray()))"
+}
+# Finds something on screen by the start of its name, and returns its middle.
+function Find-OnScreen($name, $seconds) {
+  $end = (Get-Date).AddSeconds($seconds)
+  $buttons = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Button)
+  $names = @()
+  while ((Get-Date) -lt $end) {
+    foreach ($window in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
+      if ($window.Current.ClassName -notin 'Shell_TrayWnd', 'TopLevelWindowForOverflowXamlIsland', 'NotifyIconOverflowWindow') { continue }
+      foreach ($button in $window.FindAll('Descendants', $buttons)) {
+        $names += $button.Current.Name
+        if ($button.Current.Name -like "$name*" -and $button.Current.ClassName -ne 'Taskbar.TaskListButtonAutomationPeer' -and $button.Current.BoundingRectangle.Width -gt 0) {
+          $r = $button.Current.BoundingRectangle
+          return @([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2), $button.Current.Name)
+        }
+      }
+    }
+    Start-Sleep -Milliseconds 400
+  }
+  Write-Host "No '$name' in the taskbar, only: $(($names | Select-Object -Unique) -join ' | ')"
 }
 function Running { @(Get-Process DailyOS -ErrorAction SilentlyContinue).Count }
 function Until($what, $seconds, $test) {
@@ -71,6 +92,15 @@ while ((Get-Date) -lt $end) {
       'CLICK' { [Desk]::Click([int]$words[2], [int]$words[3]) }
       'DONE' { Start-Sleep -Milliseconds 300; Shot '3-after-done' }
       'EDITOR' { Shot '3-editor' }
+      'TRAY' {
+        $arrow = Find-OnScreen 'Show Hidden Icons' 8
+        if ($arrow) { [Desk]::Click($arrow[0], $arrow[1]); Start-Sleep 2 }
+        Shot '4-tray'
+        $icon = Find-OnScreen 'DailyOS,' 10
+        if (-not $icon) { Shot 'failed'; throw "The DailyOS icon isn't in the tray" }
+        Write-Host "OK    in the tray: $($icon[2] -replace "`n", ' / ')"
+        [Desk]::Click($icon[0], $icon[1])
+      }
       'PANEL' { Shot '4-panel' }
       'BREAK' { Shot '5-break' }
       'WINDOW' { Shot '6-window' }
@@ -80,6 +110,14 @@ while ((Get-Date) -lt $end) {
   if ($line -like '*PASS') { break }
 }
 if ($line -notlike '*PASS') { Shot 'failed'; Show-Problem; throw 'The check never finished' }
+
+Write-Host "== The tray icon's menu"
+$arrow = Find-OnScreen 'Show Hidden Icons' 5
+if ($arrow) { [Desk]::Click($arrow[0], $arrow[1]); Start-Sleep 2 }
+$icon = Find-OnScreen 'DailyOS,' 8
+if (-not $icon) { Shot 'failed'; throw 'The tray icon is gone' }
+[Desk]::RightClick($icon[0], $icon[1]); Start-Sleep 2; Shot '7-tray-menu'
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
 
 Write-Host "== Update over a running copy"
 $before = (Get-Process DailyOS).Id
