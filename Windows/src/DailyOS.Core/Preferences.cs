@@ -48,8 +48,12 @@ public sealed class Preferences
     void Save()
     {
         if (path is null) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        Store.WriteSafely(path, JsonSerializer.Serialize(values, new JsonSerializerOptions { WriteIndented = true }));
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            Store.WriteSafely(path, JsonSerializer.Serialize(values, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { } // Kept in memory, and saved with the next change.
     }
 
     public Dictionary<string, JsonElement> Exportable() => Defaults.Keys.ToDictionary(k => k, k => values.TryGetValue(k, out var v) ? v : JsonSerializer.SerializeToElement(Defaults[k]));

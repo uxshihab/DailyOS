@@ -40,12 +40,21 @@ public sealed class Store
     public Reminder? Reminder(Guid id) => data.Reminders.Find(r => r.Uuid == id);
     public Habit? Habit(Guid id) => data.Habits.Find(h => h.Uuid == id);
 
+    bool saveFailed;
     public void Commit()
     {
         if (path is not null)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            WriteSafely(path, data.Encode());
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                WriteSafely(path, data.Encode());
+                if (saveFailed) (saveFailed, Problem) = (false, null);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                (saveFailed, Problem) = (true, L.T("DailyOS couldn't save your latest change. It tries again with the next one. (%@)", error.Message));
+            }
         }
         Changed?.Invoke();
     }
@@ -60,7 +69,10 @@ public sealed class Store
             writer.Flush();
             file.Flush(flushToDisk: true);
         }
-        File.Move(next, path, overwrite: true);
+        for (var attempt = 1; ; attempt++)
+            try { File.Move(next, path, overwrite: true); return; }
+            // An antivirus or a sync app may be reading the file for a moment.
+            catch (Exception error) when (attempt < 8 && error is (IOException or UnauthorizedAccessException)) { Thread.Sleep(attempt * 15); }
     }
 
     // Reminders

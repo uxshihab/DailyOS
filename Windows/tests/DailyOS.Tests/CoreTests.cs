@@ -237,6 +237,24 @@ public class ProgressTests : InUtc
 
 public class FileTests : InUtc
 {
+    [Fact] public void ASaveThatFailsIsReportedAndTriedAgain()
+    {
+        var folder = Directory.CreateTempSubdirectory("dailyos").FullName;
+        var path = Path.Combine(folder, "dailyos.json");
+        var store = new Store(path);
+        Directory.CreateDirectory(path); // Something in the way.
+        var changes = 0;
+        store.Changed += () => changes++;
+        store.Save(new ReminderDraft { Title = "Water" }, null);
+        Assert.NotNull(store.Problem);
+        Assert.Equal(1, changes);
+        Directory.Delete(path);
+        store.Save(new ReminderDraft { Title = "Walk" }, null);
+        Assert.Null(store.Problem);
+        Assert.Equal(["Water", "Walk"], new Store(path).Reminders.Select(r => r.Title));
+        Directory.Delete(folder, recursive: true);
+    }
+
     readonly string folder = Directory.CreateTempSubdirectory("dailyos").FullName;
 
     [Fact] public void DataComesBackAsItWas()
