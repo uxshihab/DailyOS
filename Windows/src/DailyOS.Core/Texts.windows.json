@@ -25,5 +25,6 @@
   "No account and no tracking. Everything stays on this PC, with daily backups.": "অ্যাকাউন্ট নেই, ট্র্যাকিং নেই। সবকিছু এই PC-তেই থাকে, প্রতিদিনের ব্যাকআপসহ।",
   "Open DailyOS when you sign in, so reminders keep coming after a restart": "সাইন ইন করলে DailyOS খুলুন, যাতে রিস্টার্টের পরও রিমাইন্ডার আসতে থাকে",
   "DailyOS keeps reminding you with its window closed, but not after you quit it. Find it in the tray, next to the clock.": "উইন্ডো বন্ধ থাকলেও DailyOS মনে করিয়ে দেয়, তবে পুরো অ্যাপ বন্ধ করলে নয়। ঘড়ির পাশে ট্রেতে একে পাবেন।",
-  "Windows didn't start the installer.": "Windows ইনস্টলারটি চালু করেনি।"
+  "Windows didn't start the installer.": "Windows ইনস্টলারটি চালু করেনি।",
+  "Something went wrong, but DailyOS is still running. Try again.": "কিছু একটা সমস্যা হয়েছে, তবে DailyOS চালু আছে। আবার চেষ্টা করুন।"
 }

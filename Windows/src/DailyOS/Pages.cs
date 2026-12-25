@@ -170,7 +170,6 @@ public sealed class RemindersPage(AppState app, ReminderCategory? category) : Pa
         if (category is { } kind)
             column.Children.Add(Ui.Card(Ui.Col(12, Ui.Section(L.T("Templates"), L.T("Start from a suggestion and adjust it to fit your day.")), Ui.Tiled(240, 10, Core.Template.For(kind).Select(TemplateCard)))));
         if (box.IsFocused) Avalonia.Threading.Dispatcher.UIThread.Post(() => box.Focus()); // Still typing when the page is rebuilt.
-        (box.Parent as Panel)?.Children.Remove(box);
         box.TextChanged -= Search;
         box.TextChanged += Search;
         list = Ui.Col(0);

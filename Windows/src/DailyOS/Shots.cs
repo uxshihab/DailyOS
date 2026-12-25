@@ -119,6 +119,32 @@ public static class Checks
             if (!await Until(() => app.Store.IsResolved(reminder.Uuid, due), 40)) { Say("FAIL clicking Done did nothing"); return; }
             Say($"DONE clicked. Popup gone: {app.Popups.Window is null}");
 
+            app.ShowWindow("today");
+            app.Window!.EditReminder(null, app.NewDraft(ReminderCategory.Hydration));
+            await Task.Delay(1500);
+            async Task<bool> Click(string what, Control target, Func<bool> worked)
+            {
+                var middle = target.PointToScreen(new(target.Bounds.Width / 2, target.Bounds.Height / 2));
+                Say($"CLICK {middle.X} {middle.Y} {what}");
+                return await Until(worked, 15);
+            }
+            Button Find(string name) => app.Window!.GetVisualDescendants().OfType<Button>().Last(b => Avalonia.Automation.AutomationProperties.GetName(b) == name);
+            var wanted = Core.Template.For(ReminderCategory.Hydration).First().Title;
+            if (!await Click("a suggestion", Find(wanted), () => app.Window!.GetVisualDescendants().OfType<TextBox>().Any(b => b.Text == wanted))) { Say("FAIL the suggestion didn't fill the form"); return; }
+            await Task.Delay(400);
+            Say("EDITOR filled by a suggestion");
+            await Task.Delay(1500);
+            var count = app.Store.Reminders.Count;
+            if (!await Click("Add Reminder", Find(L.T("Add Reminder")), () => app.Store.Reminders.Count == count + 1)) { Say("FAIL the reminder wasn't added"); return; }
+            Say("ADDED with the mouse");
+            var failed = false;
+            app.Window.ShowSheet(Ui.Button("Fail", () => { failed = true; throw new InvalidOperationException("A check of what happens when a button fails."); }, height: 80), 300);
+            await Task.Delay(800);
+            if (!await Click("a button that fails", Find("Fail"), () => failed)) { Say("FAIL the failing button wasn't pressed"); return; }
+            await Task.Delay(1500);
+            app.Window.CloseSheet();
+            Say("SURVIVED a button that fails");
+
             app.Store.AddSamples(app.Now);
             await Task.Delay(500);
             app.TogglePanel();
