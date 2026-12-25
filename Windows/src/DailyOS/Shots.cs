@@ -147,7 +147,8 @@ public static class Checks
 
             app.Store.AddSamples(app.Now);
             await Task.Delay(500);
-            app.TogglePanel();
+            Say("TRAY waiting for a click on the icon next to the clock");
+            if (!await Until(() => app.Panel is not null, 45)) { Say("FAIL the tray icon didn't open the panel"); return; }
             await Task.Delay(1500);
             Say($"PANEL at {app.Panel?.Position}, {app.Panel?.ClientSize}");
             await Task.Delay(4000);

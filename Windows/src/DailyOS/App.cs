@@ -73,7 +73,7 @@ public sealed class App : Application
             tray.Clicked += (_, _) => app.TogglePanel();
             app.Changed += () => DrawTray(app);
             DrawTray(app);
-            tray.IsVisible = true;
+            TrayIcon.SetIcons(this, [tray]); // Without this it never reaches Windows.
             desktop.Exit += (_, _) => tray.Dispose();
             if (!Program.StartsMinimized) app.ShowWindow();
             Program.Ready(app);
@@ -91,7 +91,7 @@ public sealed class App : Application
         var tip = status.Tip(app.Now) + (stopped is null ? "" : "\n" + stopped);
         tray.ToolTipText = tip.Length > 120 ? tip[..120] : tip;
         var look = ((int)(status.Progress * 40), stopped is not null, status.IsAllDone);
-        if (look != drawn) { drawn = look; tray.Icon = new(TrayImage(status.Progress, stopped is not null, status.IsAllDone)); }
+        if (look != drawn) { drawn = look; tray.Icon = new(TrayIconFile(status.Progress, stopped is not null, status.IsAllDone)); }
         var menu = new NativeMenu();
         void Add(string text, Action action) { var item = new NativeMenuItem(text); item.Click += (_, _) => action(); menu.Add(item); }
         Add(L.T("Open DailyOS"), () => app.ShowWindow());
@@ -106,21 +106,40 @@ public sealed class App : Application
     }
 
     /// <summary>A ring that fills through the day, with a check when all is done and pause bars while nothing pops up.</summary>
-    public static MemoryStream TrayImage(double progress, bool held, bool done)
+    public static MemoryStream TrayImage(double progress, bool held, bool done, int size = 32)
     {
-        const int size = 32;
         using var bitmap = new RenderTargetBitmap(new(size, size));
         using (var context = bitmap.CreateDrawingContext())
+        using (context.PushTransform(Matrix.CreateScale(size / 32.0, size / 32.0)))
         {
             // The taskbar can be light or dark whatever the app is, so the ring brings its own colour.
             var tint = Ui.Hex(0x2BA6BA);
-            Ring.Draw(context, new(1, 1, size - 2, size - 2), progress, 5, Ui.Fill(tint, 0.38), Ui.Fill(tint));
+            Ring.Draw(context, new(1, 1, 30, 30), progress, 5, Ui.Fill(tint, 0.38), Ui.Fill(tint));
             var pen = new Pen(Ui.Fill(tint), 3.4, lineCap: PenLineCap.Round);
             if (done) { context.DrawLine(pen, new(11, 16.5), new(14.8, 20.2)); context.DrawLine(pen, new(14.8, 20.2), new(21.5, 12.2)); }
             else if (held) { context.DrawLine(pen, new(13, 12.5), new(13, 19.5)); context.DrawLine(pen, new(19, 12.5), new(19, 19.5)); }
         }
         var file = new MemoryStream();
         bitmap.Save(file, PngBitmapEncoderOptions.Default);
+        file.Position = 0;
+        return file;
+    }
+
+    /// <summary>The same picture drawn at each size the taskbar uses, from 100% to 300%, in one icon file.</summary>
+    public static MemoryStream TrayIconFile(double progress, bool held, bool done)
+    {
+        int[] sizes = [16, 20, 24, 28, 32, 40, 48];
+        var pictures = sizes.Select(size => TrayImage(progress, held, done, size).ToArray()).ToList();
+        var file = new MemoryStream();
+        var writer = new BinaryWriter(file);
+        writer.Write((short)0); writer.Write((short)1); writer.Write((short)sizes.Length);
+        var offset = 6 + 16 * sizes.Length;
+        for (var i = 0; i < sizes.Length; offset += pictures[i++].Length)
+        {
+            writer.Write((byte)sizes[i]); writer.Write((byte)sizes[i]); writer.Write((short)0); // no palette
+            writer.Write((short)1); writer.Write((short)32); writer.Write(pictures[i].Length); writer.Write(offset);
+        }
+        foreach (var picture in pictures) writer.Write(picture);
         file.Position = 0;
         return file;
     }

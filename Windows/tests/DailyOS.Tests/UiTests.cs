@@ -123,6 +123,19 @@ public class UiTests
         Assert.DoesNotContain(app.Popups.Queue.Pending, i => i.Id.StartsWith(PopupItem.PlannedPrefix) && app.Prefs.QuietHours.Contains(i.FireDate));
     });
 
+    [Fact] public Task TheTrayIconIsARealIconFileWithEverySize() => session.Dispatch(() =>
+    {
+        var bytes = App.TrayIconFile(0.4, false, false).ToArray();
+        Assert.Equal([0, 0, 1, 0, 7, 0], bytes[..6]);
+        for (var i = 0; i < 7; i++)
+        {
+            var entry = bytes.AsSpan(6 + 16 * i, 16);
+            var (length, offset) = (BitConverter.ToInt32(entry[8..]), BitConverter.ToInt32(entry[12..]));
+            Assert.True(entry[0] == entry[1] && entry[0] is >= 16 and <= 48 && offset + length <= bytes.Length);
+        }
+        return 0;
+    }, TestContext.Current.CancellationToken);
+
     [Fact] public Task TheThemeAndLanguageChangeWhileItsOpen() => On(app =>
     {
         foreach (var theme in new[] { "dark", "light", "system" }) { app.Window!.Go("settings"); App.ApplyTheme(theme); app.Window.Rebuild(); Settle(); }
