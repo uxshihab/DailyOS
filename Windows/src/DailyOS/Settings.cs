@@ -129,7 +129,8 @@ public sealed class SettingsPage(AppState app) : Page(app)
             App.ApplyShortcut();
             Refresh();
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        return Form.Group(L.T("Tray and Shortcut"), L.T("DailyOS lives in the tray, next to the clock. Its ring fills as your day gets done. If you don't see it, click the arrow there and drag DailyOS onto the taskbar."),
+        return Form.Group(L.T("Tray and Shortcut"), L.T("DailyOS lives in the tray, next to the clock. Its ring fills as your day gets done. Windows puts new icons behind the arrow there."),
+            Form.Row(L.T("Always show it next to the clock"), Ui.Button(L.T("Taskbar Settings…"), () => Platform.Current.Open("ms-settings:taskbar")), L.T("Turn on DailyOS under “Other system tray icons”, or drag it out from behind the arrow.")),
             Form.Row(L.T("Global shortcut"), Ui.Switch(on, value => { Prefs.Set("windowsShortcutOff", value ? "" : "off"); App.ApplyShortcut(); Refresh(); }, L.T("Global shortcut")), on ? L.T("Press %@ in any app to open the DailyOS panel.", App.ShortcutText) : null),
             Enabled(Form.Row(L.T("Shortcut"), recorder), on), on && App.ShortcutTaken ? Ui.Text(L.T("Another app is already using this shortcut. Record a different one."), 12, color: Ui.Orange, wrap: true) : null);
     }
