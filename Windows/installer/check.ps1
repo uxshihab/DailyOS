@@ -70,6 +70,7 @@ while ((Get-Date) -lt $end) {
       'POPUP' { Shot '2-popup' }
       'CLICK' { [Desk]::Click([int]$words[2], [int]$words[3]) }
       'DONE' { Start-Sleep -Milliseconds 300; Shot '3-after-done' }
+      'EDITOR' { Shot '3-editor' }
       'PANEL' { Shot '4-panel' }
       'BREAK' { Shot '5-break' }
       'WINDOW' { Shot '6-window' }

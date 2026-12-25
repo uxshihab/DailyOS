@@ -42,7 +42,18 @@ public static class Program
     {
         ThreadPool.RegisterWaitForSingleObject(wake!, (_, _) => Dispatcher.UIThread.Post(() => app.ShowWindow()), null, Timeout.Infinite, executeOnlyOnce: false);
         ThreadPool.RegisterWaitForSingleObject(quit!, (_, _) => Dispatcher.UIThread.Post(app.Quit), null, Timeout.Infinite, executeOnlyOnce: true);
-        Dispatcher.UIThread.UnhandledException += (_, e) => Log(e.Exception);
+        // One button that goes wrong mustn't end DailyOS, or reminders stop coming. It's written down and
+        // you're told. Something that keeps failing does end it, rather than loop.
+        var problems = new Queue<DateTime>();
+        Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            Log(e.Exception);
+            problems.Enqueue(DateTime.Now);
+            while (problems.Peek() < DateTime.Now.AddSeconds(-30)) problems.Dequeue();
+            if (problems.Count > 8) return;
+            e.Handled = true;
+            app.Say(L.T("Something went wrong, but DailyOS is still running. Try again."));
+        };
         if (arguments is ["--check", var report]) Checks.Run(app, report);
     }
 

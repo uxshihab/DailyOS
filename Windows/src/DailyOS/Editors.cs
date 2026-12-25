@@ -135,8 +135,6 @@ public sealed class ReminderEditor : UserControl
                 Form.Row(L.T("From"), Ui.Clock(s.WindowStart, m => Change(x => x with { WindowStart = m }), L.T("From"))), Form.Row(L.T("Until"), Ui.Clock(s.WindowEnd, m => Change(x => x with { WindowEnd = m }), L.T("Until"))), days, Day(L.T("Starts"))],
             _ => [repeat, time, s.Kind == RepeatKind.Custom ? days : null, Day(L.T("Starts"))],
         };
-        // The notes outlive the rows, so they move to the new column.
-        (notes.Parent as Panel)?.Children.Remove(notes);
         schedule.Content = Ui.Col(8, Form.Group(L.T("Schedule"), null, rows), notes);
     }
 

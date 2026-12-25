@@ -83,7 +83,19 @@ public static class Ui
     public static TextBlock Caption(string text, IBrush? color = null, bool wrap = false) => Text(text, 12, color: color ?? Secondary, wrap: wrap);
     public static TextBlock Head(string text, double size = 14, bool wrap = false) => Text(text, size, FontWeight.SemiBold, wrap: wrap);
 
-    static T With<T>(this T panel, IEnumerable<Control?> children) where T : Panel { foreach (var child in children) if (child is not null) panel.Children.Add(child); return panel; }
+    /// <summary>A control can be in one place only. A piece that outlives what was around it leaves its old place first.</summary>
+    public static T Free<T>(this T control) where T : Control
+    {
+        switch (control.Parent)
+        {
+            case Panel panel: panel.Children.Remove(control); break;
+            case Decorator box: box.Child = null; break;
+            case ContentControl box: box.Content = null; break;
+        }
+        return control;
+    }
+
+    static T With<T>(this T panel, IEnumerable<Control?> children) where T : Panel { foreach (var child in children) if (child is not null) panel.Children.Add(child.Free()); return panel; }
     public static StackPanel Row(double gap, params Control?[] children) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = gap, VerticalAlignment = VerticalAlignment.Center }.With(children);
     public static StackPanel Col(double gap, params Control?[] children) => new StackPanel { Spacing = gap }.With(children);
 
@@ -91,11 +103,11 @@ public static class Ui
     public static Grid Bar(Control? left, Control middle, Control? right, double gap = 12)
     {
         var grid = new Grid { ColumnDefinitions = new("Auto,*,Auto"), VerticalAlignment = VerticalAlignment.Center };
-        if (left is not null) { left.Margin = new(0, 0, gap, 0); grid.Children.Add(left); }
+        if (left is not null) { left.Margin = new(0, 0, gap, 0); grid.Children.Add(left.Free()); }
         if (middle is StackPanel) middle.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(middle, 1);
-        grid.Children.Add(middle);
-        if (right is not null) { right.Margin = new(gap + right.Margin.Left, 0, right.Margin.Right, 0); Grid.SetColumn(right, 2); grid.Children.Add(right); }
+        grid.Children.Add(middle.Free());
+        if (right is not null) { right.Margin = new(gap + right.Margin.Left, 0, right.Margin.Right, 0); Grid.SetColumn(right, 2); grid.Children.Add(right.Free()); }
         return grid;
     }
 
@@ -103,15 +115,15 @@ public static class Ui
     public static Grid Columns(double gap, IReadOnlyList<Control> children)
     {
         var grid = new Grid { ColumnSpacing = gap };
-        for (var i = 0; i < children.Count; i++) { grid.ColumnDefinitions.Add(new(GridLength.Star)); Grid.SetColumn(children[i], i); grid.Children.Add(children[i]); }
+        for (var i = 0; i < children.Count; i++) { grid.ColumnDefinitions.Add(new(GridLength.Star)); Grid.SetColumn(children[i], i); grid.Children.Add(children[i].Free()); }
         return grid;
     }
 
     /// <summary>As many equal columns as fit, each at least `minimum` wide.</summary>
     public static Tiles Tiled(double minimum, double gap, IEnumerable<Control> children)
-    { var tiles = new Tiles { Minimum = minimum, Gap = gap }; tiles.Children.AddRange(children); return tiles; }
+    { var tiles = new Tiles { Minimum = minimum, Gap = gap }; tiles.Children.AddRange(children.Select(Free)); return tiles; }
 
-    public static Border Card(Control child, double padding = 18) => new() { Background = CardFill, BorderBrush = CardLine, BorderThickness = new(1), CornerRadius = new(12), Padding = new(padding), Child = child };
+    public static Border Card(Control child, double padding = 18) => new() { Background = CardFill, BorderBrush = CardLine, BorderThickness = new(1), CornerRadius = new(12), Padding = new(padding), Child = child.Free() };
     public static Border Line() => new() { Height = 1, Background = CardLine };
     public static Control Gap(double size) => new Border { Width = size, Height = size };
 
@@ -220,9 +232,12 @@ public static class Ui
 
     public sealed record MenuEntry(string Text, Action? Action = null, Symbol? Icon = null, bool Danger = false) { public static readonly MenuEntry Divider = new("-"); }
 
+    /// <summary>The menu made last, for tests to choose from.</summary>
+    public static MenuFlyout? LastMenu { get; private set; }
+
     public static MenuFlyout Menu(IEnumerable<MenuEntry> entries)
     {
-        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        var menu = LastMenu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
         foreach (var entry in entries)
         {
             if (entry == MenuEntry.Divider) { if (menu.Items.Count > 0) menu.Items.Add(new Separator()); continue; }

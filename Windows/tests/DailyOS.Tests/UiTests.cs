@@ -64,6 +64,20 @@ public class UiTests
         Assert.Empty(app.Store.Reminders);
     }, samples: false);
 
+    [Fact] public Task EverySuggestionFillsTheEditor() => On(app =>
+    {
+        var window = app.Window!;
+        foreach (var template in Core.Template.All)
+        {
+            window.EditReminder(null, app.NewDraft(template.Category));
+            Settle();
+            Press(window, template.Title);
+            Assert.Equal(template.Title, window.GetVisualDescendants().OfType<TextBox>().First(b => AutomationProperties.GetName(b) == "Title").Text);
+            Press(window, "Add Reminder");
+            Assert.Equal((template.Title, template.Schedule.Kind), (app.Store.Reminders[^1].Title, app.Store.Reminders[^1].Schedule.Kind));
+        }
+    }, samples: false);
+
     [Fact] public Task AHabitIsAddedAndDone() => On(app =>
     {
         app.Window!.Go("habits");
@@ -125,28 +139,96 @@ public class UiTests
         }
     });
 
-    [Fact] public Task EveryButtonOnEveryPageCanBePressed() => On(app =>
+    // These ask the system for a file, a folder or a website, take over the screen, or quit.
+    static readonly string[] leave = ["Back Up Now…", "Restore…", "Show in File Explorer", "Reminder History…", "Habit History…", "Check Now", "Try It", "Quit DailyOS"];
+
+    /// <summary>Everything that can be pressed, switched or chosen, one after another, each on a fresh screen and twice over,
+    /// since the second time is when leftovers of the first get in the way. Menus are opened and every entry chosen.</summary>
+    static int UseEverything(AppState app, Func<Visual?> open)
     {
-        var window = app.Window!;
-        // These ask the system for a file, a folder or a website, or start something that takes over the screen.
-        string[] leave = ["Back Up Now…", "Restore…", "Show in File Explorer", "Reminder History…", "Habit History…", "Check Now", "Try It"];
-        var pressed = 0;
-        foreach (var page in new[] { "today", "habits", "schedule", "insights", "reminders", "sleep", "settings" })
+        static List<Control> Controls(Visual root) => [.. root.GetVisualDescendants().OfType<Control>().Where(c => c is Button or ComboBox or TextBox or CheckBox or RadioButton or ToggleSwitch or TimePicker or CalendarDatePicker or Slider
+            && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.TemplatedParent is null && (c is not Button || c is Avalonia.Controls.Primitives.ToggleButton || Name((Button)c) is { } name && !leave.Contains(name)))];
+        var used = 0;
+        void Use(Control control, int menuEntry)
         {
-            window.Go(page);
-            Settle();
-            foreach (var name in Buttons(window).Select(b => Name(b)!).Distinct().Except(leave).ToList())
+            used++;
+            switch (control)
             {
-                window.Go(page);
-                Settle();
-                if (Buttons(window).FirstOrDefault(b => Name(b) == name) is not { } button) continue;
-                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Settle();
-                pressed++;
-                window.CloseSheet();
-                app.Popups.DismissAll();
+                case Avalonia.Controls.Primitives.ToggleButton toggle: toggle.IsChecked = toggle.IsChecked != true; break;
+                case Button button:
+                    var before = Ui.LastMenu;
+                    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Settle();
+                    if (Ui.LastMenu != before && Ui.LastMenu is { } menu)
+                    {
+                        var items = menu.Items.OfType<MenuItem>().Where(m => m.IsEnabled && !leave.Contains(m.Header as string)).ToList();
+                        if (menuEntry < items.Count) items[menuEntry].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                        menu.Hide();
+                    }
+                    break;
+                case ComboBox box: for (var i = 0; i < box.ItemCount; i++) { box.SelectedIndex = i; Settle(); } break;
+                case TextBox box: box.Text = "Something else"; Settle(); box.Text = ""; break;
+                case TimePicker picker: picker.SelectedTime = new TimeSpan(23, 45, 0); break;
+                case CalendarDatePicker picker: picker.SelectedDate = DateTime.Today.AddDays(3); break;
+                case Slider slider: slider.Value = 0.3; break;
             }
+            Settle();
         }
-        Assert.True(pressed > 120, $"Only {pressed} buttons");
+        void Reset() { app.Popups.DismissAll(); if (app.Window is { } w) w.CloseSheet(); }
+
+        var total = open() is { } first ? Controls(first).Count : 0;
+        for (var index = 0; index < total; index++)
+            for (var entry = 0; entry < 3; entry++)
+            {
+                Reset();
+                if (open() is not { } root) break;
+                var controls = Controls(root);
+                if (index >= controls.Count) break;
+                var (control, menus) = (controls[index], Ui.LastMenu);
+                Use(control, entry * 4);
+                // Again, on whatever is there now.
+                controls = Controls(root);
+                if (index < controls.Count) Use(controls[index], entry * 4 + 1);
+                if (Ui.LastMenu == menus) break; // Not a menu: once is enough.
+            }
+        Reset();
+        return used;
+    }
+
+    static Func<Visual?> Page(AppState app, string page) => () => { app.ShowWindow(page); Settle(); return app.Window; };
+    static Func<Visual?> Sheet(AppState app, Action<MainWindow> show) => () =>
+    {
+        app.ShowWindow("insights");
+        show(app.Window!);
+        Settle();
+        return app.Window!.GetVisualDescendants().OfType<UserControl>().Last(c => c is ReminderEditor or HabitEditor or WelcomeSheet or RestoreSheet);
+    };
+
+    [Theory, InlineData("today"), InlineData("habits"), InlineData("schedule"), InlineData("insights"), InlineData("reminders"), InlineData("sleep"), InlineData("settings")]
+    public Task EverythingOnThePageWorks(string page) => On(app => Assert.True(UseEverything(app, Page(app, page)) > 15));
+
+    [Fact] public Task EverythingInTheReminderEditorWorks() => On(app =>
+    {
+        UseEverything(app, Sheet(app, w => w.EditReminder(null, app.NewDraft(ReminderCategory.Hydration))));
+        foreach (var kind in Enum.GetValues<RepeatKind>())
+            UseEverything(app, Sheet(app, w => { var r = app.Store.Reminders.FirstOrDefault() ?? app.Store.Save(new ReminderDraft { Title = "Water" }, null); r.Schedule = r.Schedule with { Kind = kind }; w.EditReminder(r, new(r)); }));
+    });
+
+    [Fact] public Task EverythingInTheOtherSheetsWorks() => On(app =>
+    {
+        UseEverything(app, Sheet(app, w => w.EditHabit(null)));
+        UseEverything(app, Sheet(app, w => w.EditHabit(app.Store.Habits.FirstOrDefault())));
+        UseEverything(app, Sheet(app, w => w.ShowWelcome()));
+        var backup = app.MakeBackup();
+        UseEverything(app, Sheet(app, w => w.ShowSheet(new RestoreSheet(app, backup, "backup"))));
+        app.Store.EraseAll();
+        UseEverything(app, Sheet(app, w => { app.Store.EraseAll(); w.ShowWelcome(); }));
+        UseEverything(app, Sheet(app, w => { app.Store.EraseAll(); w.ShowWelcome(); Settle(); Press(w, "Continue"); }));
+    });
+
+    [Fact] public Task EverythingInThePanelAndPopupsWorks() => On(app =>
+    {
+        UseEverything(app, () => { app.Panel?.Close(); Thread.Sleep(320); app.TogglePanel(); Settle(); return app.Panel; });
+        UseEverything(app, () => { app.Preview(quietly: true); app.ShowWeeklyNow(); Settle(); return app.Popups.Window; });
     });
 }
