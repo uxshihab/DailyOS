@@ -4,13 +4,13 @@ A native macOS daily wellness assistant: scheduled reminders that pop up in thei
 animated cards, habit tracking and insights. Built with Swift, SwiftUI,
 SwiftData, Swift Charts and native macOS APIs. No web views.
 
-**[Download the latest version](https://github.com/uxshihab/DailyOS/releases/latest)**:
+**[Download the latest version](https://github.com/uxshihab/Dayglim/releases/latest)**:
 `Dayglim.dmg` for macOS 14 or later, on Apple silicon or Intel, or `Dayglim-Setup.exe` for
 Windows 10 and 11. See [Download and install](#download-and-install) for the first launch.
 Dayglim tells you when a newer version is out.
 
-Until 1.3.0 it was called DailyOS. The repository, the folders, the Xcode project and the app's identifier
-(`com.dailyos.DailyOS`) keep that name: it's how macOS finds the reminders people already have.
+Until 1.3.0 it was called DailyOS. The folders, the Xcode project and the app's identifier
+(`com.dailyos.DailyOS`) keep that name: the identifier is how macOS finds the reminders people already have.
 
 This page is about the Mac app. The [Windows app](#windows) is its own native app in `Windows/`,
 with the same screens, texts and backup files.
@@ -183,7 +183,7 @@ Dayglim", "Log Hydration in Dayglim", "Log *habit* in Dayglim" and "How am I doi
 
 ## Download and install
 
-1. Download `Dayglim.dmg` from the [latest release](https://github.com/uxshihab/DailyOS/releases/latest),
+1. Download `Dayglim.dmg` from the [latest release](https://github.com/uxshihab/Dayglim/releases/latest),
    open it and drag Dayglim to Applications.
 2. This build is signed ad hoc, not notarized, so the first time you open it macOS says it
    can't check it for malicious software. Click **Done**, then go to **System Settings →
@@ -206,11 +206,12 @@ when you build in Xcode, and it holds the Bangla translations.
 
 ## Publishing an update
 
-Installed copies look for a newer release in this repository, `uxshihab/DailyOS`, and in
+Installed copies look for a newer release in this repository, `uxshihab/Dayglim`, and in
 `uxshihab/DailyOS-Releases` (`DailyOSUpdateRepositories` in `Config/DailyOS-Info.plist`), and
 offer the highest version that has a disk image. An app can only read **public** repositories,
-so one of the two has to be public. (`uxshihab/Dayglim` is on the list as well, in case this repository
-takes the app's new name.) There's nothing to set up while this one is.
+so one of the two has to be public. (It was called
+`uxshihab/DailyOS` before, and both names are on the list. Don't make a new repository with the old name:
+GitHub would stop sending the old address here.) There's nothing to set up while this one is.
 
 **Only if this repository goes private again:** updates then come from `DailyOS-Releases`,
 which holds just the DMGs and release notes. For CI to publish there, generate a fine-grained
