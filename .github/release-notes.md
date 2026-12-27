@@ -1,5 +1,5 @@
 ## What's new
-- **DailyOS is now called Dayglim.** A new name and a new icon, and all your reminders, habits and settings come along
+- **DailyOS is now called Dayglim.** A new name and a new icon, and all your reminders, habits and settings come along. On a Mac, drag Dayglim to Applications, open it, and move the old DailyOS to the Trash
 - **Reminders leave by themselves.** A card comes up, a small pixel friend acts it out, and five seconds later it's gone. You don't have to press anything. Point at a card and it waits, with Done and Later
 - **Keep a report only if you want one.** Ticks, streaks, the weekly summary and the Report page are now a choice in Settings → Reminders. If you've been ticking reminders off, it stays on for you. A reminder you didn't answer is left blank, never "missed"
 - **Wait until I answer**, for medicine and the like: a switch on each reminder that keeps its card on screen
