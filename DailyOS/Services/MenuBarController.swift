@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import SwiftData
 
-/// Owns the DailyOS status item: who comes next and the minutes left, the companion panel
+/// Owns the Dayglim status item: who comes next and the minutes left, the companion panel
 /// (a popover hosting `MenuBarPanel`) and the right-click menu.
 @MainActor
 final class MenuBarController: NSObject, NSPopoverDelegate {
@@ -34,7 +34,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.imagePosition = .imageLeading
             button.imageHugsTitle = true
-            button.toolTip = "DailyOS"
+            button.toolTip = "Dayglim"
         }
 
         let host = NSHostingController(rootView: MenuBarPanel()
@@ -123,7 +123,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     func showPanel() {
         guard let button = statusItem.button, !popover.isShown else { return }
         refresh()
-        // Follow DailyOS's Theme setting; left alone, a popover matches the menu bar instead.
+        // Follow Dayglim's Theme setting; left alone, a popover matches the menu bar instead.
         popover.appearance = NSApp.appearance
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -145,7 +145,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     private func showContextMenu() {
         let menu = NSMenu()
-        menu.addItem(item(String(localized: "Open DailyOS"), action: #selector(openApp)))
+        menu.addItem(item(String(localized: "Open Dayglim"), action: #selector(openApp)))
         menu.addItem(item(String(localized: "New Reminder…"), action: #selector(newReminder)))
         menu.addItem(.separator())
         if app.isPaused {
@@ -164,7 +164,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Settings…"), action: #selector(openSettings)))
         menu.addItem(.separator())
-        menu.addItem(item(String(localized: "Quit DailyOS"), action: #selector(quit)))
+        menu.addItem(item(String(localized: "Quit Dayglim"), action: #selector(quit)))
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
         statusItem.menu = nil

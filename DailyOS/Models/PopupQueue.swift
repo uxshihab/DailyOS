@@ -1,19 +1,19 @@
 import Foundation
 
-// DailyOS's own reminder popups: what's waiting, what's due and how cards stack. Plain
+// Dayglim's own reminder popups: what's waiting, what's due and how cards stack. Plain
 // Foundation so the rules can be unit tested; `ReminderPopupCenter` shows them on screen.
 
 /// How reminders reach the user.
 enum ReminderDelivery: String, CaseIterable, Identifiable {
-    /// DailyOS's own floating popup. Needs no permission, but DailyOS has to be running.
+    /// Dayglim's own floating popup. Needs no permission, but Dayglim has to be running.
     case popup
-    /// A macOS notification. Needs permission; arrives even after DailyOS has quit.
+    /// A macOS notification. Needs permission; arrives even after Dayglim has quit.
     case system
 
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .popup: String(localized: "DailyOS popup")
+        case .popup: String(localized: "Dayglim popup")
         case .system: String(localized: "macOS notification")
         }
     }

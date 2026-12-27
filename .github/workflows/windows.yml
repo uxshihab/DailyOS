@@ -42,8 +42,8 @@ jobs:
         run: sudo apt-get install -yq nsis > /dev/null && Windows/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: DailyOS-Setup
-          path: Windows/out/DailyOS-Setup.exe
+          name: Dayglim-Setup
+          path: Windows/out/Dayglim-Setup.exe
           compression-level: 0
           retention-days: 7
 
@@ -55,10 +55,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: DailyOS-Setup
+          name: Dayglim-Setup
       - name: Install, use, update and uninstall
         shell: pwsh
-        run: Windows/installer/check.ps1 -Setup .\DailyOS-Setup.exe -Out pictures
+        run: Windows/installer/check.ps1 -Setup .\Dayglim-Setup.exe -Out pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -76,7 +76,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: DailyOS-Setup
+          name: Dayglim-Setup
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -85,7 +85,7 @@ jobs:
           # The Mac build makes the release when a tag is pushed without one.
           for i in $(seq 40); do
             if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-              gh release upload "$GITHUB_REF_NAME" DailyOS-Setup.exe --clobber
+              gh release upload "$GITHUB_REF_NAME" Dayglim-Setup.exe --clobber
               exit 0
             fi
             sleep 30

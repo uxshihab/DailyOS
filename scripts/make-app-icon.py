@@ -71,5 +71,5 @@ if __name__ == "__main__":
     assets = ROOT / "Windows/src/DailyOS/Assets"
     sizes = (16, 20, 24, 32, 40, 48, 64, 128, 256)
     pictures = [on_windows(size) for size in sizes]
-    pictures[-1].save(assets / "DailyOS.png", optimize=True)
-    pictures[-1].save(assets / "DailyOS.ico", sizes=[(size, size) for size in sizes], append_images=pictures[:-1])
+    pictures[-1].save(assets / "Dayglim.png", optimize=True)
+    pictures[-1].save(assets / "Dayglim.ico", sizes=[(size, size) for size in sizes], append_images=pictures[:-1])

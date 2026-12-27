@@ -16,7 +16,7 @@ public sealed class TrayPanel : Window
     public TrayPanel(AppState app)
     {
         this.app = app;
-        (Title, Width, SizeToContent, WindowDecorations, ShowInTaskbar, Topmost, CanResize) = ("DailyOS", 364, SizeToContent.Height, WindowDecorations.None, false, true, false);
+        (Title, Width, SizeToContent, WindowDecorations, ShowInTaskbar, Topmost, CanResize) = ("Dayglim", 364, SizeToContent.Height, WindowDecorations.None, false, true, false);
         (Background, TransparencyLevelHint) = (Brushes.Transparent, [WindowTransparencyLevel.Transparent]);
         Build();
         app.Changed += Build;
@@ -64,7 +64,7 @@ public sealed class TrayPanel : Window
 
         string At(DateTimeOffset moment) => Cal.Day(moment) == today ? Fmt.Time(moment) : Cal.Day(moment) == today.AddDays(1) ? L.T("Tomorrow, %@", Fmt.Time(moment)) : $"{Fmt.ShortDate(Cal.Day(moment))}, {Fmt.Time(moment)}";
         var none = app.Store.Reminders.Count == 0;
-        var (title, detail) = none ? (L.T("Welcome to DailyOS"), L.T("Add a starter set of reminders for water, breaks, posture and rest, or create your own."))
+        var (title, detail) = none ? (L.T("Welcome to Dayglim"), L.T("Add a starter set of reminders for water, breaks, posture and rest, or create your own."))
             : !app.Prefs.Flag("notificationsEnabled") ? (L.T("Reminders are turned off"), L.T("No popups for now"))
             : app.IsPaused ? (app.PausedUntil == Cal.End(today) ? L.T("Quiet until tomorrow") : L.T("Quiet until %@", Fmt.Time(app.PausedUntil!.Value)), L.T("Nothing pops up before then."))
             : app.Hold is { } hold ? (L.T("Reminders on hold %@", hold.Phrase()), L.T("They come when you're free."))
@@ -88,8 +88,8 @@ public sealed class TrayPanel : Window
         }
 
         var gear = Ui.IconButton(Symbol.Settings, L.T("Settings and Quit"), () => { }, 30, Ui.Primary);
-        gear.Click += (_, _) => OpenMenu(gear, [new(L.T("Settings…"), () => Go("settings"), Symbol.Settings), Ui.MenuEntry.Divider, new(L.T("Quit DailyOS"), app.Quit, Symbol.Power)]);
-        var open = Ui.Button(L.T("Open DailyOS"), () => Go(null), Ui.Kind.Quiet, height: 30);
+        gear.Click += (_, _) => OpenMenu(gear, [new(L.T("Settings…"), () => Go("settings"), Symbol.Settings), Ui.MenuEntry.Divider, new(L.T("Quit Dayglim"), app.Quit, Symbol.Power)]);
+        var open = Ui.Button(L.T("Open Dayglim"), () => Go(null), Ui.Kind.Quiet, height: 30);
         ((TextBlock)open.Content!).FontWeight = FontWeight.SemiBold;
         var footer = Ui.Bar(open, new Panel(), Ui.Row(4, Ui.IconButton(Symbol.Add, L.T("New Reminder"), New, 30, Ui.Primary), gear));
 

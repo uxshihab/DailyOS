@@ -1,7 +1,7 @@
 import Foundation
 
-/// The language DailyOS shows. macOS reads the choice when an app starts, so a change takes
-/// effect the next time DailyOS opens.
+/// The language Dayglim shows. macOS reads the choice when an app starts, so a change takes
+/// effect the next time Dayglim opens.
 enum AppLanguage: String, CaseIterable, Identifiable {
     /// Whatever System Settings → Language & Region says.
     case system

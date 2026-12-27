@@ -3,9 +3,9 @@ import XCTest
 
 final class UpdateTests: XCTestCase {
     private func release(_ tag: String, draft: Bool = false, prerelease: Bool = false,
-                         assets: String = #"[{"name": "DailyOS.dmg", "browser_download_url": "https://github.com/o/r/releases/download/v1/DailyOS.dmg", "size": 4200000}]"#) -> ReleaseInfo {
+                         assets: String = #"[{"name": "Dayglim.dmg", "browser_download_url": "https://github.com/o/r/releases/download/v1/Dayglim.dmg", "size": 4200000}]"#) -> ReleaseInfo {
         let json = """
-        {"tag_name": "\(tag)", "name": "DailyOS \(tag)", "body": "## What's new\\n- Faster", "html_url": "https://github.com/o/r/releases/tag/\(tag)",
+        {"tag_name": "\(tag)", "name": "Dayglim \(tag)", "body": "## What's new\\n- Faster", "html_url": "https://github.com/o/r/releases/tag/\(tag)",
          "published_at": "2026-12-23T10:00:00Z", "draft": \(draft), "prerelease": \(prerelease), "assets": \(assets), "author": {"login": "x"}}
         """
         return try! ReleaseInfo.decode(Data(json.utf8))
@@ -24,7 +24,7 @@ final class UpdateTests: XCTestCase {
     func testDecodesGitHubRelease() {
         let info = release("v1.1.0")
         XCTAssertEqual(info.version, AppVersion("1.1"))
-        XCTAssertEqual(info.diskImage?.name, "DailyOS.dmg")
+        XCTAssertEqual(info.diskImage?.name, "Dayglim.dmg")
         XCTAssertEqual(info.diskImage?.size, 4_200_000)
         XCTAssertEqual(info.notes, "## What's new\n- Faster")
         XCTAssertEqual(info.publishedAt, TestCalendar.date(2026, 12, 23, 10))
@@ -70,10 +70,10 @@ final class UpdateTests: XCTestCase {
         func trusted(_ text: String) -> Bool {
             UpdatePolicy.isTrustedDownload(URL(string: text)!, repository: "uxshihab/DailyOS-Releases")
         }
-        XCTAssertTrue(trusted("https://github.com/uxshihab/DailyOS-Releases/releases/download/v1.2.0/DailyOS.dmg"))
-        XCTAssertFalse(trusted("http://github.com/uxshihab/DailyOS-Releases/releases/download/v1.2.0/DailyOS.dmg"))
-        XCTAssertFalse(trusted("https://github.com/other/DailyOS-Releases/releases/download/v1.2.0/DailyOS.dmg"))
-        XCTAssertFalse(trusted("https://github.com.evil.example/uxshihab/DailyOS-Releases/releases/download/v1/DailyOS.dmg"))
+        XCTAssertTrue(trusted("https://github.com/uxshihab/DailyOS-Releases/releases/download/v1.2.0/Dayglim.dmg"))
+        XCTAssertFalse(trusted("http://github.com/uxshihab/DailyOS-Releases/releases/download/v1.2.0/Dayglim.dmg"))
+        XCTAssertFalse(trusted("https://github.com/other/DailyOS-Releases/releases/download/v1.2.0/Dayglim.dmg"))
+        XCTAssertFalse(trusted("https://github.com.evil.example/uxshihab/DailyOS-Releases/releases/download/v1/Dayglim.dmg"))
         XCTAssertFalse(trusted("https://github.com/uxshihab/DailyOS-Releases/releases/download/../../../../other/x.dmg"))
     }
 
@@ -85,8 +85,15 @@ final class UpdateTests: XCTestCase {
 
     func testRepositoryName() {
         XCTAssertTrue(UpdatePolicy.isValidRepository("uxshihab/DailyOS-Releases"))
-        XCTAssertFalse(UpdatePolicy.isValidRepository("DailyOS"))
+        XCTAssertFalse(UpdatePolicy.isValidRepository("Dayglim"))
         XCTAssertFalse(UpdatePolicy.isValidRepository("a/b/c"))
         XCTAssertFalse(UpdatePolicy.isValidRepository("a/b?x=1"))
+    }
+
+    func testTheOldCopyIsFoundOnlyWhereItCanBeOpened() {
+        func found(_ paths: String...) -> String? { OldCopy.find(among: paths.map { URL(fileURLWithPath: $0) })?.path }
+        XCTAssertEqual(found("/Applications/Dayglim.app", "/Applications/DailyOS.app"), "/Applications/DailyOS.app")
+        XCTAssertNil(found("/Applications/Dayglim.app"))
+        XCTAssertNil(found("/Users/someone/.Trash/DailyOS.app", "/Volumes/DailyOS/DailyOS.app"))
     }
 }

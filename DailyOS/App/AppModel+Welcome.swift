@@ -25,7 +25,7 @@ extension AppModel {
         welcome = WelcomeRequest()
     }
 
-    /// Help → Welcome to DailyOS.
+    /// Help → Welcome to Dayglim.
     func showWelcome() {
         showMainWindow()
         welcome = WelcomeRequest()
@@ -47,12 +47,20 @@ extension AppModel {
         welcome = nil
     }
 
+    /// Today asks to throw the old copy away, until it's gone.
+    func lookForOldCopy() {
+        oldCopy = OldCopy.find()
+        guard oldCopy != nil, !UserDefaults.standard.bool(forKey: Prefs.renewedLoginItem) else { return }
+        UserDefaults.standard.set(true, forKey: Prefs.renewedLoginItem)
+        LaunchAtLoginService.renew()
+    }
+
     // MARK: About
 
     func showAbout() {
         if aboutWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: AboutView().environment(self)))
-            window.title = String(localized: "About DailyOS")
+            window.title = String(localized: "About Dayglim")
             window.styleMask = [.titled, .closable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden

@@ -1,16 +1,16 @@
 import AppIntents
 import Foundation
 
-// Shortcuts and Siri actions. They run inside DailyOS, against your real reminders and
-// habits; if DailyOS isn't running, macOS starts it first.
+// Shortcuts and Siri actions. They run inside Dayglim, against your real reminders and
+// habits; if Dayglim isn't running, macOS starts it first.
 
 enum DailyOSIntentError: Error, CustomLocalizedStringResourceConvertible {
     case notReady, habitMissing
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .notReady: "DailyOS isn't ready yet. Try again in a moment."
-        case .habitMissing: "That habit no longer exists in DailyOS."
+        case .notReady: "Dayglim isn't ready yet. Try again in a moment."
+        case .habitMissing: "That habit no longer exists in Dayglim."
         }
     }
 }
@@ -23,7 +23,7 @@ private func runningModel() throws -> AppModel {
 
 struct WhatsNextIntent: AppIntent {
     static var title: LocalizedStringResource = "What's Next"
-    static var description = IntentDescription("Tells you your next DailyOS reminder and how today is going.")
+    static var description = IntentDescription("Tells you your next Dayglim reminder and how today is going.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
@@ -34,7 +34,7 @@ struct WhatsNextIntent: AppIntent {
 
 struct CompleteNextReminderIntent: AppIntent {
     static var title: LocalizedStringResource = "Complete Next Reminder"
-    static var description = IntentDescription("Marks the DailyOS reminder that's due as done, starting with the earliest. Reminders still ahead are left alone. Choose a category to complete only that kind, for example Hydration after a glass of water.")
+    static var description = IntentDescription("Marks the Dayglim reminder that's due as done, starting with the earliest. Reminders still ahead are left alone. Choose a category to complete only that kind, for example Hydration after a glass of water.")
 
     @Parameter(title: "Category") var category: ReminderCategory?
 
@@ -57,7 +57,7 @@ struct CompleteNextReminderIntent: AppIntent {
 
 struct SnoozeNextReminderIntent: AppIntent {
     static var title: LocalizedStringResource = "Snooze Next Reminder"
-    static var description = IntentDescription("Snoozes the DailyOS reminder that's due.")
+    static var description = IntentDescription("Snoozes the Dayglim reminder that's due.")
 
     @Parameter(title: "Minutes", default: 10) var minutes: Int
 
@@ -74,7 +74,7 @@ struct SnoozeNextReminderIntent: AppIntent {
 
 struct PauseRemindersIntent: AppIntent {
     static var title: LocalizedStringResource = "Pause Reminders"
-    static var description = IntentDescription("Stops DailyOS reminders for a number of minutes. They start again on their own.")
+    static var description = IntentDescription("Stops Dayglim reminders for a number of minutes. They start again on their own.")
 
     @Parameter(title: "Minutes", default: 60, inclusiveRange: (1, 1440)) var minutes: Int
 
@@ -93,7 +93,7 @@ struct PauseRemindersIntent: AppIntent {
 
 struct ResumeRemindersIntent: AppIntent {
     static var title: LocalizedStringResource = "Resume Reminders"
-    static var description = IntentDescription("Ends a pause, so DailyOS reminders pop up again.")
+    static var description = IntentDescription("Ends a pause, so Dayglim reminders pop up again.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -104,7 +104,7 @@ struct ResumeRemindersIntent: AppIntent {
 
 struct LogHabitIntent: AppIntent {
     static var title: LocalizedStringResource = "Log Habit"
-    static var description = IntentDescription("Adds one check-in to a DailyOS habit for today.")
+    static var description = IntentDescription("Adds one check-in to a Dayglim habit for today.")
 
     @Parameter(title: "Habit") var habit: HabitEntity
 
@@ -137,14 +137,14 @@ struct TodayProgressIntent: AppIntent {
 }
 
 struct OpenDailyOSIntent: AppIntent {
-    static var title: LocalizedStringResource = "Open DailyOS"
-    static var description = IntentDescription("Opens DailyOS to Today, Habits, Schedule, Insights or Settings.")
+    static var title: LocalizedStringResource = "Open Dayglim"
+    static var description = IntentDescription("Opens Dayglim to Today, Habits, Schedule, Insights or Settings.")
     static var openAppWhenRun = true
 
     @Parameter(title: "Section", default: .today) var section: DailyOSSection
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Open \(\.$section) in DailyOS")
+        Summary("Open \(\.$section) in Dayglim")
     }
 
     @MainActor
@@ -248,6 +248,6 @@ struct DailyOSShortcuts: AppShortcutsProvider {
                     shortTitle: "Today's Progress", systemImageName: "chart.pie")
         AppShortcut(intent: OpenDailyOSIntent(),
                     phrases: ["Show my \(\.$section) in \(.applicationName)"],
-                    shortTitle: "Open DailyOS", systemImageName: "sun.max")
+                    shortTitle: "Open Dayglim", systemImageName: "sun.max")
     }
 }

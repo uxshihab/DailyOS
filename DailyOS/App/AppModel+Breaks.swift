@@ -41,7 +41,7 @@ extension AppModel {
         pauseChanged()
     }
 
-    /// Picks up a pause from before DailyOS was last quit.
+    /// Picks up a pause from before Dayglim was last quit.
     func restorePause() {
         pausedUntil = UserDefaults.standard.object(forKey: Prefs.pausedUntil) as? Date
         if pausedUntil != nil { isPaused ? watchPause() : resumeReminders() }

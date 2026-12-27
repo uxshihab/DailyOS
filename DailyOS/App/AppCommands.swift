@@ -16,12 +16,12 @@ struct AppCommands: Commands {
                 .keyboardShortcut("n", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .appInfo) {
-            Button("About DailyOS") { app.showAbout() }
+            Button("About Dayglim") { app.showAbout() }
             Button("Check for Updates…") { Task { await app.checkForUpdates() } }
                 .disabled(app.isCheckingForUpdates)
         }
         CommandGroup(replacing: .help) {
-            Button("Welcome to DailyOS") { app.showWelcome() }
+            Button("Welcome to Dayglim") { app.showWelcome() }
         }
         CommandGroup(replacing: .importExport) {
             Button("Back Up…") { app.backUpToFile() }

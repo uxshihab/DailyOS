@@ -86,7 +86,7 @@ struct WeeklySummary: Equatable {
         let missed = calculator.missedCounts(days: 7, now: now)
             .max { ($0.value, $1.key) < ($1.value, $0.key) }
         return WeeklySummary(days: days, completed: totals.completed, total: totals.total,
-                             // Without a single answer, DailyOS probably wasn't in use yet.
+                             // Without a single answer, Dayglim probably wasn't in use yet.
                              previousRate: previous.completed + previous.skipped == 0 ? nil
                                  : Double(previous.completed) / Double(previous.total),
                              streak: streaks.filter { $0.days >= 2 }.max { $0.days < $1.days },

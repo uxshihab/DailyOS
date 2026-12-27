@@ -3,7 +3,9 @@ import OSLog
 import UniformTypeIdentifiers
 
 extension UTType {
-    /// `.dailyosbackup`: JSON, declared in the app's Info.plist.
+    /// `.dayglimbackup`: JSON, declared in the app's Info.plist.
+    static let dayglimBackup = UTType(exportedAs: "com.dayglim.backup", conformingTo: .json)
+    /// The same under the name it had before 1.3.0.
     static let dailyOSBackup = UTType(exportedAs: "com.dailyos.backup", conformingTo: .json)
 }
 
@@ -35,10 +37,10 @@ extension AppModel {
     /// Asks where to save, then writes a full backup there.
     func backUpToFile() {
         let panel = NSSavePanel()
-        panel.title = String(localized: "Back Up DailyOS")
+        panel.title = String(localized: "Back Up Dayglim")
         panel.message = String(localized: "Saves every reminder, habit, history entry and setting in one file.")
-        panel.nameFieldStringValue = "DailyOS Backup \(HistoryCSV.date(Date(), .current)).\(BackupArchive.fileExtension)"
-        panel.allowedContentTypes = [.dailyOSBackup]
+        panel.nameFieldStringValue = "Dayglim Backup \(HistoryCSV.date(Date(), .current)).\(BackupArchive.fileExtension)"
+        panel.allowedContentTypes = [.dayglimBackup]
         panel.canCreateDirectories = true
         present(panel) { [weak self] url in
             guard let self else { return }
@@ -61,7 +63,7 @@ extension AppModel {
         let panel = NSSavePanel()
         panel.title = String(localized: "Export \(kind.fileLabel)")
         panel.message = String(localized: "\(range.title), as a spreadsheet (CSV) for Numbers, Excel or Google Sheets.")
-        panel.nameFieldStringValue = "DailyOS \(kind.fileLabel) \(HistoryCSV.date(now, calendar)).csv"
+        panel.nameFieldStringValue = "Dayglim \(kind.fileLabel) \(HistoryCSV.date(now, calendar)).csv"
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.canCreateDirectories = true
         present(panel) { [weak self] url in
@@ -80,8 +82,8 @@ extension AppModel {
     func chooseBackupToRestore() {
         let panel = NSOpenPanel()
         panel.title = String(localized: "Restore from Backup")
-        panel.message = String(localized: "Choose a DailyOS backup. You'll see what it contains before anything changes.")
-        panel.allowedContentTypes = [.dailyOSBackup, .json]
+        panel.message = String(localized: "Choose a Dayglim backup. You'll see what it contains before anything changes.")
+        panel.allowedContentTypes = [.dayglimBackup, .dailyOSBackup, .json]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         present(panel) { [weak self] url in self?.openBackup(at: url) }
@@ -108,7 +110,7 @@ extension AppModel {
         if plan.erasesExisting, service.hasData, !isDemo {
             guard writeSafetyBackup() else {
                 showError(String(localized: "Restore cancelled"), BackupError.damaged,
-                          detail: String(localized: "DailyOS couldn't save a copy of your current data first, so nothing was changed."))
+                          detail: String(localized: "Dayglim couldn't save a copy of your current data first, so nothing was changed."))
                 return false
             }
         }

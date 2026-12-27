@@ -9,7 +9,7 @@ struct PlannedNotification: Hashable {
 
 /// Decides which upcoming occurrences get a system notification.
 ///
-/// macOS keeps a limited number of pending notifications per app, so DailyOS schedules a
+/// macOS keeps a limited number of pending notifications per app, so Dayglim schedules a
 /// rolling window (the soonest `limit` occurrences over `horizonDays`) and re-plans on launch,
 /// on day change, on wake and whenever reminders change.
 struct NotificationPlanner {

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace DailyOS.Core;
 
-// These are the records of a DailyOS backup, with the Mac app's property names, so one file
+// These are the records of a Dayglim backup, with the Mac app's property names, so one file
 // holds the PC's data, a backup and what moves between a Mac and a PC.
 
 public sealed class Reminder
@@ -98,7 +98,9 @@ public sealed class HabitEntry
 
 public sealed class Archive
 {
-    public const string FormatName = "DailyOS Backup", Extension = "dailyosbackup";
+    /// <summary>What the file says it is. Unchanged since the app was called DailyOS, so every version reads it.</summary>
+    public const string FormatName = "DailyOS Backup";
+    public const string Extension = "dayglimbackup", OldExtension = "dailyosbackup";
     public const int CurrentVersion = 1;
 
     public string Format { get; set; } = FormatName;
@@ -130,7 +132,7 @@ public sealed class Archive
 
     public string Encode() => JsonSerializer.Serialize(this, options);
 
-    /// <summary>Reads a backup, telling apart "not a backup", "from a newer DailyOS" and "damaged".</summary>
+    /// <summary>Reads a backup, telling apart "not a backup", "from a newer Dayglim" and "damaged".</summary>
     public static Archive Decode(string text)
     {
         int version;
@@ -169,13 +171,13 @@ public sealed class BackupException(BackupProblem problem) : Exception(Text(prob
     public string Suggestion => problem switch
     {
         BackupProblem.NotABackup => L.T("Choose a file ending in .%@, made with Back Up Now or by automatic backups.", Archive.Extension),
-        BackupProblem.NewerVersion => L.T("Update DailyOS, then try again."),
+        BackupProblem.NewerVersion => L.T("Update Dayglim, then try again."),
         _ => L.T("Try another backup, such as one of the automatic daily backups."),
     };
     static string Text(BackupProblem problem) => problem switch
     {
-        BackupProblem.NotABackup => L.T("This file isn't a DailyOS backup."),
-        BackupProblem.NewerVersion => L.T("This backup was made by a newer version of DailyOS."),
+        BackupProblem.NotABackup => L.T("This file isn't a Dayglim backup."),
+        BackupProblem.NewerVersion => L.T("This backup was made by a newer version of Dayglim."),
         _ => L.T("This backup is damaged and can't be read."),
     };
 }

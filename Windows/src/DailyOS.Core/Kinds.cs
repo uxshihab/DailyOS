@@ -31,7 +31,7 @@ public static class Kinds
         ReminderCategory.Productivity => L.T("Work & Productivity"), _ => L.T("Mental Wellness"),
     };
 
-    /// <summary>For spreadsheets, whose columns are the same whatever language DailyOS shows.</summary>
+    /// <summary>For spreadsheets, whose columns are the same whatever language Dayglim shows.</summary>
     public static string ExportName(this ReminderCategory category) => category switch
     {
         ReminderCategory.Hydration => "Hydration", ReminderCategory.EyeCare => "Eye Care", ReminderCategory.PhysicalHealth => "Physical Health",

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// DailyOS → About DailyOS.
+/// Dayglim → About Dayglim.
 struct AboutView: View {
     @Environment(AppModel.self) private var app
 
@@ -11,7 +11,7 @@ struct AboutView: View {
                 .frame(width: 96, height: 96)
                 .accessibilityHidden(true)
             VStack(spacing: 4) {
-                Text("DailyOS")
+                Text("Dayglim")
                     .font(.title.weight(.semibold))
                 Text("Version \(Bundle.main.shortVersion) (\(Bundle.main.buildNumber))")
                     .font(.callout)
@@ -46,7 +46,7 @@ struct AboutView: View {
             }
             .buttonStyle(.app())
 
-            Text("© 2026 DailyOS. Not a medical device: DailyOS doesn't diagnose or treat any condition.")
+            Text("© 2026 Dayglim. Not a medical device: Dayglim doesn't diagnose or treat any condition.")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)

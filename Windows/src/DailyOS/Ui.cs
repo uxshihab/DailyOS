@@ -16,7 +16,7 @@ using FluentIcons.Common;
 
 namespace DailyOS;
 
-/// <summary>DailyOS's look: colours for light and dark, and small builders for the pieces every screen uses.</summary>
+/// <summary>Dayglim's look: colours for light and dark, and small builders for the pieces every screen uses.</summary>
 public static class Ui
 {
     /// <summary>Set before views are built; they're built again when the theme changes.</summary>

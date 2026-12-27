@@ -78,8 +78,8 @@ struct MenuBarStatus: Equatable {
 
     /// Spoken description of the menu bar item for VoiceOver.
     func accessibilityDescription(now: Date) -> String {
-        guard total > 0 else { return String(localized: "DailyOS, nothing scheduled today") }
-        var parts = [String(localized: "DailyOS, \(completed) of \(total) done")]
+        guard total > 0 else { return String(localized: "Dayglim, nothing scheduled today") }
+        var parts = [String(localized: "Dayglim, \(completed) of \(total) done")]
         if let nextDue { parts.append(String(localized: "next one \(Formatters.countdown(from: now, to: nextDue))")) }
         return parts.joined(separator: ", ")
     }

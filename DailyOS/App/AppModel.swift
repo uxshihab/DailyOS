@@ -48,7 +48,7 @@ final class AppModel {
 
     let container: ModelContainer
     let notifications: NotificationService
-    /// DailyOS's own reminder popups.
+    /// Dayglim's own reminder popups.
     let popups: ReminderPopupCenter
     let reminderStore: ReminderStore
     let habitStore: HabitStore
@@ -85,11 +85,13 @@ final class AppModel {
     /// The running app's model, for Shortcuts and Siri actions (App Intents).
     static var shared: AppModel?
     /// Snoozes to schedule again from history: after a hold withdrew them, after changing how
-    /// reminders are delivered, and at launch (popups aren't kept when DailyOS quits).
+    /// reminders are delivered, and at launch (popups aren't kept when Dayglim quits).
     @ObservationIgnored private var snoozesWithdrawn = true
     /// Missed reminders on their way after a hold.
     @ObservationIgnored private var pendingCatchUp: PendingCatchUp?
     @ObservationIgnored private var hidesFirstWindow = false
+    /// The app under its old name, while it's still on this Mac.
+    var oldCopy: URL?
 
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
@@ -147,6 +149,7 @@ final class AppModel {
         startPresenceMonitoring()
         widgets?.start(writes: !isDemo)
         guard !isDemo else { return }
+        lookForOldCopy()
         SoundService.shared.installNotificationSounds()
         runAutomaticBackupIfDue()
         showWelcomeIfNeeded()
@@ -172,6 +175,7 @@ final class AppModel {
         })
         observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
+                self?.lookForOldCopy()
                 self?.widgets?.processInbox()
                 self?.scheduleNotificationRefresh()
                 await self?.notifications.refreshAuthorization()
@@ -197,14 +201,14 @@ final class AppModel {
 
     // MARK: Menu bar, Dock and windows
 
-    /// The Dock icon can only be hidden while the menu bar item is shown; otherwise DailyOS
+    /// The Dock icon can only be hidden while the menu bar item is shown; otherwise Dayglim
     /// would have no visible way back in.
     private var showsDockIcon: Bool {
         defaults.bool(forKey: Prefs.showInDock) || !defaults.bool(forKey: Prefs.showMenuBarItem)
     }
 
-    /// Called before launch finishes, so a menu-bar-only DailyOS never shows a Dock icon. Its
-    /// main window is still created (Open DailyOS needs it) but kept hidden.
+    /// Called before launch finishes, so a menu-bar-only Dayglim never shows a Dock icon. Its
+    /// main window is still created (Open Dayglim needs it) but kept hidden.
     func prepareForLaunch() {
         hidesFirstWindow = !showsDockIcon
         NSApp.setActivationPolicy(showsDockIcon ? .regular : .accessory)
@@ -282,7 +286,7 @@ final class AppModel {
             Task { @MainActor in self?.mainWindow = nil }
         }
         if hidesFirstWindow {
-            // Keep the window but out of sight, so "Open DailyOS" can show it instantly.
+            // Keep the window but out of sight, so "Open Dayglim" can show it instantly.
             hidesFirstWindow = false
             window.alphaValue = 0
             DispatchQueue.main.async { window.orderOut(nil) }
@@ -317,10 +321,10 @@ final class AppModel {
         await notifications.requestAuthorization()
     }
 
-    /// DailyOS's own popups, which need nothing from macOS.
+    /// Dayglim's own popups, which need nothing from macOS.
     private var usesPopups: Bool { Prefs.delivery(from: defaults) == .popup }
 
-    /// Called when Settings switches between DailyOS popups and macOS notifications.
+    /// Called when Settings switches between Dayglim popups and macOS notifications.
     func deliveryChanged() async {
         snoozesWithdrawn = true
         await requestAuthorizationIfNeeded()
@@ -390,7 +394,7 @@ final class AppModel {
         for snooze in takeWithdrawnSnoozes(from: plan.start) { await deliver(snooze) }
     }
 
-    /// The same for DailyOS's own popups, all in one go.
+    /// The same for Dayglim's own popups, all in one go.
     private func planPopups() {
         guard holdReason == nil else {
             // Held: take back everything except a reminder that was due before the hold and is
@@ -603,7 +607,7 @@ final class AppModel {
         case let .skip(id, occurrence):
             if let reminder = reminderStore.reminder(with: id) { skip(reminder, occurrence: occurrence) }
         case let .open(id, occurrence):
-            // Clicking the notification itself: open DailyOS on that reminder, with all its buttons.
+            // Clicking the notification itself: open Dayglim on that reminder, with all its buttons.
             showMainWindow(selecting: .today)
             if let reminder = reminderStore.reminder(with: id), !isResolved(reminder, occurrence: occurrence) {
                 showAlert(for: reminder, occurrence: occurrence)
@@ -909,10 +913,11 @@ final class AppModel {
         }
         #endif
         Relauncher.waitForPreviousInstance()
+        OldCopy.quit()
         return AppModel()
     }
 
-    /// Opens a `dailyos://` link: from a widget, Shortcuts or `open` in Terminal.
+    /// Opens a `dayglim://` link: from a widget, Shortcuts or `open` in Terminal.
     func open(_ link: DeepLink) {
         switch link {
         case .today: showMainWindow(selecting: .today)

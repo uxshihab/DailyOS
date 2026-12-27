@@ -1,6 +1,6 @@
 import Foundation
 
-/// The eight wellness areas DailyOS organises reminders into.
+/// The eight wellness areas Dayglim organises reminders into.
 ///
 /// Shared by the app and its widgets. Presentation details (colour) live in
 /// `SharedColors.swift` so this type stays free of UI frameworks.
@@ -71,7 +71,7 @@ enum ReminderCategory: String, CaseIterable, Codable, Identifiable, Hashable, Se
 }
 
 extension ReminderCategory {
-    /// For spreadsheets, whose columns are the same whatever language DailyOS shows.
+    /// For spreadsheets, whose columns are the same whatever language Dayglim shows.
     var exportName: String {
         switch self {
         case .hydration: "Hydration"

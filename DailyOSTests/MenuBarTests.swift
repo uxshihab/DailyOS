@@ -76,12 +76,12 @@ final class MenuBarStatusTests: XCTestCase {
         XCTAssertEqual(empty.progress, 0)
         XCTAssertNil(empty.label(style: .progress, now: now))
         XCTAssertNil(empty.label(style: .remaining, now: now))
-        XCTAssertEqual(empty.accessibilityDescription(now: now), "DailyOS, nothing scheduled today")
+        XCTAssertEqual(empty.accessibilityDescription(now: now), "Dayglim, nothing scheduled today")
     }
 
     func testAccessibilityDescription() {
         let status = MenuBarStatus(states: [state(8, done: true), state(11), state(15)], now: now)
-        XCTAssertEqual(status.accessibilityDescription(now: now), "DailyOS, 1 of 3 done, next one in 3 hr")
+        XCTAssertEqual(status.accessibilityDescription(now: now), "Dayglim, 1 of 3 done, next one in 3 hr")
     }
 }
 

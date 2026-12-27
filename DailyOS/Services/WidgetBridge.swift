@@ -1,7 +1,7 @@
 import Foundation
 import WidgetKit
 
-/// Keeps DailyOS's widgets current: writes a `WidgetSnapshot` to the shared App Group
+/// Keeps Dayglim's widgets current: writes a `WidgetSnapshot` to the shared App Group
 /// folder whenever reminders or habits change (and at midnight and on wake), asks WidgetKit
 /// to reload, and applies Done and habit presses made in widgets.
 @MainActor
@@ -21,7 +21,7 @@ final class WidgetBridge {
 
     var isAvailable: Bool { store != nil }
 
-    /// Applies presses inside DailyOS directly; with `writes`, also starts publishing
+    /// Applies presses inside Dayglim directly; with `writes`, also starts publishing
     /// snapshots and listening for presses from the widget extension.
     func start(writes: Bool) {
         WidgetActionDispatcher.handler = { [weak self] action in self?.apply(action) }

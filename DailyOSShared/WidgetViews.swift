@@ -2,7 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// Widget layouts, shared so DailyOS can also draw them (for its Debug snapshots). The
+// Widget layouts, shared so Dayglim can also draw them (for its Debug snapshots). The
 // widget extension adds the container background and tap link; the system adds margins.
 
 // MARK: Today
@@ -16,7 +16,7 @@ struct TodayWidgetContent: View {
         if let snapshot {
             if !snapshot.hasReminders {
                 WidgetMessage(symbol: "bell.badge", title: String(localized: "No reminders yet"),
-                              detail: family == .systemSmall ? String(localized: "Add some in DailyOS") : String(localized: "Open DailyOS to add recommended reminders or your own."))
+                              detail: family == .systemSmall ? String(localized: "Add some in Dayglim") : String(localized: "Open Dayglim to add recommended reminders or your own."))
             } else {
                 let day = snapshot.day(at: date)
                 switch family {
@@ -26,8 +26,8 @@ struct TodayWidgetContent: View {
                 }
             }
         } else {
-            WidgetMessage(symbol: "sun.max", title: "DailyOS",
-                          detail: WidgetStore.unavailableReason ?? String(localized: "Open DailyOS once to set up this widget."))
+            WidgetMessage(symbol: "sun.max", title: "Dayglim",
+                          detail: WidgetStore.unavailableReason ?? String(localized: "Open Dayglim once to set up this widget."))
         }
     }
 }
@@ -180,7 +180,7 @@ struct HabitsWidgetContent: View {
             let habits = snapshot.habits(at: date)
             if habits.isEmpty {
                 WidgetMessage(symbol: "checkmark.seal", title: String(localized: "No habits today"),
-                              detail: family == .systemSmall ? String(localized: "Add some in DailyOS") : String(localized: "Open DailyOS to add habits you want to build."))
+                              detail: family == .systemSmall ? String(localized: "Add some in Dayglim") : String(localized: "Open Dayglim to add habits you want to build."))
             } else if family == .systemSmall {
                 let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
                 LazyVGrid(columns: columns, spacing: 8) {
@@ -209,8 +209,8 @@ struct HabitsWidgetContent: View {
                 }
             }
         } else {
-            WidgetMessage(symbol: "checkmark.seal", title: "DailyOS",
-                          detail: WidgetStore.unavailableReason ?? String(localized: "Open DailyOS once to set up this widget."))
+            WidgetMessage(symbol: "checkmark.seal", title: "Dayglim",
+                          detail: WidgetStore.unavailableReason ?? String(localized: "Open Dayglim once to set up this widget."))
         }
     }
 }

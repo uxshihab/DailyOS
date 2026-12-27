@@ -285,7 +285,7 @@ public class UiTests
     });
 
     // These ask the system for a file, a folder or a website, take over the screen, or quit.
-    static readonly string[] leave = ["Back Up Now…", "Restore…", "Show in File Explorer", "Reminder History…", "Habit History…", "Check Now", "Try It", "Quit DailyOS"];
+    static readonly string[] leave = ["Back Up Now…", "Restore…", "Show in File Explorer", "Reminder History…", "Habit History…", "Check Now", "Try It", "Quit Dayglim"];
 
     /// <summary>Everything that can be pressed, switched or chosen, one after another, each on a fresh screen and twice over,
     /// since the second time is when leftovers of the first get in the way. Menus are opened and every entry chosen.</summary>

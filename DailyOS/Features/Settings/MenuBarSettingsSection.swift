@@ -12,7 +12,7 @@ struct MenuBarSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Show DailyOS in the menu bar", isOn: $showMenuBarItem)
+            Toggle("Show Dayglim in the menu bar", isOn: $showMenuBarItem)
             Picker("Menu bar shows", selection: $menuBarLabel) {
                 ForEach(MenuBarLabelStyle.allCases.filter { keepsReport || !$0.needsReport || $0.rawValue == menuBarLabel }) { Text($0.title).tag($0.rawValue) }
             }
@@ -48,13 +48,13 @@ struct MenuBarSettingsSection: View {
     private var footer: String {
         var lines: [String] = []
         if shortcutEnabled, let combo = KeyCombo(storageValue: shortcut) {
-            lines.append(showMenuBarItem ? String(localized: "Press \(combo.displayString) in any app to open the DailyOS panel.")
-                                         : String(localized: "Press \(combo.displayString) in any app to bring up DailyOS."))
+            lines.append(showMenuBarItem ? String(localized: "Press \(combo.displayString) in any app to open the Dayglim panel.")
+                                         : String(localized: "Press \(combo.displayString) in any app to bring up Dayglim."))
         }
         if !showInDock {
-            lines.append(String(localized: "Without a Dock icon, DailyOS starts in the menu bar and stays out of ⌘-Tab. Open the main window from the panel."))
+            lines.append(String(localized: "Without a Dock icon, Dayglim starts in the menu bar and stays out of ⌘-Tab. Open the main window from the panel."))
         } else if !showMenuBarItem {
-            lines.append(String(localized: "The Dock icon can be hidden only while DailyOS is in the menu bar."))
+            lines.append(String(localized: "The Dock icon can be hidden only while Dayglim is in the menu bar."))
         }
         return lines.joined(separator: " ")
     }

@@ -6,7 +6,7 @@ private let updateLogger = Logger(subsystem: "com.dailyos.DailyOS", category: "U
 
 /// Checking for new releases and the update popup.
 extension AppModel {
-    /// Checks shortly after launch, then every few hours while DailyOS runs.
+    /// Checks shortly after launch, then every few hours while Dayglim runs.
     func startAutomaticUpdateChecks() {
         updateTask?.cancel()
         updateTask = Task { [weak self] in
@@ -59,7 +59,7 @@ extension AppModel {
         return decision
     }
 
-    /// DailyOS → Check for Updates…: always answers, and shows a skipped version again.
+    /// Dayglim → Check for Updates…: always answers, and shows a skipped version again.
     func checkForUpdates() async {
         guard !isCheckingForUpdates else { return }
         do {
@@ -68,7 +68,7 @@ extension AppModel {
                 showUpdate(release, activating: true)
             case .upToDate:
                 let alert = NSAlert()
-                alert.messageText = String(localized: "DailyOS is up to date")
+                alert.messageText = String(localized: "Dayglim is up to date")
                 alert.informativeText = String(localized: "Version \(Bundle.main.shortVersion) is the newest version.")
                 NSApp.activate()
                 alert.runModal()
@@ -91,7 +91,7 @@ extension AppModel {
         updateWindow?.close()
         let window = NSWindow(contentViewController: NSHostingController(
             rootView: UpdateView(release: release, phase: phase).environment(self)))
-        window.title = String(localized: "DailyOS Update")
+        window.title = String(localized: "Dayglim Update")
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden

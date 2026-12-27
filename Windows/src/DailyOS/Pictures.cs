@@ -51,7 +51,7 @@ public sealed class PixelView : Control
 public static class Pictures
 {
     static readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
-    /// <summary>Seconds since DailyOS opened, so a view goes on where it was when its page is built again.</summary>
+    /// <summary>Seconds since Dayglim opened, so a view goes on where it was when its page is built again.</summary>
     public static double Clock() => 4 + since.Elapsed.TotalSeconds;
 
     public static WriteableBitmap Bitmap(PixelArt art)

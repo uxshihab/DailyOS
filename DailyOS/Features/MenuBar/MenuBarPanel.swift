@@ -102,7 +102,7 @@ private struct MenuBarPanelContent: View {
 
     private func nextText(_ next: ReminderOccurrence?) -> (title: String, detail: String) {
         if reminders.isEmpty {
-            return (String(localized: "Welcome to DailyOS"), String(localized: "Add a starter set of reminders for water, breaks, posture and rest, or create your own."))
+            return (String(localized: "Welcome to Dayglim"), String(localized: "Add a starter set of reminders for water, breaks, posture and rest, or create your own."))
         }
         if !remindersOn { return (String(localized: "Reminders are off"), String(localized: "No popups for now")) }
         if let text = app.quietUntilText { return (text, String(localized: "Nothing pops up before then.")) }
@@ -215,7 +215,7 @@ private struct MenuBarPanelContent: View {
 
     private var footer: some View {
         HStack(spacing: DS.Spacing.xs) {
-            Button("Open DailyOS") { app.showMainWindow() }
+            Button("Open Dayglim") { app.showMainWindow() }
                 .buttonStyle(.app(.quiet, height: 28))
             Spacer()
             Button {
@@ -228,7 +228,7 @@ private struct MenuBarPanelContent: View {
             Menu {
                 Button("Settings…") { app.showMainWindow(selecting: .settings) }
                 Divider()
-                Button("Quit DailyOS") { NSApp.terminate(nil) }
+                Button("Quit Dayglim") { NSApp.terminate(nil) }
             } label: {
                 Image(systemName: "gearshape")
             }

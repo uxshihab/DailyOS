@@ -11,12 +11,12 @@
         }
       }
     },
-    " · DailyOS %@" : {
+    " · Dayglim %@" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · DailyOS %@"
+            "value" : " · Dayglim %@"
           }
         }
       }
@@ -899,12 +899,12 @@
         }
       }
     },
-    "About DailyOS" : {
+    "About Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS সম্পর্কে"
+            "value" : "Dayglim সম্পর্কে"
           }
         }
       }
@@ -1029,12 +1029,12 @@
         }
       }
     },
-    "Add some in DailyOS" : {
+    "Add some in Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS-এ যোগ করুন"
+            "value" : "Dayglim-এ যোগ করুন"
           }
         }
       }
@@ -1097,12 +1097,12 @@
         }
       }
     },
-    "Adds one check-in to a DailyOS habit for today." : {
+    "Adds one check-in to a Dayglim habit for today." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আজকের জন্য DailyOS-এর একটি অভ্যাসে একবার যোগ করে।"
+            "value" : "আজকের জন্য Dayglim-এর একটি অভ্যাসে একবার যোগ করে।"
           }
         }
       }
@@ -1217,12 +1217,12 @@
         }
       }
     },
-    "Allow notifications so DailyOS can remind you" : {
+    "Allow notifications so Dayglim can remind you" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS যাতে মনে করাতে পারে, নোটিফিকেশনের অনুমতি দিন"
+            "value" : "Dayglim যাতে মনে করাতে পারে, নোটিফিকেশনের অনুমতি দিন"
           }
         }
       }
@@ -1317,12 +1317,12 @@
         }
       }
     },
-    "Approve DailyOS in Login Items to finish setup." : {
+    "Approve Dayglim in Login Items to finish setup." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সেটআপ শেষ করতে Login Items-এ DailyOS-কে অনুমোদন দিন।"
+            "value" : "সেটআপ শেষ করতে Login Items-এ Dayglim-কে অনুমোদন দিন।"
           }
         }
       }
@@ -1397,12 +1397,12 @@
         }
       }
     },
-    "Automatic backups keep the last %lld days in DailyOS's own folder on this Mac. Restoring shows what a backup contains before anything changes." : {
+    "Automatic backups keep the last %lld days in Dayglim's own folder on this Mac. Restoring shows what a backup contains before anything changes." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "স্বয়ংক্রিয় ব্যাকআপ গত %lld দিনের কপি এই Mac-এ DailyOS-এর নিজস্ব ফোল্ডারে রাখে। ফিরিয়ে আনার সময় কিছু বদলানোর আগে ব্যাকআপে কী আছে তা দেখায়।"
+            "value" : "স্বয়ংক্রিয় ব্যাকআপ গত %lld দিনের কপি এই Mac-এ Dayglim-এর নিজস্ব ফোল্ডারে রাখে। ফিরিয়ে আনার সময় কিছু বদলানোর আগে ব্যাকআপে কী আছে তা দেখায়।"
           }
         }
       }
@@ -1477,12 +1477,12 @@
         }
       }
     },
-    "Back Up DailyOS" : {
+    "Back Up Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS-এর ব্যাকআপ নিন"
+            "value" : "Dayglim-এর ব্যাকআপ নিন"
           }
         }
       }
@@ -1757,22 +1757,22 @@
         }
       }
     },
-    "Cards float in a corner of the screen, over any app. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't." : {
+    "Cards float in a corner of the screen, over any app. They need no permission, but Dayglim has to be running: closing its window is fine, quitting isn't." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "কার্ড স্ক্রিনের এক কোণে, যেকোনো অ্যাপের ওপরে আসে। কোনো অনুমতি লাগে না, তবে DailyOS চালু থাকতে হবে: উইন্ডো বন্ধ করলে সমস্যা নেই, পুরো অ্যাপ বন্ধ করলে আসবে না।"
+            "value" : "কার্ড স্ক্রিনের এক কোণে, যেকোনো অ্যাপের ওপরে আসে। কোনো অনুমতি লাগে না, তবে Dayglim চালু থাকতে হবে: উইন্ডো বন্ধ করলে সমস্যা নেই, পুরো অ্যাপ বন্ধ করলে আসবে না।"
           }
         }
       }
     },
-    "Cards float in a corner of the screen, over any app. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus." : {
+    "Cards float in a corner of the screen, over any app. They need no permission, but Dayglim has to be running: closing its window is fine, quitting isn't. They also appear during a Focus." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "কার্ড স্ক্রিনের এক কোণে, যেকোনো অ্যাপের ওপরে আসে। কোনো অনুমতি লাগে না, তবে DailyOS চালু থাকতে হবে: উইন্ডো বন্ধ করলে সমস্যা নেই, পুরো অ্যাপ বন্ধ করলে আসবে না। ফোকাস চালু থাকলেও এগুলো আসে।"
+            "value" : "কার্ড স্ক্রিনের এক কোণে, যেকোনো অ্যাপের ওপরে আসে। কোনো অনুমতি লাগে না, তবে Dayglim চালু থাকতে হবে: উইন্ডো বন্ধ করলে সমস্যা নেই, পুরো অ্যাপ বন্ধ করলে আসবে না। ফোকাস চালু থাকলেও এগুলো আসে।"
           }
         }
       }
@@ -1847,12 +1847,12 @@
         }
       }
     },
-    "Choose a DailyOS backup. You'll see what it contains before anything changes." : {
+    "Choose a Dayglim backup. You'll see what it contains before anything changes." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "একটি DailyOS ব্যাকআপ বেছে নিন। কিছু বদলানোর আগে ভেতরে কী আছে দেখতে পাবেন।"
+            "value" : "একটি Dayglim ব্যাকআপ বেছে নিন। কিছু বদলানোর আগে ভেতরে কী আছে দেখতে পাবেন।"
           }
         }
       }
@@ -1927,12 +1927,12 @@
         }
       }
     },
-    "Click Quit and Install. DailyOS closes and the disk image opens." : {
+    "Click Quit and Install. Dayglim closes and the disk image opens." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“বন্ধ করে ইনস্টল” চাপুন। DailyOS বন্ধ হবে এবং ডিস্ক ইমেজ খুলবে।"
+            "value" : "“বন্ধ করে ইনস্টল” চাপুন। Dayglim বন্ধ হবে এবং ডিস্ক ইমেজ খুলবে।"
           }
         }
       }
@@ -2127,12 +2127,12 @@
         }
       }
     },
-    "Copied dailyos://today" : {
+    "Copied dayglim://today" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "dailyos://today কপি হয়েছে"
+            "value" : "dayglim://today কপি হয়েছে"
           }
         }
       }
@@ -2177,12 +2177,12 @@
         }
       }
     },
-    "Couldn't reopen DailyOS" : {
+    "Couldn't reopen Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS আবার খোলা যায়নি"
+            "value" : "Dayglim আবার খোলা যায়নি"
           }
         }
       }
@@ -2287,192 +2287,12 @@
         }
       }
     },
-    "DailyOS" : {
+    "DailyOS is now Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS"
-          }
-        }
-      }
-    },
-    "DailyOS %@ is out. You have %@." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS %@ এসেছে। আপনার আছে %@।"
-          }
-        }
-      }
-    },
-    "DailyOS Update" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS আপডেট"
-          }
-        }
-      }
-    },
-    "DailyOS asks GitHub for its newest version when it opens and every few hours. Nothing about you or your data is sent." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS খোলার সময় ও কয়েক ঘণ্টা পরপর GitHub-এ নতুন ভার্সন আছে কি না দেখে। আপনার বা আপনার ডেটার কিছুই পাঠানো হয় না।"
-          }
-        }
-      }
-    },
-    "DailyOS break" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS বিরতি"
-          }
-        }
-      }
-    },
-    "DailyOS couldn't find any published version. Try again later." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS কোনো প্রকাশিত ভার্সন খুঁজে পায়নি। পরে আবার চেষ্টা করুন।"
-          }
-        }
-      }
-    },
-    "DailyOS couldn't open its data store, so changes won't be saved this session. (%@)" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS তার ডেটা খুলতে পারেনি, তাই এবারের পরিবর্তনগুলো সেভ হবে না। (%@)"
-          }
-        }
-      }
-    },
-    "DailyOS couldn't save a copy of your current data first, so nothing was changed." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS আগে আপনার বর্তমান ডেটার কপি সেভ করতে পারেনি, তাই কিছুই বদলানো হয়নি।"
-          }
-        }
-      }
-    },
-    "DailyOS is allowed, but its alert style is None. Choose Persistent in System Settings so reminders appear." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS-এর অনুমতি আছে, কিন্তু অ্যালার্টের ধরন None। রিমাইন্ডার দেখতে System Settings-এ Persistent বেছে নিন।"
-          }
-        }
-      }
-    },
-    "DailyOS is up to date" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS আপ টু ডেট আছে"
-          }
-        }
-      }
-    },
-    "DailyOS isn't ready yet. Try again in a moment." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS এখনো প্রস্তুত নয়। একটু পরে আবার চেষ্টা করুন।"
-          }
-        }
-      }
-    },
-    "DailyOS keeps reminding you with its window closed, but not after you quit it." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "উইন্ডো বন্ধ থাকলেও DailyOS মনে করাবে, তবে অ্যাপ বন্ধ করলে নয়।"
-          }
-        }
-      }
-    },
-    "DailyOS notifications are hidden" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS-এর নোটিফিকেশন দেখা যাচ্ছে না"
-          }
-        }
-      }
-    },
-    "DailyOS popup" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS পপআপ"
-          }
-        }
-      }
-    },
-    "DailyOS reminders" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS রিমাইন্ডার"
-          }
-        }
-      }
-    },
-    "DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS আগামী এক সপ্তাহের রিমাইন্ডার macOS-এ সেট করে রাখে, এবং অ্যাপ খুললে, Mac জাগলে বা নতুন দিন শুরু হলে তা হালনাগাদ করে।"
-          }
-        }
-      }
-    },
-    "DailyOS test notification" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS টেস্ট নোটিফিকেশন"
-          }
-        }
-      }
-    },
-    "DailyOS, %lld of %lld done" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS, %2$lldটির মধ্যে %1$lldটি হয়েছে"
-          }
-        }
-      }
-    },
-    "DailyOS, nothing scheduled today" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DailyOS, আজ কিছু নির্ধারিত নেই"
+            "value" : "DailyOS-এর নাম এখন Dayglim"
           }
         }
       }
@@ -2513,6 +2333,196 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "দিন"
+          }
+        }
+      }
+    },
+    "Dayglim" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim"
+          }
+        }
+      }
+    },
+    "Dayglim %@ is out. You have %@." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim %@ এসেছে। আপনার আছে %@।"
+          }
+        }
+      }
+    },
+    "Dayglim Update" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim আপডেট"
+          }
+        }
+      }
+    },
+    "Dayglim asks GitHub for its newest version when it opens and every few hours. Nothing about you or your data is sent." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim খোলার সময় ও কয়েক ঘণ্টা পরপর GitHub-এ নতুন ভার্সন আছে কি না দেখে। আপনার বা আপনার ডেটার কিছুই পাঠানো হয় না।"
+          }
+        }
+      }
+    },
+    "Dayglim break" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim বিরতি"
+          }
+        }
+      }
+    },
+    "Dayglim couldn't find any published version. Try again later." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim কোনো প্রকাশিত ভার্সন খুঁজে পায়নি। পরে আবার চেষ্টা করুন।"
+          }
+        }
+      }
+    },
+    "Dayglim couldn't open its data store, so changes won't be saved this session. (%@)" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim তার ডেটা খুলতে পারেনি, তাই এবারের পরিবর্তনগুলো সেভ হবে না। (%@)"
+          }
+        }
+      }
+    },
+    "Dayglim couldn't save a copy of your current data first, so nothing was changed." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim আগে আপনার বর্তমান ডেটার কপি সেভ করতে পারেনি, তাই কিছুই বদলানো হয়নি।"
+          }
+        }
+      }
+    },
+    "Dayglim is allowed, but its alert style is None. Choose Persistent in System Settings so reminders appear." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim-এর অনুমতি আছে, কিন্তু অ্যালার্টের ধরন None। রিমাইন্ডার দেখতে System Settings-এ Persistent বেছে নিন।"
+          }
+        }
+      }
+    },
+    "Dayglim is up to date" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim আপ টু ডেট আছে"
+          }
+        }
+      }
+    },
+    "Dayglim isn't ready yet. Try again in a moment." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim এখনো প্রস্তুত নয়। একটু পরে আবার চেষ্টা করুন।"
+          }
+        }
+      }
+    },
+    "Dayglim keeps reminding you with its window closed, but not after you quit it." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উইন্ডো বন্ধ থাকলেও Dayglim মনে করাবে, তবে অ্যাপ বন্ধ করলে নয়।"
+          }
+        }
+      }
+    },
+    "Dayglim notifications are hidden" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim-এর নোটিফিকেশন দেখা যাচ্ছে না"
+          }
+        }
+      }
+    },
+    "Dayglim popup" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim পপআপ"
+          }
+        }
+      }
+    },
+    "Dayglim reminders" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim রিমাইন্ডার"
+          }
+        }
+      }
+    },
+    "Dayglim schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim আগামী এক সপ্তাহের রিমাইন্ডার macOS-এ সেট করে রাখে, এবং অ্যাপ খুললে, Mac জাগলে বা নতুন দিন শুরু হলে তা হালনাগাদ করে।"
+          }
+        }
+      }
+    },
+    "Dayglim test notification" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim টেস্ট নোটিফিকেশন"
+          }
+        }
+      }
+    },
+    "Dayglim, %lld of %lld done" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim, %2$lldটির মধ্যে %1$lldটি হয়েছে"
+          }
+        }
+      }
+    },
+    "Dayglim, nothing scheduled today" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim, আজ কিছু নির্ধারিত নেই"
           }
         }
       }
@@ -2727,12 +2737,12 @@
         }
       }
     },
-    "Drag DailyOS onto Applications and choose Replace." : {
+    "Drag Dayglim onto Applications and choose Replace." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS-কে Applications-এর ওপর টেনে ছাড়ুন এবং Replace বেছে নিন।"
+            "value" : "Dayglim-কে Applications-এর ওপর টেনে ছাড়ুন এবং Replace বেছে নিন।"
           }
         }
       }
@@ -2857,12 +2867,12 @@
         }
       }
     },
-    "Ends a pause, so DailyOS reminders pop up again." : {
+    "Ends a pause, so Dayglim reminders pop up again." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "বিরতি শেষ করে, যাতে DailyOS রিমাইন্ডার আবার আসে।"
+            "value" : "বিরতি শেষ করে, যাতে Dayglim রিমাইন্ডার আবার আসে।"
           }
         }
       }
@@ -2877,12 +2887,12 @@
         }
       }
     },
-    "Erase all DailyOS data?" : {
+    "Erase all Dayglim data?" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS-এর সব ডেটা মুছবেন?"
+            "value" : "Dayglim-এর সব ডেটা মুছবেন?"
           }
         }
       }
@@ -3147,12 +3157,12 @@
         }
       }
     },
-    "For now, reminders only show inside DailyOS." : {
+    "For now, reminders only show inside Dayglim." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপাতত রিমাইন্ডার শুধু DailyOS-এর ভেতরে দেখাবে।"
+            "value" : "আপাতত রিমাইন্ডার শুধু Dayglim-এর ভেতরে দেখাবে।"
           }
         }
       }
@@ -4167,12 +4177,12 @@
         }
       }
     },
-    "Marks the DailyOS reminder that's due as done, starting with the earliest. Reminders still ahead are left alone. Choose a category to complete only that kind, for example Hydration after a glass of water." : {
+    "Marks the Dayglim reminder that's due as done, starting with the earliest. Reminders still ahead are left alone. Choose a category to complete only that kind, for example Hydration after a glass of water." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "যে DailyOS রিমাইন্ডারের সময় হয়েছে সেটিকে হয়েছে বলে চিহ্নিত করে, সবচেয়ে আগেরটি থেকে। যেগুলোর সময় হয়নি সেগুলো যেমন আছে তেমনই থাকে। শুধু এক ধরনের রিমাইন্ডার শেষ করতে বিভাগ বেছে নিন, যেমন পানি খাওয়ার পর “পানি পান”।"
+            "value" : "যে Dayglim রিমাইন্ডারের সময় হয়েছে সেটিকে হয়েছে বলে চিহ্নিত করে, সবচেয়ে আগেরটি থেকে। যেগুলোর সময় হয়নি সেগুলো যেমন আছে তেমনই থাকে। শুধু এক ধরনের রিমাইন্ডার শেষ করতে বিভাগ বেছে নিন, যেমন পানি খাওয়ার পর “পানি পান”।"
           }
         }
       }
@@ -4817,12 +4827,12 @@
         }
       }
     },
-    "Nothing pops up when a reminder is due. You'll only see it inside DailyOS." : {
+    "Nothing pops up when a reminder is due. You'll only see it inside Dayglim." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "রিমাইন্ডারের সময় হলে কিছু ভেসে ওঠে না। শুধু DailyOS-এর ভেতরে দেখা যাবে।"
+            "value" : "রিমাইন্ডারের সময় হলে কিছু ভেসে ওঠে না। শুধু Dayglim-এর ভেতরে দেখা যাবে।"
           }
         }
       }
@@ -5007,12 +5017,12 @@
         }
       }
     },
-    "Open ${section} in DailyOS" : {
+    "Open ${section} in Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS-এ ${section} খুলুন"
+            "value" : "Dayglim-এ ${section} খুলুন"
           }
         }
       }
@@ -5027,62 +5037,72 @@
         }
       }
     },
-    "Open DailyOS" : {
+    "Open Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS খুলুন"
+            "value" : "Dayglim খুলুন"
           }
         }
       }
     },
-    "Open DailyOS once to set up this widget." : {
+    "Open Dayglim once to set up this widget." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "উইজেটটি চালু করতে একবার DailyOS খুলুন।"
+            "value" : "উইজেটটি চালু করতে একবার Dayglim খুলুন।"
           }
         }
       }
     },
-    "Open DailyOS to add habits you want to build." : {
+    "Open Dayglim to add habits you want to build." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "যে অভ্যাস গড়তে চান তা যোগ করতে DailyOS খুলুন।"
+            "value" : "যে অভ্যাস গড়তে চান তা যোগ করতে Dayglim খুলুন।"
           }
         }
       }
     },
-    "Open DailyOS to add recommended reminders or your own." : {
+    "Open Dayglim to add recommended reminders or your own." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "প্রস্তাবিত বা নিজের রিমাইন্ডার যোগ করতে DailyOS খুলুন।"
+            "value" : "প্রস্তাবিত বা নিজের রিমাইন্ডার যোগ করতে Dayglim খুলুন।"
           }
         }
       }
     },
-    "Open DailyOS when you log in, so reminders keep coming after a restart" : {
+    "Open Dayglim when you log in" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "লগইন করলে DailyOS খুলুন, যাতে রিস্টার্টের পরও রিমাইন্ডার আসে"
+            "value" : "লগইন করলে Dayglim খুলুন"
           }
         }
       }
     },
-    "Open DailyOS. If macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway." : {
+    "Open Dayglim when you log in, so reminders keep coming after a restart" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS খুলুন। macOS আটকালে System Settings → Privacy & Security-তে গিয়ে Open Anyway চাপুন।"
+            "value" : "লগইন করলে Dayglim খুলুন, যাতে রিস্টার্টের পরও রিমাইন্ডার আসে"
+          }
+        }
+      }
+    },
+    "Open Dayglim. If macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayglim খুলুন। macOS আটকালে System Settings → Privacy & Security-তে গিয়ে Open Anyway চাপুন।"
           }
         }
       }
@@ -5147,12 +5167,12 @@
         }
       }
     },
-    "Opens DailyOS to Today, Habits, Schedule, Insights or Settings." : {
+    "Opens Dayglim to Today, Habits, Schedule, Insights or Settings." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS-এর আজ, অভ্যাস, সূচি, ইনসাইট বা সেটিংস খোলে।"
+            "value" : "Dayglim-এর আজ, অভ্যাস, সূচি, ইনসাইট বা সেটিংস খোলে।"
           }
         }
       }
@@ -5427,22 +5447,22 @@
         }
       }
     },
-    "Press %@ in any app to bring up DailyOS." : {
+    "Press %@ in any app to bring up Dayglim." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "যেকোনো অ্যাপে %@ চাপলে DailyOS সামনে আসবে।"
+            "value" : "যেকোনো অ্যাপে %@ চাপলে Dayglim সামনে আসবে।"
           }
         }
       }
     },
-    "Press %@ in any app to open the DailyOS panel." : {
+    "Press %@ in any app to open the Dayglim panel." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "যেকোনো অ্যাপে %@ চাপলে DailyOS প্যানেল খুলবে।"
+            "value" : "যেকোনো অ্যাপে %@ চাপলে Dayglim প্যানেল খুলবে।"
           }
         }
       }
@@ -5667,12 +5687,12 @@
         }
       }
     },
-    "Quit DailyOS" : {
+    "Quit Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS বন্ধ করুন"
+            "value" : "Dayglim বন্ধ করুন"
           }
         }
       }
@@ -6177,12 +6197,12 @@
         }
       }
     },
-    "Replace all DailyOS data with this backup?" : {
+    "Replace all Dayglim data with this backup?" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS-এর সব ডেটা এই ব্যাকআপ দিয়ে বদলাবেন?"
+            "value" : "Dayglim-এর সব ডেটা এই ব্যাকআপ দিয়ে বদলাবেন?"
           }
         }
       }
@@ -6527,12 +6547,12 @@
         }
       }
     },
-    "Set DailyOS's alert style to Persistent in System Settings, so each reminder waits until you choose Done, Snooze or Skip." : {
+    "Set Dayglim's alert style to Persistent in System Settings, so each reminder waits until you choose Done, Snooze or Skip." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "System Settings-এ DailyOS-এর অ্যালার্টের ধরন Persistent করুন, যাতে আপনি হয়েছে, স্নুজ বা বাদ দিন না চাপা পর্যন্ত রিমাইন্ডার থাকে।"
+            "value" : "System Settings-এ Dayglim-এর অ্যালার্টের ধরন Persistent করুন, যাতে আপনি হয়েছে, স্নুজ বা বাদ দিন না চাপা পর্যন্ত রিমাইন্ডার থাকে।"
           }
         }
       }
@@ -6627,22 +6647,22 @@
         }
       }
     },
-    "Shortcuts actions run inside DailyOS on this Mac. Nothing leaves your Mac." : {
+    "Shortcuts actions run inside Dayglim on this Mac. Nothing leaves your Mac." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shortcuts-এর কাজগুলো এই Mac-এ DailyOS-এর ভেতরেই চলে। কিছুই Mac-এর বাইরে যায় না।"
+            "value" : "Shortcuts-এর কাজগুলো এই Mac-এ Dayglim-এর ভেতরেই চলে। কিছুই Mac-এর বাইরে যায় না।"
           }
         }
       }
     },
-    "Show DailyOS in the menu bar" : {
+    "Show Dayglim in the menu bar" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "মেনু বারে DailyOS দেখান"
+            "value" : "মেনু বারে Dayglim দেখান"
           }
         }
       }
@@ -6987,12 +7007,12 @@
         }
       }
     },
-    "Snoozes the DailyOS reminder that's due." : {
+    "Snoozes the Dayglim reminder that's due." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "যে DailyOS রিমাইন্ডারের সময় হয়েছে সেটি স্নুজ করে।"
+            "value" : "যে Dayglim রিমাইন্ডারের সময় হয়েছে সেটি স্নুজ করে।"
           }
         }
       }
@@ -7077,12 +7097,12 @@
         }
       }
     },
-    "Start Using DailyOS" : {
+    "Start Using Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS ব্যবহার শুরু করুন"
+            "value" : "Dayglim ব্যবহার শুরু করুন"
           }
         }
       }
@@ -7187,12 +7207,12 @@
         }
       }
     },
-    "Stops DailyOS reminders for a number of minutes. They start again on their own." : {
+    "Stops Dayglim reminders for a number of minutes. They start again on their own." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "কয়েক মিনিটের জন্য DailyOS রিমাইন্ডার থামায়। পরে নিজে থেকেই আবার শুরু হয়।"
+            "value" : "কয়েক মিনিটের জন্য Dayglim রিমাইন্ডার থামায়। পরে নিজে থেকেই আবার শুরু হয়।"
           }
         }
       }
@@ -7337,12 +7357,12 @@
         }
       }
     },
-    "Tells you your next DailyOS reminder and how today is going." : {
+    "Tells you your next Dayglim reminder and how today is going." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "পরের DailyOS রিমাইন্ডার কোনটি আর আজকের দিন কেমন যাচ্ছে তা জানায়।"
+            "value" : "পরের Dayglim রিমাইন্ডার কোনটি আর আজকের দিন কেমন যাচ্ছে তা জানায়।"
           }
         }
       }
@@ -7357,12 +7377,12 @@
         }
       }
     },
-    "That habit no longer exists in DailyOS." : {
+    "That habit no longer exists in Dayglim." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই অভ্যাসটি DailyOS-এ আর নেই।"
+            "value" : "এই অভ্যাসটি Dayglim-এ আর নেই।"
           }
         }
       }
@@ -7397,12 +7417,12 @@
         }
       }
     },
-    "The Dock icon can be hidden only while DailyOS is in the menu bar." : {
+    "The Dock icon can be hidden only while Dayglim is in the menu bar." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS মেনু বারে থাকলেই কেবল Dock আইকন লুকানো যায়।"
+            "value" : "Dayglim মেনু বারে থাকলেই কেবল Dock আইকন লুকানো যায়।"
           }
         }
       }
@@ -7497,12 +7517,12 @@
         }
       }
     },
-    "The new language shows after DailyOS reopens." : {
+    "The new language shows after Dayglim reopens." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS আবার খুললে নতুন ভাষা দেখা যাবে।"
+            "value" : "Dayglim আবার খুললে নতুন ভাষা দেখা যাবে।"
           }
         }
       }
@@ -7517,12 +7537,12 @@
         }
       }
     },
-    "The update isn't hosted where DailyOS publishes its releases, so it wasn't downloaded." : {
+    "The update isn't hosted where Dayglim publishes its releases, so it wasn't downloaded." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS যেখানে আপডেট প্রকাশ করে, এই আপডেট সেখানকার নয়, তাই ডাউনলোড করা হয়নি।"
+            "value" : "Dayglim যেখানে আপডেট প্রকাশ করে, এই আপডেট সেখানকার নয়, তাই ডাউনলোড করা হয়নি।"
           }
         }
       }
@@ -7617,12 +7637,12 @@
         }
       }
     },
-    "This backup was made by a newer version of DailyOS." : {
+    "This backup was made by a newer version of Dayglim." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই ব্যাকআপটি DailyOS-এর আরও নতুন ভার্সনে তৈরি।"
+            "value" : "এই ব্যাকআপটি Dayglim-এর আরও নতুন ভার্সনে তৈরি।"
           }
         }
       }
@@ -7647,12 +7667,12 @@
         }
       }
     },
-    "This file isn't a DailyOS backup." : {
+    "This file isn't a Dayglim backup." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই ফাইলটি DailyOS ব্যাকআপ নয়।"
+            "value" : "এই ফাইলটি Dayglim ব্যাকআপ নয়।"
           }
         }
       }
@@ -8007,12 +8027,12 @@
         }
       }
     },
-    "Update DailyOS, then try again." : {
+    "Update Dayglim, then try again." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS আপডেট করে আবার চেষ্টা করুন।"
+            "value" : "Dayglim আপডেট করে আবার চেষ্টা করুন।"
           }
         }
       }
@@ -8047,12 +8067,12 @@
         }
       }
     },
-    "Use the popup while DailyOS is in front" : {
+    "Use the popup while Dayglim is in front" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS সামনে থাকলে পপআপ দেখান"
+            "value" : "Dayglim সামনে থাকলে পপআপ দেখান"
           }
         }
       }
@@ -8287,12 +8307,12 @@
         }
       }
     },
-    "Welcome to DailyOS" : {
+    "Welcome to Dayglim" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS-এ স্বাগতম"
+            "value" : "Dayglim-এ স্বাগতম"
           }
         }
       }
@@ -8317,12 +8337,12 @@
         }
       }
     },
-    "What should DailyOS call you?" : {
+    "What should Dayglim call you?" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DailyOS আপনাকে কী নামে ডাকবে?"
+            "value" : "Dayglim আপনাকে কী নামে ডাকবে?"
           }
         }
       }
@@ -8387,12 +8407,12 @@
         }
       }
     },
-    "Widgets need DailyOS to be signed with your Apple ID team." : {
+    "Widgets need Dayglim to be signed with your Apple ID team." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "উইজেটের জন্য DailyOS আপনার Apple ID টিম দিয়ে সাইন করা থাকতে হবে।"
+            "value" : "উইজেটের জন্য Dayglim আপনার Apple ID টিম দিয়ে সাইন করা থাকতে হবে।"
           }
         }
       }
@@ -8427,12 +8447,12 @@
         }
       }
     },
-    "Without a Dock icon, DailyOS starts in the menu bar and stays out of ⌘-Tab. Open the main window from the panel." : {
+    "Without a Dock icon, Dayglim starts in the menu bar and stays out of ⌘-Tab. Open the main window from the panel." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock আইকন না থাকলে DailyOS মেনু বারে চালু হয় এবং ⌘-Tab-এ আসে না। মূল উইন্ডো প্যানেল থেকে খুলুন।"
+            "value" : "Dock আইকন না থাকলে Dayglim মেনু বারে চালু হয় এবং ⌘-Tab-এ আসে না। মূল উইন্ডো প্যানেল থেকে খুলুন।"
           }
         }
       }
@@ -8467,12 +8487,12 @@
         }
       }
     },
-    "You don't have any reminders yet. Open DailyOS to add some." : {
+    "You don't have any reminders yet. Open Dayglim to add some." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনার এখনো কোনো রিমাইন্ডার নেই। যোগ করতে DailyOS খুলুন।"
+            "value" : "আপনার এখনো কোনো রিমাইন্ডার নেই। যোগ করতে Dayglim খুলুন।"
           }
         }
       }
@@ -8533,6 +8553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার নাম"
+          }
+        }
+      }
+    },
+    "Your reminders, habits and settings came along. The old DailyOS is still on this Mac: quit it if it's open and move it to the Trash, so nothing reminds you twice." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার রিমাইন্ডার, অভ্যাস আর সেটিংস সবই সঙ্গে এসেছে। পুরোনো DailyOS এখনও এই Mac-এ আছে: খোলা থাকলে বন্ধ করে Trash-এ সরিয়ে দিন, যাতে একই জিনিস দুবার মনে করিয়ে না দেয়।"
           }
         }
       }
@@ -8647,22 +8677,22 @@
         }
       }
     },
-    "dailyos:// links open DailyOS at a section: today, habits, schedule, insights, settings, new-reminder" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "dailyos:// লিংক DailyOS-এর নির্দিষ্ট অংশ খোলে: today, habits, schedule, insights, settings, new-reminder"
-          }
-        }
-      }
-    },
     "day" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "দিন"
+          }
+        }
+      }
+    },
+    "dayglim:// links open Dayglim at a section: today, habits, schedule, insights, settings, new-reminder" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dayglim:// লিংক Dayglim-এর নির্দিষ্ট অংশ খোলে: today, habits, schedule, insights, settings, new-reminder"
           }
         }
       }
@@ -8767,12 +8797,12 @@
         }
       }
     },
-    "macOS isn't showing DailyOS reminders. Turn on Allow Notifications for DailyOS in System Settings." : {
+    "macOS isn't showing Dayglim reminders. Turn on Allow Notifications for Dayglim in System Settings." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS DailyOS-এর রিমাইন্ডার দেখাচ্ছে না। System Settings-এ DailyOS-এর জন্য Allow Notifications চালু করুন।"
+            "value" : "macOS Dayglim-এর রিমাইন্ডার দেখাচ্ছে না। System Settings-এ Dayglim-এর জন্য Allow Notifications চালু করুন।"
           }
         }
       }
@@ -8987,12 +9017,12 @@
         }
       }
     },
-    "© 2026 DailyOS. Not a medical device: DailyOS doesn't diagnose or treat any condition." : {
+    "© 2026 Dayglim. Not a medical device: Dayglim doesn't diagnose or treat any condition." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "© 2026 DailyOS। এটি চিকিৎসা যন্ত্র নয়: DailyOS কোনো রোগ নির্ণয় বা চিকিৎসা করে না।"
+            "value" : "© 2026 Dayglim। এটি চিকিৎসা যন্ত্র নয়: Dayglim কোনো রোগ নির্ণয় বা চিকিৎসা করে না।"
           }
         }
       }

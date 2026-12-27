@@ -124,8 +124,8 @@ public class PopupTests : InUtc
         Assert.True(early.CanAct(At(21, 13)));
         var missed = new Occurrence(Make(Daily(9)), At(21, 9), null);
         Assert.False(missed.IsResolved);
-        Assert.Equal("DailyOS, next: Test in 1 hr", DayStatus.Tip(early, Now));
-        Assert.Equal("DailyOS, nothing more today", DayStatus.Tip(early with { Date = At(22, 9) }, Now));
+        Assert.Equal("Dayglim, next: Test in 1 hr", DayStatus.Tip(early, Now));
+        Assert.Equal("Dayglim, nothing more today", DayStatus.Tip(early with { Date = At(22, 9) }, Now));
         Assert.Equal("in 12 min", Fmt.Countdown(Now.AddSeconds(59), At(21, 12, 12).AddSeconds(0)));
         Assert.Equal("in 1 min", Fmt.Countdown(At(21, 12, 11).AddSeconds(59), At(21, 12, 12)));
     }
@@ -308,6 +308,11 @@ public class FileTests : InUtc
         var store = new Store(); store.AddSamples(Now);
         for (var i = 0; i < 20; i++) Assert.True(AutoBackup.RunIfDue(folder, store.MakeArchive([], "1"), new DateOnly(2026, 12, 1).AddDays(i)));
         Assert.False(AutoBackup.RunIfDue(folder, store.MakeArchive([], "1"), new(2026, 12, 20)));
+        // One from when the app was called DailyOS is listed with the rest, and counts as that day's.
+        File.Copy(AutoBackup.List(folder)[0].Path, Path.Combine(folder, "DailyOS 2026-12-21.dailyosbackup"));
+        Assert.False(AutoBackup.RunIfDue(folder, store.MakeArchive([], "1"), new(2026, 12, 21)));
+        Assert.Equal(new DateOnly(2026, 12, 21), AutoBackup.List(folder)[0].Day);
+        File.Delete(AutoBackup.List(folder)[0].Path);
         var kept = AutoBackup.List(folder);
         Assert.Equal((AutoBackup.KeepDays, new DateOnly(2026, 12, 20)), (kept.Count, kept[0].Day));
     }
@@ -335,11 +340,35 @@ public class FileTests : InUtc
     }
 }
 
+/// <summary>Before 1.3.0 the app was called DailyOS.</summary>
+public sealed class NewNameTests : IDisposable
+{
+    readonly string roaming = Directory.CreateTempSubdirectory("dayglim").FullName;
+    public void Dispose() => Directory.Delete(roaming, recursive: true);
+
+    [Fact] public void WhatTheOldNameKnewMovesAlong()
+    {
+        Directory.CreateDirectory(Path.Combine(roaming, "DailyOS", "Backups"));
+        File.WriteAllText(Path.Combine(roaming, "DailyOS", "dailyos.json"), "kept");
+        var folder = Store.FolderIn(roaming);
+        Assert.Equal(Path.Combine(roaming, "Dayglim"), folder);
+        Assert.Equal("kept", File.ReadAllText(Path.Combine(folder, "dailyos.json")));
+        Assert.True(Directory.Exists(Path.Combine(folder, "Backups")));
+        Assert.False(Directory.Exists(Path.Combine(roaming, "DailyOS")));
+        // Only once: a later folder with the old name is left alone.
+        Directory.CreateDirectory(Path.Combine(roaming, "DailyOS"));
+        Assert.Equal(folder, Store.FolderIn(roaming));
+        Assert.True(Directory.Exists(Path.Combine(roaming, "DailyOS")));
+    }
+
+    [Fact] public void SomeoneNewStartsWithTheNewName() => Assert.Equal(Path.Combine(roaming, "Dayglim"), Store.FolderIn(roaming));
+}
+
 public class UpdateTests : InUtc
 {
     static Release Make(string tag, bool installer = true, bool prerelease = false) => Release.Decode($$"""
         {"tag_name": "{{tag}}", "name": "x", "body": "## What's new\r\n- **Fast**\n\n## Install\n1. Run", "html_url": "https://github.com/uxshihab/DailyOS/releases/tag/{{tag}}", "draft": false, "prerelease": {{(prerelease ? "true" : "false")}},
-         "assets": [{"name": "DailyOS.dmg", "size": 1, "browser_download_url": "https://github.com/a"}{{(installer ? ", {\"name\": \"DailyOS-Setup.exe\", \"size\": 9, \"digest\": \"sha256:ab\", \"browser_download_url\": \"https://github.com/uxshihab/DailyOS/releases/download/v1/DailyOS-Setup.exe\"}" : "")}}]}
+         "assets": [{"name": "Dayglim.dmg", "size": 1, "browser_download_url": "https://github.com/a"}{{(installer ? ", {\"name\": \"Dayglim-Setup.exe\", \"size\": 9, \"digest\": \"sha256:ab\", \"browser_download_url\": \"https://github.com/uxshihab/DailyOS/releases/download/v1/Dayglim-Setup.exe\"}" : "")}}]}
         """)!;
 
     [Fact] public void OffersTheNewestReleaseForWindows()
@@ -352,6 +381,7 @@ public class UpdateTests : InUtc
     [Fact] public void OnlyItsOwnDownloadsAreTrusted()
     {
         Assert.True(UpdatePolicy.IsTrusted(Make("v1").Installer!.Url));
+        Assert.True(UpdatePolicy.IsTrusted(new("https://github.com/uxshihab/Dayglim/releases/download/v1/Dayglim-Setup.exe")));
         foreach (var url in new[] { "http://github.com/uxshihab/DailyOS/releases/download/v1/a-Setup.exe", "https://github.com/other/DailyOS/releases/download/v1/a.exe", "https://github.com.evil.example/uxshihab/DailyOS/releases/download/v1/a.exe", "https://github.com/uxshihab/DailyOS/releases/download/../../../../x/a.exe" })
             Assert.False(UpdatePolicy.IsTrusted(new(url)));
     }
@@ -374,7 +404,7 @@ public class FriendTests : InUtc
         Assert.Equal([Friend.Water, Friend.Eyes, Friend.Stretch, Friend.Meals, Friend.Sleep, Friend.Other, Friend.Other, Friend.Calm], Enum.GetValues<ReminderCategory>().Select(Friends.Of));
         Assert.All(Friends.All, f => { Assert.Equal(f, Friends.Of(f.Category())); Assert.NotEmpty(f.Ideas()); });
         Assert.Equal(Template.All.Length, Friends.All.Sum(f => f.Ideas().Count()));
-        // Each of the six has one in the set DailyOS recommends.
+        // Each of the six has one in the set Dayglim recommends.
         Assert.Equal(Friends.Regulars.Order(), Template.Recommended.Select(t => Friends.Of(t.Category)).Order());
         Assert.Equal(6, FriendDay.Of([Make(Daily(9))], [], new HashSet<Friend>()).Count);
         Assert.Equal(7, FriendDay.Of([Make(Daily(9), ReminderCategory.Productivity)], [], new HashSet<Friend>()).Count);

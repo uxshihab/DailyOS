@@ -4,12 +4,13 @@ import Foundation
 // format, merge rules and CSV output can be unit tested; `BackupService` maps it to and
 // from SwiftData.
 
-/// One DailyOS backup file (`.dailyosbackup`): readable JSON with every reminder, habit and
+/// One Dayglim backup file (`.dayglimbackup`): readable JSON with every reminder, habit and
 /// history entry, plus settings.
 struct BackupArchive: Codable, Equatable {
+    /// What the file says it is. Unchanged since the app was called DailyOS, so every version reads it.
     static let formatName = "DailyOS Backup"
     static let currentVersion = 1
-    static let fileExtension = "dailyosbackup"
+    static let fileExtension = "dayglimbackup"
 
     var format = BackupArchive.formatName
     var version = BackupArchive.currentVersion
@@ -32,7 +33,7 @@ struct BackupArchive: Codable, Equatable {
         return try encoder.encode(self)
     }
 
-    /// Reads a backup, telling apart "not a backup", "from a newer DailyOS" and "damaged".
+    /// Reads a backup, telling apart "not a backup", "from a newer Dayglim" and "damaged".
     static func decode(_ data: Data) throws -> BackupArchive {
         struct Header: Decodable {
             var format: String?
@@ -71,8 +72,8 @@ enum BackupError: Error, Equatable, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notABackup: String(localized: "This file isn't a DailyOS backup.")
-        case .newerVersion: String(localized: "This backup was made by a newer version of DailyOS.")
+        case .notABackup: String(localized: "This file isn't a Dayglim backup.")
+        case .newerVersion: String(localized: "This backup was made by a newer version of Dayglim.")
         case .damaged: String(localized: "This backup is damaged and can't be read.")
         }
     }
@@ -80,7 +81,7 @@ enum BackupError: Error, Equatable, LocalizedError {
     var recoverySuggestion: String? {
         switch self {
         case .notABackup: String(localized: "Choose a file ending in .\(BackupArchive.fileExtension), made with Back Up Now or by automatic backups.")
-        case .newerVersion: String(localized: "Update DailyOS, then try again.")
+        case .newerVersion: String(localized: "Update Dayglim, then try again.")
         case .damaged: String(localized: "Try another backup, such as one of the automatic daily backups.")
         }
     }
@@ -107,7 +108,7 @@ struct ReminderRecord: Codable, Equatable {
     var animation: String
     var createdAt: Date
     var updatedAt: Date
-    /// Not in backups made before DailyOS 1.3.
+    /// Not in backups made before Dayglim 1.3.
     var waitsForAnswer: Bool?
 }
 
@@ -148,7 +149,7 @@ struct HabitEntryRecord: Codable, Equatable {
     }
 }
 
-/// A setting value in a backup. Only the types DailyOS's settings use.
+/// A setting value in a backup. Only the types Dayglim's settings use.
 enum PreferenceValue: Codable, Equatable {
     case bool(Bool)
     case int(Int)
@@ -418,35 +419,35 @@ enum HistoryCSV {
 
 // MARK: Automatic backups
 
-/// Daily backups kept in DailyOS's own folder: one per day, the newest seven kept, plus the
+/// Daily backups kept in Dayglim's own folder: one per day, the newest seven kept, plus the
 /// newest three safety copies taken just before a restore replaces everything.
 enum AutoBackup {
     static let keepDaily = 7
     static let keepSafety = 3
-    private static let dailyPrefix = "DailyOS "
-    private static let safetyPrefix = "DailyOS before restore "
+    /// Backups made before 1.3.0 have the app's old name. They're listed, and cleared away, like the rest.
+    private static let names = [(app: "Dayglim", ending: BackupArchive.fileExtension), (app: "DailyOS", ending: "dailyosbackup")]
+    private static let safety = " before restore "
 
     static func dailyFileName(for date: Date, calendar: Calendar = .current) -> String {
-        "\(dailyPrefix)\(HistoryCSV.date(date, calendar)).\(BackupArchive.fileExtension)"
+        "\(names[0].app) \(HistoryCSV.date(date, calendar)).\(names[0].ending)"
     }
 
     static func safetyFileName(for date: Date, calendar: Calendar = .current) -> String {
         let time = HistoryCSV.time(date, calendar).replacingOccurrences(of: ":", with: "")
-        return "\(safetyPrefix)\(HistoryCSV.date(date, calendar)) \(time).\(BackupArchive.fileExtension)"
+        return "\(names[0].app)\(safety)\(HistoryCSV.date(date, calendar)) \(time).\(names[0].ending)"
     }
 
     /// The day a daily backup was made, from its file name.
     static func day(ofDailyFile name: String, calendar: Calendar = .current) -> Date? {
-        let suffix = "." + BackupArchive.fileExtension
-        guard name.hasPrefix(dailyPrefix), !name.hasPrefix(safetyPrefix), name.hasSuffix(suffix) else { return nil }
-        let stamp = name.dropFirst(dailyPrefix.count).dropLast(suffix.count)
+        guard !isSafetyFile(name), let known = names.first(where: { name.hasPrefix($0.app + " ") && name.hasSuffix("." + $0.ending) }) else { return nil }
+        let stamp = name.dropFirst(known.app.count + 1).dropLast(known.ending.count + 1)
         let parts = stamp.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
     static func isSafetyFile(_ name: String) -> Bool {
-        name.hasPrefix(safetyPrefix) && name.hasSuffix("." + BackupArchive.fileExtension)
+        names.contains { name.hasPrefix($0.app + safety) && name.hasSuffix("." + $0.ending) }
     }
 
     /// A backup is due when there's none from today yet.
@@ -459,7 +460,8 @@ enum AutoBackup {
     static func filesToDelete(_ names: [String], calendar: Calendar = .current) -> [String] {
         let daily = names.compactMap { name in day(ofDailyFile: name, calendar: calendar).map { (name, $0) } }
             .sorted { $0.1 > $1.1 }
-        let safety = names.filter(isSafetyFile).sorted(by: >)
-        return daily.dropFirst(keepDaily).map(\.0) + safety.dropFirst(keepSafety)
+        // By name, so by day, and the old name comes last.
+        let copies = names.filter(isSafetyFile).sorted(by: >)
+        return daily.dropFirst(keepDaily).map(\.0) + copies.dropFirst(keepSafety)
     }
 }

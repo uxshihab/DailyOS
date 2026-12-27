@@ -33,7 +33,7 @@ public sealed record AppVersion : IComparable<AppVersion>
 
 public sealed record ReleaseAsset(string Name, [property: JsonPropertyName("browser_download_url")] Uri Url, long Size, string? Digest = null);
 
-/// <summary>The parts of a GitHub release DailyOS uses.</summary>
+/// <summary>The parts of a GitHub release Dayglim uses.</summary>
 public sealed record Release([property: JsonPropertyName("tag_name")] string Tag, string? Name, string? Body, [property: JsonPropertyName("html_url")] Uri Page, bool Draft, bool Prerelease, ReleaseAsset[] Assets)
 {
     static readonly JsonSerializerOptions options = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
@@ -46,6 +46,8 @@ public sealed record Release([property: JsonPropertyName("tag_name")] string Tag
 public static class UpdatePolicy
 {
     public const string Repository = "uxshihab/DailyOS";
+    /// <summary>Where it would be if the repository took the app's new name too.</summary>
+    const string NewRepository = "uxshihab/Dayglim";
     public static readonly TimeSpan Interval = TimeSpan.FromHours(6), RemindLater = TimeSpan.FromHours(24);
 
     public static bool IsNewer(string current, Release release) => !release.Draft && !release.Prerelease && release.Installer is not null
@@ -58,9 +60,9 @@ public static class UpdatePolicy
     public static bool ShouldPrompt(string version, string skipped, string remindVersion, DateTimeOffset? remindAt, DateTimeOffset now) =>
         version != skipped && (version != remindVersion || remindAt is not { } at || now >= at);
 
-    /// <summary>Only files attached to one of DailyOS's own releases are downloaded and run.</summary>
+    /// <summary>Only files attached to one of Dayglim's own releases are downloaded and run.</summary>
     public static bool IsTrusted(Uri url) => url is { Scheme: "https", Host: "github.com", UserInfo: "" }
-        && url.AbsolutePath.StartsWith($"/{Repository}/releases/download/", StringComparison.OrdinalIgnoreCase);
+        && new[] { Repository, NewRepository }.Any(r => url.AbsolutePath.StartsWith($"/{r}/releases/download/", StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>Release notes as lines, up to the Install section.</summary>

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// DailyOS's buttons. One main action is filled, Ink in light mode and Sun in dark mode; the ones beside it are soft,
+/// Dayglim's buttons. One main action is filled, Ink in light mode and Sun in dark mode; the ones beside it are soft,
 /// small and frequent ones are quiet, and what can't be taken back is red. The same as in the Windows app.
 struct AppButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, quiet, danger }
@@ -107,7 +107,7 @@ extension ButtonStyle where Self == IconButtonStyle {
     static func icon(size: CGFloat, isSoft: Bool = false) -> IconButtonStyle { IconButtonStyle(size: size, isSoft: isSoft) }
 }
 
-/// Switches and ticks are green everywhere: it means on, not DailyOS.
+/// Switches and ticks are green everywhere: it means on, not Dayglim.
 struct GreenToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View { Toggle(configuration).tint(Color.dsOn) }
 }

@@ -13,7 +13,7 @@ struct NotificationRequestSpec {
     let category: ReminderCategory
     let sound: ReminderSound?
 
-    /// The same thing for DailyOS's own popups.
+    /// The same thing for Dayglim's own popups.
     var popupItem: PopupItem {
         PopupItem(identifier: identifier, reminderID: reminderID, occurrence: occurrence, fireDate: fireDate)
     }
@@ -47,7 +47,7 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
 
     /// Called on the main actor when the user acts on a delivered notification.
     var onAction: (@MainActor (NotificationAction) -> Void)?
-    /// Called on the main actor when a notification arrives while DailyOS is frontmost.
+    /// Called on the main actor when a notification arrives while Dayglim is frontmost.
     /// Return `true` if the alert was shown in-app so the system banner is suppressed.
     var onPresent: (@MainActor (UUID, Date) -> Bool)?
 
@@ -147,7 +147,7 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
     func sendTestNotification(sound: ReminderSound?) async {
         let spec = NotificationRequestSpec(identifier: Self.testPrefix + UUID().uuidString, reminderID: UUID(),
                                            occurrence: Date(), fireDate: Date().addingTimeInterval(5),
-                                           title: String(localized: "DailyOS test notification"),
+                                           title: String(localized: "Dayglim test notification"),
                                            body: String(localized: "Notifications are working. You can switch apps — it arrives in 5 seconds."),
                                            category: .hydration, sound: sound)
         await scheduleOneOff(spec)

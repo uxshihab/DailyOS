@@ -18,7 +18,7 @@ public sealed partial class AppState
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         // Requests carry nothing about you or this PC.
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("DailyOS");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Dayglim");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }
@@ -63,7 +63,7 @@ public sealed partial class AppState
     public async void CheckForUpdates()
     {
         if (IsCheckingForUpdates) return;
-        try { if (await FindUpdate() is { } release) ShowUpdate(release, activate: true); else Say(L.T("DailyOS is up to date")); }
+        try { if (await FindUpdate() is { } release) ShowUpdate(release, activate: true); else Say(L.T("Dayglim is up to date")); }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { Say(L.T("Couldn't check for updates")); }
     }
 
@@ -82,10 +82,10 @@ public sealed partial class AppState
     public static async Task<string> Download(Release release, Action<double> progress)
     {
         var asset = release.Installer!;
-        if (!UpdatePolicy.IsTrusted(asset.Url)) throw new InvalidDataException(L.T("The update isn't hosted where DailyOS publishes its releases, so it wasn't downloaded."));
+        if (!UpdatePolicy.IsTrusted(asset.Url)) throw new InvalidDataException(L.T("The update isn't hosted where Dayglim publishes its releases, so it wasn't downloaded."));
         using var response = await http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead);
         response.EnsureSuccessStatusCode();
-        var path = Path.Combine(Path.GetTempPath(), $"DailyOS-{release.Version}-Setup.exe");
+        var path = Path.Combine(Path.GetTempPath(), $"Dayglim-{release.Version}-Setup.exe");
         long total = 0;
         using (var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
         {
@@ -113,8 +113,8 @@ public sealed class UpdateWindow : Window
     public UpdateWindow(AppState app, Release release)
     {
         (this.app, this.release) = (app, release);
-        detail = Ui.Text(L.T("DailyOS %@ is out. You have %@.", release.Tag.TrimStart('v'), AppState.Version), 13, color: Ui.Secondary, wrap: true);
-        (Title, Width, SizeToContent, CanResize, WindowStartupLocation, Icon) = (L.T("DailyOS Update"), 420, SizeToContent.Height, false, WindowStartupLocation.CenterScreen, App.WindowIcon);
+        detail = Ui.Text(L.T("Dayglim %@ is out. You have %@.", release.Tag.TrimStart('v'), AppState.Version), 13, color: Ui.Secondary, wrap: true);
+        (Title, Width, SizeToContent, CanResize, WindowStartupLocation, Icon) = (L.T("Dayglim Update"), 420, SizeToContent.Height, false, WindowStartupLocation.CenterScreen, App.WindowIcon);
         (ExtendClientAreaToDecorationsHint, CanMinimize, CanMaximize, Topmost) = (true, false, false, true);
         var notes = Ui.Col(9, [.. ReleaseNotes.Lines(release.Body).Take(14).Select(line => line.Kind switch
         {
@@ -143,7 +143,7 @@ public sealed class UpdateWindow : Window
         {
             var path = await AppState.Download(release, value => Dispatcher.UIThread.Post(() => bar.Value = value));
             (title.Text, detail.Text) = (L.T("Ready to install"), L.T("Your reminders, habits, history and settings are kept."));
-            // The installer waits for DailyOS to close, replaces it and opens it again.
+            // The installer waits for Dayglim to close, replaces it and opens it again.
             Set(Ui.Button(L.T("Quit and Install"), () =>
             {
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path, "/S /RESTART") { UseShellExecute = true }); app.Quit(); }

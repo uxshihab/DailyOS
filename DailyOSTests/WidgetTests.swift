@@ -148,6 +148,8 @@ final class AppGroupAndDeepLinkTests: XCTestCase {
     }
 
     func testDeepLinks() {
+        XCTAssertEqual(DeepLink(url: URL(string: "dayglim://habits")!), .habits)
+        // From when the app was called DailyOS.
         XCTAssertEqual(DeepLink(url: URL(string: "dailyos://habits")!), .habits)
         XCTAssertEqual(DeepLink(url: URL(string: "DailyOS://Today")!), .today)
         XCTAssertEqual(DeepLink(url: URL(string: "dailyos:///insights")!), .insights)

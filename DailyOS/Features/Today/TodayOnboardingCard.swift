@@ -7,7 +7,7 @@ struct TodayOnboardingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.l) {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                Text("Welcome to DailyOS").font(.dsTitle)
+                Text("Welcome to Dayglim").font(.dsTitle)
                 Text("Gentle reminders for water, movement, meals, rest and focus. Start with a recommended set or build your own.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

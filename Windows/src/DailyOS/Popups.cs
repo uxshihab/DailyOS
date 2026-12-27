@@ -55,7 +55,7 @@ public sealed class PopupCenter(AppState app)
         try { if (Queue.TakeDue(app.Now) is { Count: > 0 } due) Due?.Invoke(due); } finally { firing = false; }
     }
 
-    /// <summary>During a hold or a guided break, and until there's a gap in your typing. DailyOS never looks at
+    /// <summary>During a hold or a guided break, and until there's a gap in your typing. Dayglim never looks at
     /// keys: input that arrives while the pointer stays put is taken for typing.</summary>
     bool ShouldWait(TimeSpan overdue)
     {
@@ -155,7 +155,7 @@ public sealed class PopupWindow : Window
     public PopupWindow(AppState app, PopupCenter center)
     {
         (this.app, this.center) = (app, center);
-        (Title, ShowActivated, ShowInTaskbar, Topmost, CanResize) = (L.T("DailyOS reminders"), false, false, true, false);
+        (Title, ShowActivated, ShowInTaskbar, Topmost, CanResize) = (L.T("Dayglim reminders"), false, false, true, false);
         (WindowDecorations, SizeToContent, Background) = (WindowDecorations.None, SizeToContent.WidthAndHeight, Brushes.Transparent);
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
         Content = stack;
@@ -416,7 +416,7 @@ public sealed class BreakWindow : Window
     {
         this.app = app;
         var session = app.Break!;
-        (Title, ShowInTaskbar, Topmost, CanResize, WindowDecorations, ShowActivated, Background) = (L.T("DailyOS break"), false, true, false, WindowDecorations.None, main, Ui.Fill(0x10203A));
+        (Title, ShowInTaskbar, Topmost, CanResize, WindowDecorations, ShowActivated, Background) = (L.T("Dayglim break"), false, true, false, WindowDecorations.None, main, Ui.Fill(0x10203A));
         (Width, Height) = (900, 600);
         var place = Cal.Local(app.Now).Hour is >= 20 or < 5 ? DayView.Night : session.Kind switch { BreakKind.Eyes => DayView.Lake, BreakKind.Movement => DayView.Kite, _ => DayView.Clouds };
         // As much open sky above the landscape as this screen has room for.

@@ -63,7 +63,7 @@ struct BackupSettingsSection: View {
         } header: {
             Text("Backup & Export")
         } footer: {
-            Text("Automatic backups keep the last \(AutoBackup.keepDaily) days in DailyOS's own folder on this Mac. Restoring shows what a backup contains before anything changes.")
+            Text("Automatic backups keep the last \(AutoBackup.keepDaily) days in Dayglim's own folder on this Mac. Restoring shows what a backup contains before anything changes.")
         }
         .onAppear(perform: reload)
     }

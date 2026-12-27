@@ -1,6 +1,6 @@
 import Foundation
 
-/// Naming rules for the App Group that DailyOS shares with its widgets.
+/// Naming rules for the App Group that Dayglim shares with its widgets.
 enum AppGroup {
     static let suffix = "com.dailyos.DailyOS"
 
