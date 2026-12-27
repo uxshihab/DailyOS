@@ -3,7 +3,7 @@ import SwiftUI
 struct ProgressRing: View {
     var progress: Double
     var lineWidth: CGFloat = 8
-    var tint: Color = .accentColor
+    var tint: Color = .dsChart
 
     var body: some View {
         ZStack {

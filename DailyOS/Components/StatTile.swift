@@ -5,7 +5,7 @@ struct StatTile: View {
     let value: String
     var caption: String?
     let symbol: String
-    var tint: Color = .accentColor
+    var tint: Color = .dsChart
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {

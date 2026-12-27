@@ -16,11 +16,9 @@ struct ShortcutRecorder: View {
                 isRecording ? stop(saving: nil) : start()
             } label: {
                 Text(isRecording ? String(localized: "Type shortcut…") : (combo?.displayString ?? String(localized: "Record Shortcut")))
-                    .font(isRecording ? .callout : .callout.weight(.medium))
                     .frame(minWidth: 104)
             }
-            .buttonStyle(.bordered)
-            .tint(isRecording ? Color.accentColor : nil)
+            .buttonStyle(.app(isRecording ? .primary : .secondary, height: 26))
             .help(isRecording ? String(localized: "Press a key with ⌘, ⌃ or ⌥. Esc cancels.") : String(localized: "Click to record a new shortcut"))
             .accessibilityLabel(isRecording ? String(localized: "Recording shortcut") : String(localized: "Shortcut \(combo?.displayString ?? String(localized: "not set"))"))
 

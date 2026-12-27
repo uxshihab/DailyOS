@@ -60,6 +60,8 @@ struct SettingsView: View {
             aboutSection
         }
         .formStyle(.grouped)
+        .buttonStyle(.app(height: 26))
+        .toggleStyle(GreenToggleStyle())
         .navigationTitle("Settings")
         .onAppear { launchAtLogin = LaunchAtLoginService.isEnabled }
         .onChange(of: appearance) { _, _ in app.applyAppearance() }
@@ -328,13 +330,13 @@ private struct NotificationSettingsSection: View {
             VStack(alignment: .leading, spacing: 7) {
                 Label(title, systemImage: isOn ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(isOn ? Color.dsBrand : Color.primary)
+                    .foregroundStyle(isOn ? Color.dsInk : Color.primary)
                 Text(detail).font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.leading)
             }
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(shape.fill(isOn ? Color.dsBrand.opacity(0.1) : Color.dsSubtleFill))
-            .overlay(shape.strokeBorder(isOn ? Color.dsBrand : Color.dsCardBorder, lineWidth: isOn ? 2 : 1))
+            .background(shape.fill(isOn ? Color.dsSoft() : Color.dsSubtleFill))
+            .overlay(shape.strokeBorder(isOn ? Color.dsInk : Color.dsCardBorder, lineWidth: isOn ? 2 : 1))
             .contentShape(shape)
         }
         .buttonStyle(.plain)

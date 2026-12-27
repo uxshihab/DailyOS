@@ -43,9 +43,8 @@ public sealed class TodayPage(AppState app) : Page(app)
         var greeting = hour switch { >= 5 and < 12 => L.T("Good morning"), >= 12 and < 17 => L.T("Good afternoon"), >= 17 and < 22 => L.T("Good evening"), _ => L.T("Hello") };
         var words = Ui.Col(3, Ui.Text(Fmt.LongDate(Today).ToUpper(L.Culture), 12, FontWeight.SemiBold, ink), Ui.Text(name == "" ? greeting : $"{greeting}, {name}", 28, FontWeight.Bold, ink), Ui.Text(Next(), 15, color: ink));
         (words.HorizontalAlignment, words.VerticalAlignment, words.Margin) = (HorizontalAlignment.Left, VerticalAlignment.Top, new(28, 24, 190, 0));
-        var add = Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft()), Ui.Kind.Primary, Symbol.Add, 34);
-        (add.Background, add.HorizontalAlignment, add.VerticalAlignment, add.Margin) = (Ui.Fill(0x1D7D8F), HorizontalAlignment.Right, VerticalAlignment.Top, new(0, 22, 24, 0));
-        foreach (var child in ((StackPanel)add.Content!).Children) if (child is TextBlock text) text.Foreground = Brushes.White; else if (child is FluentIcons.Avalonia.SymbolIcon icon) icon.Foreground = Brushes.White;
+        var add = Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft()), Ui.Kind.Primary, Symbol.Add, 34, dark: Ui.Dark || now == DayView.Night); // Ink would be lost in a night sky.
+        (add.HorizontalAlignment, add.VerticalAlignment, add.Margin) = (HorizontalAlignment.Right, VerticalAlignment.Top, new(0, 22, 24, 0));
         return new Panel { Height = height, ClipToBounds = true, Children = { view.Free(), words, add } };
     }
 
@@ -223,7 +222,6 @@ public static class FriendMenu
         var list = Ui.Col(10, [.. day.Reminders.OrderBy(r => r.Schedule.FirstMinute).Select(r =>
         {
             var edit = Ui.Button(L.T("Edit"), () => Run(() => app.Window!.EditReminder(r, new(r))), Ui.Kind.Quiet, height: 28);
-            ((TextBlock)edit.Content!).Foreground = Ui.AccentFill;
             Avalonia.Automation.AutomationProperties.SetName(edit, $"{L.T("Edit")}: {r.Title}");
             var words = Ui.Col(1, Ui.Text(r.Title, 13.5, FontWeight.Medium), Ui.Caption(r.IsEnabled ? r.Schedule.Summary() : L.T("Switched off")));
             words.Opacity = r.IsEnabled ? 1 : 0.6;

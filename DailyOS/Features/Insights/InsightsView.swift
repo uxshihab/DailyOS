@@ -67,7 +67,7 @@ private struct InsightsContent: View {
                 } else {
                     TileLayout {
                         StatTile(title: String(localized: "Avg. completion"), value: Formatters.percent(average), caption: String(localized: "Last \(days) days"),
-                                 symbol: "gauge.with.dots.needle.67percent", tint: .accentColor)
+                                 symbol: "gauge.with.dots.needle.67percent", tint: .dsChart)
                         StatTile(title: String(localized: "Completed"), value: Formatters.number(outcomes.completed), caption: String(localized: "Reminders done"),
                                  symbol: "checkmark.circle.fill", tint: .green)
                         StatTile(title: String(localized: "Skipped"), value: Formatters.number(outcomes.skipped), caption: String(localized: "\(outcomes.missed) left blank"),
@@ -119,7 +119,7 @@ private struct DailyCompletionChart: View {
                 ForEach(summaries) { summary in
                     BarMark(x: .value("Day", summary.day, unit: .day),
                             y: .value("Completion", summary.rate * 100))
-                        .foregroundStyle(summary.rate >= 0.8 ? Color.green : Color.accentColor)
+                        .foregroundStyle(summary.rate >= 0.8 ? Color.green : Color.dsChart)
                         .cornerRadius(3)
                         .accessibilityLabel(summary.day.formatted(date: .complete, time: .omitted))
                         .accessibilityValue("\(Formatters.percent(summary.rate)) completed")
@@ -240,14 +240,14 @@ private struct ConsistencyChart: View {
             SectionHeader(title: String(localized: "Weekly Consistency"), subtitle: String(localized: "Average daily completion over the last 8 weeks"))
             Chart(weeks) { week in
                 AreaMark(x: .value("Week", week.weekStart, unit: .weekOfYear), y: .value("Completion", week.rate * 100))
-                    .foregroundStyle(Color.accentColor.opacity(0.12))
+                    .foregroundStyle(Color.dsChart.opacity(0.12))
                     .interpolationMethod(.monotone)
                 LineMark(x: .value("Week", week.weekStart, unit: .weekOfYear), y: .value("Completion", week.rate * 100))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.dsChart)
                     .interpolationMethod(.monotone)
                     .lineStyle(StrokeStyle(lineWidth: 2))
                 PointMark(x: .value("Week", week.weekStart, unit: .weekOfYear), y: .value("Completion", week.rate * 100))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.dsChart)
                     .symbolSize(30)
             }
             .chartYScale(domain: 0...100)

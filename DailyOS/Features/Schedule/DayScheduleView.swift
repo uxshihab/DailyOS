@@ -26,7 +26,7 @@ struct DayScheduleView: View {
                         InlineEmptyState(symbol: "calendar", title: String(localized: "Nothing scheduled"),
                                          message: String(localized: "There are no reminders on this day."))
                         if day >= Calendar.current.startOfDay(for: now) {
-                            Button("Add Reminder on This Day") { app.newReminder(day: day) }
+                            Button("Add Reminder on This Day") { app.newReminder(day: day) }.buttonStyle(.app())
                         }
                     }
                 } else {

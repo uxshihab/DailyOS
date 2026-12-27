@@ -24,8 +24,7 @@ struct ReminderListView: View {
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
                 PageHeader(title: String(localized: "Reminders"), subtitle: subtitle) {
                     Button { app.newReminder(category: friend?.category) } label: { Label("Add Reminder", systemImage: "plus") }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                        .buttonStyle(.app(.primary, height: 34))
                         .help("New Reminder (⌘N)")
                 }
                 FriendTabs(selected: friend)
@@ -181,9 +180,9 @@ private struct IdeasGrid: View {
                                 Spacer(minLength: DS.Spacing.s)
                                 Image(systemName: "plus")
                                     .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Color.dsBrand)
+                                    .foregroundStyle(Color.dsInk)
                                     .frame(width: 30, height: 30)
-                                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.dsBrand.opacity(0.13)))
+                                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.dsSoft()))
                             }
                             .cardStyle(padding: 14)
                             .contentShape(Rectangle())

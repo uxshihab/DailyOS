@@ -135,7 +135,7 @@ struct ReminderPopupCard: View {
                 app.popups.dismiss(card)
                 app.showMainWindow(selecting: .today)
             }
-            .buttonStyle(.popup(.primary, fillsWidth: true, height: metrics.control))
+            .buttonStyle(.app(.primary, fillsWidth: true, height: metrics.control))
         } else {
             ReminderActionRow(laterMinutes: card.snoozeMinutes, height: metrics.control,
                               onStart: app.breakGuide(for: card).map { guide in { app.startBreak(card, guide: guide) } }) {

@@ -176,7 +176,7 @@ public sealed class MainWindow : Window
     /// <summary>Asks before something that can't be undone.</summary>
     public void Confirm(string title, string message, string action, Action confirmed, bool danger = true)
     {
-        var yes = Ui.Button(action, () => { CloseSheet(); confirmed(); }, Ui.Kind.Primary);
+        var yes = Ui.Button(action, () => { CloseSheet(); confirmed(); }, Ui.Kind.Danger);
         if (danger) yes.Background = Ui.Fill(0xD13438);
         if (danger) ((TextBlock)yes.Content!).Foreground = Brushes.White;
         var no = Ui.Button(L.T("Cancel"), CloseSheet);

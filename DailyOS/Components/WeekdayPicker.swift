@@ -15,8 +15,8 @@ struct WeekdayPicker: View {
                     Text(calendar.veryShortWeekdaySymbols[day - 1])
                         .font(.system(size: 11, weight: .semibold))
                         .frame(width: 26, height: 26)
-                        .foregroundStyle(isOn ? Color.white : Color.primary)
-                        .background(Circle().fill(isOn ? Color.accentColor : Color.dsSubtleFill))
+                        .foregroundStyle(isOn ? Color.dsOnInk : Color.dsInk)
+                        .background(Circle().fill(isOn ? Color.dsInk : Color.dsSoft()))
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)

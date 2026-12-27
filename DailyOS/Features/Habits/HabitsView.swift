@@ -39,8 +39,7 @@ struct HabitsView: View {
                            subtitle: scheduledToday.isEmpty ? String(localized: "Small routines, repeated, become who you are.")
                                                             : String(localized: "\(doneToday) of \(scheduledToday.count) done today")) {
                     Button { app.newHabit() } label: { Label("New Habit", systemImage: "plus") }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                        .buttonStyle(.app(.primary, height: 34))
                 }
 
                 if active.isEmpty {
@@ -48,7 +47,7 @@ struct HabitsView: View {
                         InlineEmptyState(symbol: "checkmark.circle.badge.questionmark", title: String(localized: "No habits yet"),
                                          message: String(localized: "Track routines like a morning walk, reading or meditation and build streaks over time."))
                         Button("Create Your First Habit") { app.newHabit() }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.app(.primary))
                     }
                     .cardStyle(padding: DS.Spacing.xl)
                 } else {
@@ -72,6 +71,7 @@ struct HabitsView: View {
                                     Button("Restore") { app.habitStore.setArchived(false, for: habit) }
                                     Button("Delete…", role: .destructive) { pendingDelete = habit }
                                 }
+                                .buttonStyle(.app(height: 28))
                             }
                         }
                         .padding(.top, DS.Spacing.s)
@@ -107,9 +107,9 @@ private struct WeekOverview: View {
                     VStack(spacing: DS.Spacing.s) {
                         Text(day.formatted(.dateTime.weekday(.abbreviated)))
                             .font(.dsCaption)
-                            .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(isToday ? Color.dsLink : Color.secondary)
                         ZStack {
-                            ProgressRing(progress: isFuture ? 0 : ratio, lineWidth: 5, tint: ratio >= 1 ? .green : .accentColor)
+                            ProgressRing(progress: isFuture ? 0 : ratio, lineWidth: 5, tint: ratio >= 1 ? .green : .dsChart)
                             Text(day.formatted(.dateTime.day()))
                                 .font(.system(size: 12, weight: isToday ? .bold : .medium))
                                 .monospacedDigit()

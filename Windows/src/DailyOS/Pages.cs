@@ -13,7 +13,7 @@ public static class Parts
 {
     /// <summary>Said when reminders are switched off altogether.</summary>
     public static Control? TurnedOff(AppState app) => app.Prefs.Flag("notificationsEnabled") ? null
-        : Ui.Card(Ui.Bar(Ui.Icon(Symbol.AlertOff, 24, Ui.AccentFill, true), Ui.Col(1, Ui.Head(L.T("Reminders are turned off"), 13), Ui.Caption(L.T("No popups for now"))), Ui.Button(L.T("Turn On"), () => { app.Prefs.Set("notificationsEnabled", true); app.Plan(); }, height: 28)), 13);
+        : Ui.Card(Ui.Bar(Ui.Icon(Symbol.AlertOff, 24, Ui.Link, true), Ui.Col(1, Ui.Head(L.T("Reminders are turned off"), 13), Ui.Caption(L.T("No popups for now"))), Ui.Button(L.T("Turn On"), () => { app.Prefs.Set("notificationsEnabled", true); app.Plan(); }, height: 28)), 13);
 
     /// <summary>A moon beside a reminder that's due in quiet hours: it's listed, but won't pop up.</summary>
     public static Control? Moon(AppState app, Occurrence occurrence)
@@ -74,8 +74,8 @@ public sealed class HabitsPage(AppState app) : Page(app)
             column.Children.Add(Ui.Card(Ui.Col(14, Ui.Section(L.T("This Week"), L.T("Share of scheduled habits completed each day")), Ui.Columns(0, [.. week.Select(day =>
             {
                 var rates = progress.Values.Where(p => p.IsScheduled(day)).Select(p => p.Ratio(day)).DefaultIfEmpty(0).Average();
-                var item = Ui.Col(8, Ui.Text(Fmt.WeekdayName(Cal.Weekday(day)), 12, FontWeight.Medium, day == Today ? Ui.AccentFill : Ui.Secondary),
-                    Ring.With(day > Today ? 0 : rates, 42, 5, rates >= 1 ? Ui.Hex(0x2FBF55) : Ui.Accent, Ui.Text(L.N(day.Day), 12, day == Today ? FontWeight.Bold : FontWeight.Medium)));
+                var item = Ui.Col(8, Ui.Text(Fmt.WeekdayName(Cal.Weekday(day)), 12, FontWeight.Medium, day == Today ? Ui.Link : Ui.Secondary),
+                    Ring.With(day > Today ? 0 : rates, 42, 5, rates >= 1 ? Ui.Hex(0x2FBF55) : Ui.Chart, Ui.Text(L.N(day.Day), 12, day == Today ? FontWeight.Bold : FontWeight.Medium)));
                 foreach (var child in item.Children) child.HorizontalAlignment = HorizontalAlignment.Center;
                 if (day > Today) item.Opacity = 0.45;
                 return (Control)item;
