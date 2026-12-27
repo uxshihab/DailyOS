@@ -317,6 +317,11 @@ struct SnapshotRunner {
                 }
                 await pause(2.5)
                 if let panel = app.popups.panel { save(panel, as: "\(mode)-alert") }
+                // With a report the buttons are there from the start, as when pointing at a card.
+                store.set(true, forKey: Prefs.keepReport)
+                await pause(1.5)
+                if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-report") }
+                store.removeObject(forKey: Prefs.keepReport)
                 app.popups.apply(PopupLayout(corner: .bottomLeft, size: .compact))
                 await pause(1.5)
                 if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-compact") }
@@ -424,10 +429,6 @@ struct SnapshotRunner {
         if let day = FriendDay.all(reminders: reminders, today: today, off: []).first(where: { $0.friend == .stretch }) {
             await savePage(FriendMenu(day: day, status: status) {}, 320, 330, as: "\(mode)-page-friend")
         }
-        UserDefaults.standard.set(true, forKey: Prefs.keepReport)
-        let card = PopupCard(occurrence: now, title: String(localized: "20-20-20 eye break"), body: "", category: .eyeCare, isPreview: true)
-        await savePage(ReminderPopupCard(card: card).padding(30), 460, 200, as: "\(mode)-page-card")
-        UserDefaults.standard.removeObject(forKey: Prefs.keepReport)
     }
 
     private func savePage<Page: View>(_ page: Page, _ width: CGFloat, _ height: CGFloat, as name: String) async {
