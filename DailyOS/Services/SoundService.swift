@@ -21,11 +21,18 @@ final class SoundService {
         case .system:
             NSSound.beep()
         default:
-            guard let name = sound.systemName, let nsSound = NSSound(named: NSSound.Name(name)) else { return }
+            guard let nsSound = load(sound) else { return }
             nsSound.volume = Float(min(max(volume, 0), 1))
             nsSound.play()
             current = nsSound
         }
+    }
+
+    func load(_ sound: ReminderSound) -> NSSound? {
+        if let file = sound.ownFile {
+            return Bundle.main.url(forResource: file, withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
+        }
+        return sound.systemName.flatMap { NSSound(named: NSSound.Name($0)) }
     }
 
     func notificationSound(for sound: ReminderSound) -> UNNotificationSound? {
@@ -35,6 +42,7 @@ final class SoundService {
         case .system:
             return .default
         default:
+            if let file = sound.ownFile { return UNNotificationSound(named: UNNotificationSoundName("\(file).wav")) }
             guard let name = sound.systemName, installed.contains(name) else { return .default }
             return UNNotificationSound(named: UNNotificationSoundName("\(name).aiff"))
         }

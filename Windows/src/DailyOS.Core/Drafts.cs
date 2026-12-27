@@ -51,11 +51,19 @@ public sealed class ReminderDraft
     public const int TitleLimit = 80;
     public static readonly int[] SnoozeOptions = [5, 10, 15, 20, 30, 60];
     public string Title = "", Notes = "";
-    public ReminderCategory Category = ReminderCategory.Hydration;
+    ReminderCategory category = ReminderCategory.Hydration;
+    /// <summary>Changing it changes the sound too, unless another one was picked.</summary>
+    public ReminderCategory Category
+    {
+        get => category;
+        set { var usual = Sound == UsualSound(category); category = value; if (usual) Sound = UsualSound(value); }
+    }
     public Schedule Schedule = new();
     public bool IsEnabled = true, WaitsForAnswer;
     public int SnoozeMinutes = 10;
-    public ReminderSound Sound = ReminderSound.Glass;
+    public ReminderSound Sound = ReminderSound.Drops;
+    /// <summary>The default sound from Settings.</summary>
+    public ReminderSound DefaultSound = ReminderSound.Glass;
     public AlertAnimation Animation = AlertAnimation.Gentle;
 
     public ReminderDraft() { }
@@ -70,6 +78,9 @@ public sealed class ReminderDraft
         WaitsForAnswer = reminder.WaitsForAnswer;
         (IsEnabled, SnoozeMinutes, Sound, Animation) = (reminder.IsEnabled, reminder.SnoozeMinutes, reminder.SoundKind, reminder.AnimationKind);
     }
+
+    /// <summary>A friend's own sound, or the default. Whoever chose no sound gets none.</summary>
+    public ReminderSound UsualSound(ReminderCategory category) => DefaultSound == ReminderSound.None ? ReminderSound.None : Friends.Of(category).OwnSound() ?? DefaultSound;
 
     public void Apply(Template template)
     { (Title, Notes, Category) = (template.Title, template.Notes, template.Category); Schedule = template.Schedule with { StartDate = Schedule.StartDate }; }

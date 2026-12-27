@@ -40,6 +40,9 @@ enum Friend: Int, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// What their new reminders sound like, when they have a sound of their own.
+    var ownSound: ReminderSound? { self == .water ? .drops : nil }
+
     var categories: [ReminderCategory] { ReminderCategory.allCases.filter { Friend($0) == self } }
     var ideas: [ReminderTemplate] { categories.flatMap(\.templates) }
 

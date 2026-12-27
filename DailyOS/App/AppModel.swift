@@ -717,7 +717,7 @@ final class AppModel {
                                  : String(localized: "Reminders look like this. They leave by themselves."),
                              category: .hydration, animation: animation(style ?? defaultAnimation), isPreview: true)
         popups.present(card)
-        if !quietly { play(defaultSound) }
+        if !quietly { play(baseDraft(category: .hydration).sound) }
     }
 
     func answer(_ card: PopupCard, _ answer: PopupAnswer) {
@@ -753,7 +753,9 @@ final class AppModel {
     }
 
     func edit(_ reminder: Reminder) {
-        reminderEditor = ReminderEditorRequest(reminder: reminder, draft: reminder.draft)
+        var draft = reminder.draft
+        draft.defaultSound = defaultSound
+        reminderEditor = ReminderEditorRequest(reminder: reminder, draft: draft)
     }
 
     func saveReminder(_ draft: ReminderDraft, editing reminder: Reminder?) {

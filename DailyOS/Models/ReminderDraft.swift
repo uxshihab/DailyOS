@@ -7,11 +7,16 @@ struct ReminderDraft: Equatable {
 
     var title = ""
     var notes = ""
-    var category: ReminderCategory = .hydration
+    /// Changing it changes the sound too, unless another one was picked.
+    var category: ReminderCategory = .hydration {
+        didSet { if sound == usualSound(for: oldValue) { sound = usualSound(for: category) } }
+    }
     var schedule = ReminderSchedule()
     var isEnabled = true
     var snoozeMinutes = 10
-    var sound: ReminderSound = .glass
+    var sound: ReminderSound = .drops
+    /// The default sound from Settings.
+    var defaultSound: ReminderSound = .glass
     var alertAnimation: AlertAnimation = .gentle
     /// The card stays until it's answered.
     var waitsForAnswer = false
@@ -57,12 +62,18 @@ struct ReminderDraft: Equatable {
          calendar: Calendar = .current) {
         self.category = category
         self.snoozeMinutes = snoozeMinutes
-        self.sound = sound
+        self.defaultSound = sound
+        self.sound = usualSound(for: category)
         self.alertAnimation = alertAnimation
         let nextHour = min(calendar.component(.hour, from: now) + 1, 23)
         schedule.startDate = calendar.startOfDay(for: day)
         schedule.hour = nextHour
         schedule.minute = 0
+    }
+
+    /// A friend's own sound, or the default. Whoever chose no sound gets none.
+    func usualSound(for category: ReminderCategory) -> ReminderSound {
+        defaultSound == .none ? .none : Friend(category).ownSound ?? defaultSound
     }
 
     mutating func apply(_ template: ReminderTemplate, calendar: Calendar = .current) {

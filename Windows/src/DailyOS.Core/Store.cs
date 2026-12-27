@@ -95,8 +95,9 @@ public sealed class Store
         var added = 0;
         foreach (var template in templates.Where(t => !data.Reminders.Exists(r => t.Matches(r.Title))).ToList())
         {
-            var draft = new ReminderDraft { Schedule = new() { StartDate = Cal.Day(DateTimeOffset.Now) }, SnoozeMinutes = defaults.SnoozeMinutes, Sound = defaults.Sound, Animation = defaults.Animation };
+            var draft = new ReminderDraft { Schedule = new() { StartDate = Cal.Day(DateTimeOffset.Now) }, SnoozeMinutes = defaults.SnoozeMinutes, DefaultSound = defaults.DefaultSound, Animation = defaults.Animation };
             draft.Apply(template);
+            draft.Sound = draft.UsualSound(template.Category);
             var reminder = new Reminder { CreatedAt = DateTimeOffset.Now.AddMilliseconds(added) };
             draft.WriteTo(reminder);
             data.Reminders.Add(reminder);

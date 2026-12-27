@@ -504,3 +504,45 @@ public partial class TextTests : InUtc
         L.Use("en");
     }
 }
+
+public class SoundTests
+{
+    [Fact] public void OnlyWaterHasItsOwnSoundAndItGoesAlongWithTheFriend()
+    {
+        var draft = new ReminderDraft { DefaultSound = ReminderSound.Ping };
+        Assert.Equal(ReminderSound.Drops, draft.Sound);
+        draft.Category = ReminderCategory.Sleep;
+        Assert.Equal(ReminderSound.Ping, draft.Sound);
+        draft.Category = ReminderCategory.Hydration;
+        Assert.Equal(ReminderSound.Drops, draft.Sound);
+        draft.Sound = ReminderSound.Hero;
+        draft.Category = ReminderCategory.EyeCare;
+        Assert.Equal(ReminderSound.Hero, draft.Sound);
+        Assert.Equal(ReminderSound.None, new ReminderDraft { DefaultSound = ReminderSound.None }.UsualSound(ReminderCategory.Hydration));
+        Assert.Equal("drops", ReminderSound.Drops.Raw());
+    }
+
+    [Fact] public void AStarterSetAddsTheDropsAndNothingOldChanges()
+    {
+        var store = new Store();
+        var old = store.Save(new ReminderDraft { Title = "Water at work", Sound = ReminderSound.Glass }, null);
+        store.Add(Template.Recommended, new ReminderDraft { DefaultSound = ReminderSound.Tink });
+        Assert.Equal(ReminderSound.Glass, old.SoundKind);
+        Assert.Equal(ReminderSound.Glass, new ReminderDraft(old).Sound);
+        Assert.All(store.Reminders.Where(r => r != old), r => Assert.Equal(r.Kind == ReminderCategory.Hydration ? ReminderSound.Drops : ReminderSound.Tink, r.SoundKind));
+        Assert.Equal(6, store.Reminders.Count(r => r != old));
+    }
+
+    [Fact] public void EverySoundIsAFileThatPlays()
+    {
+        foreach (var sound in Enum.GetValues<ReminderSound>().Where(s => s > ReminderSound.System))
+        {
+            var wave = Chimes.Make(sound, 0.7);
+            Assert.Equal("RIFF"u8.ToArray(), wave[..4]);
+            Assert.Equal(wave.Length - 44, BitConverter.ToInt32(wave, 40));
+            var peak = Enumerable.Range(22, wave.Length / 2 - 22).Max(i => Math.Abs((int)BitConverter.ToInt16(wave, i * 2)));
+            Assert.InRange(peak, 5_000, 24_000);
+        }
+        Assert.Equal(44 + 2 * 66_150, Chimes.Make(ReminderSound.Drops, 1).Length);
+    }
+}

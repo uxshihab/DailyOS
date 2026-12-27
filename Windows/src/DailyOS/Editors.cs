@@ -65,7 +65,7 @@ public sealed class ReminderEditor : UserControl
     readonly ReminderDraft draft;
     readonly Schedule original;
     readonly StackPanel titleIssues = new(), body = Ui.Col(18);
-    readonly ContentControl heading = new(), category = new(), schedule = new(), notes = new(), details = new();
+    readonly ContentControl heading = new(), category = new(), schedule = new(), notes = new(), details = new(), alert = new();
     readonly Button save;
     TextBox title = null!;
     bool titleTouched;
@@ -73,11 +73,13 @@ public sealed class ReminderEditor : UserControl
     public ReminderEditor(AppState app, Reminder? editing, ReminderDraft draft)
     {
         (this.app, this.editing, this.draft, original) = (app, editing, draft, draft.Schedule);
+        draft.DefaultSound = app.DefaultSound;
         save = Ui.Button(editing is null ? L.T("Add Reminder") : L.T("Save"), Save, Ui.Kind.Primary);
         FillDetails();
         FillCategory();
         FillSchedule();
-        body.Children.AddRange([details, category, schedule, Alert()]);
+        body.Children.AddRange([details, category, schedule, alert]);
+        FillAlert();
         var delete = editing is null ? null : Ui.Button(L.T("Delete…"), () => app.Window!.Confirm(L.T("Delete “%@”?", editing.Title), L.T("It won't remind you again."), L.T("Delete Reminder"), () => app.Delete(editing)), Ui.Kind.Danger);
         Content = MainWindow.SheetLayout(heading, body, Ui.Bar(delete, new Panel(), Ui.Row(8, Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet()), save)));
         KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Save(); } };
@@ -101,7 +103,7 @@ public sealed class ReminderEditor : UserControl
             var name = Ui.Text(f.Title(), 12, on ? FontWeight.SemiBold : FontWeight.Medium, on ? Ui.Primary : Ui.Secondary);
             var picture = Pictures.Scene(f, 40, 9);
             name.HorizontalAlignment = picture.HorizontalAlignment = HorizontalAlignment.Center;
-            var button = Ui.Tap(Ui.Col(6, picture, name), () => { if (Friends.Of(draft.Category) != f) draft.Category = f.Category(); FillCategory(); }, name: f.Title());
+            var button = Ui.Tap(Ui.Col(6, picture, name), () => { if (Friends.Of(draft.Category) != f) { draft.Category = f.Category(); FillAlert(); } FillCategory(); }, name: f.Title());
             (button.Height, button.CornerRadius, button.Padding, button.BorderThickness, button.BorderBrush, button.Background) = (80, new(10), new(2), new(2), on ? Ui.AccentFill : Brushes.Transparent, on ? Ui.Fill(Ui.Accent, 0.1) : Ui.Subtle);
             return (Control)button;
         })]);
@@ -137,10 +139,10 @@ public sealed class ReminderEditor : UserControl
         schedule.Content = Ui.Col(8, Form.Group(L.T("Schedule"), null, rows), notes);
     }
 
-    Control Alert()
+    void FillAlert()
     {
         var detail = Ui.Caption(Form.Detail(draft.Animation), wrap: true);
-        return Form.Group(L.T("Alert"), null, Form.Row(L.T("Enabled"), Ui.Switch(draft.IsEnabled, on => { draft.IsEnabled = on; Check(); }, L.T("Enabled"))),
+        alert.Content = Form.Group(L.T("Alert"), null, Form.Row(L.T("Enabled"), Ui.Switch(draft.IsEnabled, on => { draft.IsEnabled = on; Check(); }, L.T("Enabled"))),
             Form.Row(L.T("Wait until I answer"), Ui.Switch(draft.WaitsForAnswer, on => draft.WaitsForAnswer = on, L.T("Wait until I answer")), L.T("For medicine and the like. This card stays on screen.")),
             Form.Row(L.T("Later means after"), Ui.Pick(Form.Durations(ReminderDraft.SnoozeOptions, draft.SnoozeMinutes), draft.SnoozeMinutes, m => draft.SnoozeMinutes = m, L.T("Later means after"))),
             Form.Row(L.T("Sound"), Ui.Row(4, Ui.IconButton(Symbol.PlayCircle, L.T("Preview sound"), () => Chimes.Play(draft.Sound, app.Prefs.Amount("soundVolume"))), Ui.Pick(Form.Sounds, draft.Sound, s => draft.Sound = s, L.T("Sound")))),
