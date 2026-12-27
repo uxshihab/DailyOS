@@ -274,6 +274,12 @@ struct SnapshotRunner {
                 await pause(1.5)
                 if let window = app.mainWindow { save(window, as: "\(mode)-\(name)") }
             }
+            // Pointing at a row of the sidebar.
+            SidebarRow.pointedAt = .habits
+            app.showMainWindow(selecting: .schedule)
+            await pause(1)
+            if let window = app.mainWindow { save(window, as: "\(mode)-sidebar") }
+            SidebarRow.pointedAt = nil
             // With the app's old copy still in Applications.
             app.oldCopy = URL(fileURLWithPath: "/Applications/DailyOS.app")
             app.showMainWindow(selecting: .today)

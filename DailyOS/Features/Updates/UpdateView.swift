@@ -87,7 +87,7 @@ struct UpdateView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Image(systemName: "checkmark")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Color.dsMain)
+                            .foregroundStyle(Color.dsLink)
                             .accessibilityHidden(true)
                         Text(inline(text)).fixedSize(horizontal: false, vertical: true)
                     }
@@ -135,13 +135,13 @@ struct UpdateView: View {
             switch phase {
             case .prompt, .failed:
                 Button(phase == .prompt ? String(localized: "Download Update") : String(localized: "Try Again")) { download() }
-                    .buttonStyle(.app(.primary, fillsWidth: true, height: 38))
+                    .buttonStyle(.app(.primary, fillsWidth: true))
                     .keyboardShortcut(.defaultAction)
                 HStack(spacing: DS.Spacing.s) {
                     Button("Skip This Version") { app.skipUpdate(release) }
-                        .buttonStyle(.app(.quiet, fillsWidth: true))
+                        .buttonStyle(.app(fillsWidth: true))
                     Button("Remind Me Later") { app.closeUpdateWindow() }
-                        .buttonStyle(.app(.quiet, fillsWidth: true))
+                        .buttonStyle(.app(fillsWidth: true))
                         .keyboardShortcut(.cancelAction)
                 }
             case .downloading:
@@ -150,16 +150,16 @@ struct UpdateView: View {
                     Text("Downloading…").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                 }
                 // As tall as the buttons it replaces, so the window doesn't jump.
-                .frame(height: 78)
+                .frame(height: 80)
             case .ready(let url):
                 Button("Quit and Install") { app.quitAndInstall(url) }
-                    .buttonStyle(.app(.primary, fillsWidth: true, height: 38))
+                    .buttonStyle(.app(.primary, fillsWidth: true))
                     .keyboardShortcut(.defaultAction)
                 HStack(spacing: DS.Spacing.s) {
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                        .buttonStyle(.app(.quiet, fillsWidth: true))
+                        .buttonStyle(.app(fillsWidth: true))
                     Button("Later") { app.closeUpdateWindow() }
-                        .buttonStyle(.app(.quiet, fillsWidth: true))
+                        .buttonStyle(.app(fillsWidth: true))
                         .keyboardShortcut(.cancelAction)
                 }
             }

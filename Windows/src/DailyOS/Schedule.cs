@@ -23,8 +23,8 @@ public sealed class SchedulePage(AppState app) : Page(app)
         var heading = Parts.Fitting(Ui.Text(title, 22, FontWeight.Bold));
         heading.VerticalAlignment = VerticalAlignment.Center;
         var bar = Ui.Bar(null, heading, Ui.Row(10, Ui.Segments([("day", L.T("Day")), ("week", L.T("Week")), ("month", L.T("Month"))], mode, m => { mode = m; Refresh(); }),
-            Ui.Row(0, Ui.IconButton(Symbol.ChevronLeft, previous, () => Step(-1), 30), Ui.Button(L.T("Today"), () => { anchor = Today; Refresh(); }, Ui.Kind.Quiet, height: 30), Ui.IconButton(Symbol.ChevronRight, next, () => Step(1), 30)),
-            Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft(day: anchor >= Today ? anchor : null)), Ui.Kind.Primary, Symbol.Add, 34)));
+            Ui.Row(0, Ui.IconButton(Symbol.ChevronLeft, previous, () => Step(-1), 30), Ui.Button(L.T("Today"), () => { anchor = Today; Refresh(); }, Ui.Kind.Quiet, tall: 30), Ui.IconButton(Symbol.ChevronRight, next, () => Step(1), 30)),
+            Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft(day: anchor >= Today ? anchor : null)), Ui.Kind.Primary, Symbol.Add)));
         return Ui.Col(16, bar, mode switch { "day" => DayList(), "week" => WeekGrid(weekStart), _ => MonthGrid() });
     }
 

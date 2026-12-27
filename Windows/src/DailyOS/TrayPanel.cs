@@ -71,7 +71,7 @@ public sealed class TrayPanel : Window
             : app.QuietText is { } hours ? (hours, L.T("Nothing pops up before then."))
             : coming is [var next, ..] && Cal.Day(next.DueDate) == today ? (next.Reminder.Title, L.T("in %@, at %@", Fmt.Until(now, next.DueDate), Fmt.Time(next.DueDate))) : (L.T("That's everyone for today"), L.T("The next one comes %@.", coming.Count == 0 ? L.T("in a while") : At(coming[0].DueDate)));
         var body = Ui.Col(13, new Border { Padding = new(4, 0), Child = Ui.Col(2, Ui.Text(title, 17.5, FontWeight.SemiBold, wrap: true, lines: 2), Ui.Text(detail, 13, color: Ui.Secondary, wrap: true)) });
-        if (none) body.Children.Add(Ui.Row(8, Ui.Button(L.T("Add Recommended"), app.AddRecommended, Ui.Kind.Primary, Symbol.Sparkle), Ui.Button(L.T("Create Your Own"), New)));
+        if (none) body.Children.Add(Ui.Row(8, Ui.Button(L.T("Add Recommended"), app.AddRecommended, Ui.Kind.Primary, Symbol.Sparkle), Ui.Button(L.T("Create Your Own"), New, tall: Ui.Tall)));
         else if (!app.Prefs.Flag("notificationsEnabled")) body.Children.Add(Wide(L.T("Turn On"), () => { app.Prefs.Set("notificationsEnabled", true); app.Plan(); }));
         else if (app.IsPaused) body.Children.Add(Wide(L.T("Resume now"), app.Resume));
         else if (app.QuietText is not null) body.Children.Add(Wide(L.T("Turn off quiet hours"), app.TurnOffQuietHours));
@@ -89,7 +89,7 @@ public sealed class TrayPanel : Window
 
         var gear = Ui.IconButton(Symbol.Settings, L.T("Settings and Quit"), () => { }, 30, Ui.Primary);
         gear.Click += (_, _) => OpenMenu(gear, [new(L.T("Settings…"), () => Go("settings"), Symbol.Settings), Ui.MenuEntry.Divider, new(L.T("Quit Dayglim"), app.Quit, Symbol.Power)]);
-        var open = Ui.Button(L.T("Open Dayglim"), () => Go(null), Ui.Kind.Quiet, height: 30);
+        var open = Ui.Button(L.T("Open Dayglim"), () => Go(null), Ui.Kind.Quiet, tall: 30);
         ((TextBlock)open.Content!).FontWeight = FontWeight.SemiBold;
         var footer = Ui.Bar(open, new Panel(), Ui.Row(4, Ui.IconButton(Symbol.Add, L.T("New Reminder"), New, 30, Ui.Primary), gear));
 
@@ -103,8 +103,8 @@ public sealed class TrayPanel : Window
 
     void New() { Go(null); app.Window!.EditReminder(null, app.NewDraft()); }
 
-    static Button Wide(string text, Action action) => Ui.Button(text, action, Ui.Kind.Primary, height: 38, fill: true);
-    Button Rest(string text, PauseOption option) => Ui.Button(text, () => app.PauseFor(option), height: 30);
+    static Button Wide(string text, Action action) => Ui.Button(text, action, Ui.Kind.Primary, fill: true);
+    Button Rest(string text, PauseOption option) => Ui.Button(text, () => app.PauseFor(option), tall: 30);
 
     /// <summary>A friend's picture gives them the day off, or calls them back.</summary>
     Control Small(FriendDay day)

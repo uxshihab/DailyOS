@@ -132,8 +132,8 @@ public sealed class UpdateWindow : Window
 
     void Set(params Control[] controls) { actions.Children.Clear(); actions.Children.AddRange(controls); }
 
-    void Ask() => Set(Ui.Button(L.T("Download Update"), Start, Ui.Kind.Primary, Symbol.ArrowDownload, 40, fill: true),
-        Ui.Columns(8, [Ui.Button(L.T("Skip This Version"), () => { app.Prefs.Set("skippedUpdateVersion", release.Tag); Close(); }, height: 34, fill: true), Ui.Button(L.T("Remind Me Later"), Close, height: 34, fill: true)]));
+    void Ask() => Set(Ui.Button(L.T("Download Update"), Start, Ui.Kind.Primary, fill: true),
+        Ui.Columns(8, [Ui.Button(L.T("Skip This Version"), () => { app.Prefs.Set("skippedUpdateVersion", release.Tag); Close(); }, tall: Ui.Tall, fill: true), Ui.Button(L.T("Remind Me Later"), Close, tall: Ui.Tall, fill: true)]));
 
     async void Start()
     {
@@ -148,10 +148,10 @@ public sealed class UpdateWindow : Window
             {
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path, "/S /RESTART") { UseShellExecute = true }); app.Quit(); }
                 catch (System.ComponentModel.Win32Exception) { Fail(L.T("Windows didn't start the installer.")); }
-            }, Ui.Kind.Primary, Symbol.ArrowSync, 40, fill: true), Ui.Button(L.T("Later"), Close, height: 34, fill: true));
+            }, Ui.Kind.Primary, fill: true), Ui.Button(L.T("Later"), Close, tall: Ui.Tall, fill: true));
         }
         catch (Exception error) when (error is HttpRequestException or IOException or TaskCanceledException or InvalidDataException) { Fail(error is InvalidDataException ? error.Message : L.T("The download didn't finish. Check your connection and try again.")); }
     }
 
-    void Fail(string message) => Set(Ui.Text(message, 13, color: Ui.Orange, wrap: true), Ui.Button(L.T("Try Again"), Start, Ui.Kind.Primary, Symbol.ArrowClockwise, 40, fill: true), Ui.Button(L.T("Later"), Close, height: 34, fill: true));
+    void Fail(string message) => Set(Ui.Text(message, 13, color: Ui.Orange, wrap: true), Ui.Button(L.T("Try Again"), Start, Ui.Kind.Primary, fill: true), Ui.Button(L.T("Later"), Close, tall: Ui.Tall, fill: true));
 }

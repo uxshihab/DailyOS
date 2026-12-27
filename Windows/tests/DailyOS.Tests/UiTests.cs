@@ -65,19 +65,20 @@ public class UiTests
         Assert.Empty(app.Store.Reminders);
     }, samples: false);
 
-    /// <summary>Main buttons are Ink in light mode and Sun in dark mode or on a dark picture, and the words can be read on both.</summary>
+    static readonly Color sun = Ui.Hex(0xFFC21F);
+    static Color Of(IBrush? brush) => brush is ISolidColorBrush { Color: var color } ? color : default;
+
+    /// <summary>The words on every kind can be read, in light and dark mode.</summary>
     [Fact] public Task ButtonsAreReadableInBothModes() => On(app =>
     {
         static double Light(Color c) { static double Part(byte v) { var x = v / 255.0; return x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); } return 0.2126 * Part(c.R) + 0.7152 * Part(c.G) + 0.0722 * Part(c.B); }
         static Color Over(Color top, Color under) { byte Mix(byte a, byte b) => (byte)Math.Round(a * top.A / 255.0 + b * (1 - top.A / 255.0)); return Color.FromRgb(Mix(top.R, under.R), Mix(top.G, under.G), Mix(top.B, under.B)); }
-        static Color Of(IBrush? brush) => ((ISolidColorBrush)brush!).Color;
         var was = Ui.Dark;
         try
         {
             foreach (var dark in new[] { false, true })
             {
                 Ui.Dark = dark;
-                Assert.Equal(Ui.Hex(dark ? 0xFFC21Fu : 0x14203Du), Of(Ui.Button("Save", () => { }, Ui.Kind.Primary).Background));
                 foreach (var kind in Enum.GetValues<Ui.Kind>())
                     foreach (var page in dark ? new[] { 0x1E1E20u, 0x29292Bu } : [0xFFFFFFu, 0xF9F9FAu])
                     {
@@ -86,10 +87,51 @@ public class UiTests
                         Assert.True((Math.Max(words, back) + 0.05) / (Math.Min(words, back) + 0.05) >= 4.5, $"{kind}, dark: {dark}");
                     }
             }
-            Ui.Dark = false;
-            Assert.Equal(Ui.Hex(0xFFC21F), Of(Ui.Button("Add", () => { }, Ui.Kind.Primary, dark: true).Background));
         }
         finally { Ui.Dark = was; }
+    });
+
+    /// <summary>Yellow and one size, wherever it is and in both modes.</summary>
+    [Fact] public Task EveryMainButtonIsTheSame() => On(app =>
+    {
+        var window = app.Window!;
+        app.Prefs.Set("notificationsEnabled", true);
+        void Check(Visual root, string where, params string[] names)
+        {
+            Settle();
+            var found = root.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && Of(b.Background) == sun).ToList();
+            foreach (var name in names) Assert.True(found.Any(b => Name(b) == name), $"{where}: “{name}” isn't yellow, only {string.Join(", ", found.Select(Name))}");
+            foreach (var button in found) Assert.True((button.Bounds.Height, button.CornerRadius) == (Ui.Tall, new CornerRadius(Ui.RadiusOf(Ui.Tall))), $"{where}: “{Name(button)}” is {button.Bounds.Height} tall");
+        }
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            App.ApplyTheme(theme);
+            foreach (var (page, name) in new[] { ("today", "Add Reminder"), ("reminders", "Add Reminder"), ("water", "Add Reminder"), ("schedule", "Add Reminder"), ("habits", "New Habit") }) { window.Go(page); Check(window, $"{page}, {theme}", name); }
+            window.Go("settings");
+            window.EditReminder(null, app.NewDraft()); Check(window, "New reminder", "Add Reminder"); window.CloseSheet();
+            window.EditHabit(null); Check(window, "New habit", "Add Habit"); window.CloseSheet();
+            window.ShowSheet(new RestoreSheet(app, app.MakeBackup(), "x"), 520); Check(window, "Restore", "Restore"); window.CloseSheet();
+            window.ShowWelcome(); Check(window, "Welcome", "Continue"); window.CloseSheet();
+            window.Confirm("t", "m", "OK", () => { }, danger: false); Check(window, "A message", "OK"); window.CloseSheet();
+            app.PauseFor(PauseOption.Hour);
+            var panel = new TrayPanel(app); panel.Show(); Check(panel, "Panel", "Resume now"); panel.Close(); app.Resume();
+            var update = new UpdateWindow(app, new("v9", null, "", new("https://github.com"), false, false, [])); update.Show(); Check(update, "Update", "Download Update"); update.Close();
+        }
+        App.ApplyTheme("system");
+    });
+
+    [Fact] public Task TheSidebarAnswersToThePointer() => On(app =>
+    {
+        var row = app.Window!.GetVisualDescendants().OfType<Button>().First(b => Name(b) == "Habits");
+        byte Back() => Of(row.Background).A;
+        Assert.Equal(0, Back());
+        var window = app.Window!;
+        window.MouseMove(row.TranslatePoint(new(20, 10), window)!.Value);
+        Settle();
+        Assert.InRange(Back(), 8, 40);
+        window.MouseMove(new(700, 300));
+        Settle();
+        Assert.Equal(0, Back());
     });
 
     [Fact] public Task EverySuggestionFillsTheEditor() => On(app =>

@@ -13,7 +13,7 @@ public static class Parts
 {
     /// <summary>Said when reminders are switched off altogether.</summary>
     public static Control? TurnedOff(AppState app) => app.Prefs.Flag("notificationsEnabled") ? null
-        : Ui.Card(Ui.Bar(Ui.Icon(Symbol.AlertOff, 24, Ui.Link, true), Ui.Col(1, Ui.Head(L.T("Reminders are turned off"), 13), Ui.Caption(L.T("No popups for now"))), Ui.Button(L.T("Turn On"), () => { app.Prefs.Set("notificationsEnabled", true); app.Plan(); }, height: 28)), 13);
+        : Ui.Card(Ui.Bar(Ui.Icon(Symbol.AlertOff, 24, Ui.Link, true), Ui.Col(1, Ui.Head(L.T("Reminders are turned off"), 13), Ui.Caption(L.T("No popups for now"))), Ui.Button(L.T("Turn On"), () => { app.Prefs.Set("notificationsEnabled", true); app.Plan(); }, Ui.Kind.Primary)), 13);
 
     /// <summary>A moon beside a reminder that's due in quiet hours: it's listed, but won't pop up.</summary>
     public static Control? Moon(AppState app, Occurrence occurrence)
@@ -65,7 +65,7 @@ public sealed class HabitsPage(AppState app) : Page(app)
         var progress = active.ToDictionary(h => h, App.Store.Progress);
         var due = active.Where(h => progress[h].IsScheduled(Today)).ToList();
         var column = Ui.Col(18, Ui.Header(L.T("Habits"), due.Count == 0 ? L.T("Small routines, repeated, become who you are.") : L.T("%lld of %lld done today", due.Count(h => progress[h].IsComplete(Today)), due.Count),
-            Ui.Button(L.T("New Habit"), () => Window.EditHabit(null), Ui.Kind.Primary, Symbol.Add, 34)));
+            Ui.Button(L.T("New Habit"), () => Window.EditHabit(null), Ui.Kind.Primary, Symbol.Add)));
         if (active.Count == 0)
             column.Children.Add(Ui.Card(Ui.Empty(Symbol.CheckmarkCircle, L.T("No habits yet"), L.T("Track routines like a morning walk, reading or meditation and build streaks over time."), Ui.Button(L.T("Create Your First Habit"), () => Window.EditHabit(null), Ui.Kind.Primary)), 24));
         else
@@ -85,7 +85,7 @@ public sealed class HabitsPage(AppState app) : Page(app)
         if (archived.Count > 0)
         {
             var toggle = Ui.Tap(Ui.Bar(Ui.Icon(showsArchived ? Symbol.ChevronDown : Symbol.ChevronRight, 14, Ui.Secondary), Ui.Head(L.T("Archived (%lld)", archived.Count)), null, 8), () => { showsArchived = !showsArchived; Refresh(); }, name: L.T("Archived (%lld)", archived.Count));
-            column.Children.Add(Ui.Card(Ui.Col(10, [toggle, .. !showsArchived ? [] : archived.Select(h => (Control)Ui.Bar(Ui.Tile(h, 26), Ui.Text(h.Name), Ui.Row(6, Ui.Button(L.T("Restore"), () => App.Store.SetArchived(h, false), height: 28), Ui.Button(L.T("Delete…"), () => Delete(h), Ui.Kind.Danger, height: 28))))])));
+            column.Children.Add(Ui.Card(Ui.Col(10, [toggle, .. !showsArchived ? [] : archived.Select(h => (Control)Ui.Bar(Ui.Tile(h, 26), Ui.Text(h.Name), Ui.Row(6, Ui.Button(L.T("Restore"), () => App.Store.SetArchived(h, false), tall: 28), Ui.Button(L.T("Delete…"), () => Delete(h), Ui.Kind.Danger, tall: 28))))])));
         }
         return column;
     }
@@ -118,6 +118,6 @@ public sealed class HabitsPage(AppState app) : Page(app)
         return Ui.Card(Ui.Col(13,
             Ui.Bar(Ui.Tile(habit, 38), Ui.Col(1, Ui.Head(habit.Name, 15), Ui.Caption(habit.TargetCount > 1 ? $"{L.N(habit.TargetCount)} {habit.UnitLabel} · {days}" : days)), Ui.MenuButton(Symbol.MoreHorizontal, L.T("More actions for %@", habit.Name), Entries)),
             Ui.Row(16, Ui.Row(5, Ui.Icon(Symbol.Fire, 14, streak > 0 ? Ui.Orange : Ui.Secondary, true), Ui.Text(L.T("%lld-day streak", streak), 12, FontWeight.Medium, streak > 0 ? Ui.Orange : Ui.Secondary)), Ui.Row(5, Ui.Icon(Symbol.Trophy, 14, Ui.Secondary), Ui.Text(L.T("Best %lld", progress.LongestStreak(Today)), 12, FontWeight.Medium, Ui.Secondary))),
-            dots, Ui.Line(), Ui.Bar(null, left, Ui.Button(done ? L.T("Done") : L.T("Complete"), () => App.Store.Toggle(habit, Today), icon: done ? Symbol.CheckmarkCircle : Symbol.Circle, height: 30)))).OnRightClick(Entries);
+            dots, Ui.Line(), Ui.Bar(null, left, Ui.Button(done ? L.T("Done") : L.T("Complete"), () => App.Store.Toggle(habit, Today), icon: done ? Symbol.CheckmarkCircle : Symbol.Circle, tall: 30)))).OnRightClick(Entries);
     }
 }

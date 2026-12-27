@@ -39,7 +39,7 @@ struct HabitsView: View {
                            subtitle: scheduledToday.isEmpty ? String(localized: "Small routines, repeated, become who you are.")
                                                             : String(localized: "\(doneToday) of \(scheduledToday.count) done today")) {
                     Button { app.newHabit() } label: { Label("New Habit", systemImage: "plus") }
-                        .buttonStyle(.app(.primary, height: 34))
+                        .buttonStyle(.app(.primary))
                 }
 
                 if active.isEmpty {

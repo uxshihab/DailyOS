@@ -45,7 +45,8 @@ enum SidebarItem: Hashable, Identifiable {
         case .today: "sun.max.fill"
         case .reminders, .friend: "bell.fill"
         case .schedule: "calendar"
-        case .habits: "checkmark"
+        // A bare tick looks thin beside the others, which are solid.
+        case .habits: "checkmark.circle.fill"
         case .insights: "chart.bar.fill"
         case .settings: "gearshape.fill"
         }

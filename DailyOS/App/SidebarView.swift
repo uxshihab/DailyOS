@@ -7,22 +7,41 @@ struct SidebarView: View {
     @Query(sort: [SortDescriptor(\Habit.sortOrder)]) private var habits: [Habit]
     @AppStorage(Prefs.showSidebarCounts) private var showCounts = false
     @AppStorage(Prefs.keepReport) private var keepsReport = false
+    @FocusState private var isFocused: Bool
 
-    var body: some View {
-        List(selection: selection) {
-            ForEach(SidebarItem.primary(withReport: keepsReport)) { item in
-                SidebarLabel(item: item)
-                    .badge(showCounts ? badge(for: item) : 0)
-                    .tag(item)
-            }
-        }
-        .listStyle(.sidebar)
-    }
+    private var items: [SidebarItem] { SidebarItem.primary(withReport: keepsReport) }
 
     /// One friend's reminders are still Reminders.
-    private var selection: Binding<SidebarItem?> {
-        Binding(get: { if case .friend = app.selection { return .reminders } else { return app.selection } },
-                set: { app.selection = $0 })
+    private var selection: SidebarItem {
+        if case .friend = app.selection { return .reminders }
+        return app.selection ?? .today
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 3) {
+                ForEach(items) { item in
+                    SidebarRow(item: item, count: showCounts ? badge(for: item) : 0, isSelected: item == selection) {
+                        app.selection = item
+                        isFocused = true
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+        }
+        // The arrow keys go up and down, as in any sidebar.
+        .focusable()
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onMoveCommand { direction in
+            guard let index = items.firstIndex(of: selection) else { return }
+            switch direction {
+            case .up where index > 0: app.selection = items[index - 1]
+            case .down where index < items.count - 1: app.selection = items[index + 1]
+            default: break
+            }
+        }
     }
 
     private func badge(for item: SidebarItem) -> Int {
@@ -35,16 +54,40 @@ struct SidebarView: View {
 }
 
 /// A title beside its icon tile, which follows the sidebar icon size chosen in System Settings.
-private struct SidebarLabel: View {
+/// macOS's own sidebar rows don't answer to the pointer, so these are drawn here, as in the Windows app.
+struct SidebarRow: View {
     let item: SidebarItem
+    let count: Int
+    let isSelected: Bool
+    let action: () -> Void
     @Environment(\.sidebarRowSize) private var rowSize
 
+    #if DEBUG
+    /// Drawn as if it's pointed at, for the screenshots.
+    static var pointedAt: SidebarItem?
+    #endif
+
     var body: some View {
-        Label {
-            Text(item.title)
-        } icon: {
-            SymbolTile(symbol: item.symbolName, tint: item.tint, size: size)
+        Button(action: action) {
+            HStack(spacing: 9) {
+                SymbolTile(symbol: item.symbolName, tint: item.tint, size: size)
+                Text(item.title).font(.system(size: 13, weight: isSelected ? .semibold : .medium)).lineLimit(1)
+                Spacer(minLength: 0)
+                if count > 0 { Text(Formatters.number(count)).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit() }
+            }
+            .padding(.horizontal, 8)
+            .frame(height: size + 12)
         }
+        .buttonStyle(RowStyle(isSelected: isSelected, isPointedAt: isPointedAt))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var isPointedAt: Bool {
+        #if DEBUG
+        return Self.pointedAt == item
+        #else
+        return false
+        #endif
     }
 
     private var size: CGFloat {
@@ -52,6 +95,32 @@ private struct SidebarLabel: View {
         case .small: 18
         case .large: 24
         default: 21
+        }
+    }
+
+    private struct RowStyle: ButtonStyle {
+        let isSelected: Bool
+        let isPointedAt: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            RowBody(configuration: configuration, isSelected: isSelected, isPointedAt: isPointedAt)
+        }
+    }
+
+    private struct RowBody: View {
+        let configuration: ButtonStyleConfiguration
+        let isSelected: Bool
+        let isPointedAt: Bool
+        @State private var isHovering = false
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+            let step = configuration.isPressed ? 2 : (isHovering || isPointedAt ? 1 : 0)
+            let levels: [Double] = isSelected ? [0.1, 0.13, 0.16] : [0, 0.055, 0.1]
+            configuration.label
+                .background(shape.fill(Color.dsInk.opacity(levels[step])))
+                .contentShape(shape)
+                .onHover { isHovering = $0 }
         }
     }
 }

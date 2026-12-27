@@ -37,7 +37,7 @@ public static class Shots
             // As it is for someone new, and then with a report.
             prefs.Set("keepReport", false);
             foreach (var page in new[] { "today", "reminders", "water", "schedule", "settings" }) { window.Go(page); Save(window, folder, prefix + page); }
-            window.Go("schedule");
+            window.Go("schedule"); Settle(); window.MouseMove(new(80, 153)); Save(window, folder, prefix + "sidebar"); window.MouseMove(new(700, 400));
             foreach (var view in new[] { L.T("Day"), L.T("Month") }) { Settle(); Press(window, view); Save(window, folder, prefix + (view == L.T("Day") ? "day" : "month")); }
             app.SetOff(Friend.Stretch, true);
             app.PauseFor(PauseOption.Hour);
@@ -176,7 +176,7 @@ public static class Checks
             if (!await Click("Add Reminder", Find(L.T("Add Reminder")), () => app.Store.Reminders.Count == count + 1)) { Say("FAIL the reminder wasn't added"); return; }
             Say("ADDED with the mouse");
             var failed = false;
-            app.Window.ShowSheet(Ui.Button("Fail", () => { failed = true; throw new InvalidOperationException("A check of what happens when a button fails."); }, height: 80), 300);
+            app.Window.ShowSheet(Ui.Button("Fail", () => { failed = true; throw new InvalidOperationException("A check of what happens when a button fails."); }, tall: 80), 300);
             await Task.Delay(800);
             if (!await Click("a button that fails", Find("Fail"), () => failed)) { Say("FAIL the failing button wasn't pressed"); return; }
             await Task.Delay(1500);

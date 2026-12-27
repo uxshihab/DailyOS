@@ -49,12 +49,12 @@ extension Color {
     }
     private static func adaptive(_ light: Int, _ dark: Int) -> Color { adaptive(light: NSColor(rgb: light), dark: NSColor(rgb: dark)) }
 
-    // The logo's colours. Main buttons are Ink in light mode and Sun in dark mode, and text on Sun is always Ink.
+    // The logo's colours. Main buttons are Sun in light and dark mode alike, and text on Sun is always Ink.
 
-    static let dsMain = adaptive(0x14203D, 0xFFC21F)
-    static let dsMainHover = adaptive(0x2A3A66, 0xFFCF4D)
-    static let dsMainPressed = adaptive(0x0A1228, 0xF2B200)
-    static let dsOnMain = adaptive(0xFFFFFF, 0x14203D)
+    static let dsMain = adaptive(0xFFC21F, 0xFFC21F)
+    static let dsMainHover = adaptive(0xFFCF4D, 0xFFCF4D)
+    static let dsMainPressed = adaptive(0xF2B200, 0xF2B200)
+    static let dsOnMain = adaptive(0x14203D, 0x14203D)
     /// The words on other buttons, and what's chosen among a few: Sun is left for what you do.
     static let dsInk = adaptive(0x14203D, 0xFFFFFF)
     static let dsOnInk = adaptive(0xFFFFFF, 0x14203D)
