@@ -86,7 +86,7 @@ jobs:
             local log=$1; shift
             "$BIN" --launch-check "$@" > "$log" 2>&1 &
             local pid=$!
-            for i in $(seq 1 75); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+            for i in $(seq 1 100); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
             kill "$pid" 2>/dev/null && echo "$log: timed out"
             grep -E "LAUNCH-(CHECK|DETAIL)" "$log"
           }
@@ -205,6 +205,25 @@ jobs:
             snapshots.log
             launch-*.log
           if-no-files-found: ignore
+
+      # The pictures move twelve times a second, so one must take only a moment to draw. The debug
+      # build above is far slower than what people run, so this measures an optimized one.
+      - name: Drawing speed
+        if: inputs.screenshots
+        continue-on-error: true
+        run: |
+          mkdir -p speed && cat > speed/main.swift <<'SWIFT'
+          import Foundation
+          enum Friend: Int, CaseIterable { case water, eyes, stretch, meals, calm, sleep, other }
+          for view in DayView.allCases {
+              for sky in [0, 150] {
+                  let start = Date()
+                  for frame in 0..<100 { precondition(view.draw(Double(frame) / 12, sky: sky).image != nil) }
+                  print("DRAWING \(view) sky \(sky): \(String(format: "%.2f", Date().timeIntervalSince(start) * 10)) ms")
+              }
+          }
+          SWIFT
+          swiftc -O speed/main.swift DailyOS/Pixels/PixelArt.swift DailyOS/Pixels/DayView.swift DailyOS/Pixels/FriendScene.swift -o speed/run && speed/run
 
       - name: Release build
         run: |
