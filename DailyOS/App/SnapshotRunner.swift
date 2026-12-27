@@ -50,6 +50,7 @@ struct LaunchCheck {
     func run() async {
         try? await Task.sleep(for: .seconds(3))
         report("launch")
+        drawingCheck()
         app.showMainWindow()
         try? await Task.sleep(for: .seconds(2))
         report("after-open")
@@ -78,6 +79,14 @@ struct LaunchCheck {
             print("LAUNCH-CHECK updates repositories=\(UpdateService.repositories.joined(separator: ",")) network=failed \(error.localizedDescription)")
         }
         NSApp.terminate(nil)
+    }
+
+    /// How long one frame of the busiest view takes. Today draws twelve a second.
+    private func drawingCheck() {
+        let start = Date()
+        for frame in 0..<20 { _ = DayView.forest.draw(Double(frame)).image }
+        let milliseconds = Date().timeIntervalSince(start) / 20 * 1_000
+        print("LAUNCH-CHECK drawing \(String(format: "%.1f", milliseconds)) ms a frame")
     }
 
     /// Schedules a real popup two seconds away, then checks that it appears on time, doesn't
@@ -174,7 +183,10 @@ struct LaunchCheck {
         try? await Task.sleep(for: .seconds(1))
         let panels = app.breakScreen.panels
         print("LAUNCH-CHECK break screens=\(panels.count == NSScreen.screens.count) covers=\(panels.first?.frame == NSScreen.screens.first?.frame) key=\(panels.contains(where: \.isKeyWindow))")
-        try? await Task.sleep(for: .seconds(4))
+        // Two seconds of break, a moment for "Well done" and a slow fade, on a machine that may be busy.
+        for _ in 0..<40 where app.breakSession != nil || panels.contains(where: \.isVisible) {
+            try? await Task.sleep(for: .seconds(0.25))
+        }
         let logged = app.reminderStore.logs(from: occurrence.addingTimeInterval(-1), to: occurrence.addingTimeInterval(1))
             .contains { $0.reminderUUID == reminder.uuid && $0.status == .completed }
         print("LAUNCH-CHECK break-finished done=\(logged) closed=\(app.breakSession == nil && !panels.contains(where: \.isVisible))")

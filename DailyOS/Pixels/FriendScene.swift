@@ -94,12 +94,12 @@ enum FriendScene {
             for x in 0..<12 {
                 let mark = sprite.rows[y][x]
                 guard let paint = sprite.paint(mark), !(raysRest && y < 3) else { continue }
-                cell(x, y, 0, 0, mark == "E" ? (friend == .eyes ? 0xFFFFFF : sprite.body) : paint)
+                cell(x, y, 0, 0, mark == Sprite.eye ? (friend == .eyes ? 0xFFFFFF : sprite.body) : paint)
             }
         }
         for y in 0..<rows {
-            for x in 0..<12 where sprite.rows[y][x] == "E" {
-                if isShut, friend == .eyes || (y + 1 < rows && sprite.rows[y + 1][x] == "E") { continue }
+            for x in 0..<12 where sprite.rows[y][x] == Sprite.eye {
+                if isShut, friend == .eyes || (y + 1 < rows && sprite.rows[y + 1][x] == Sprite.eye) { continue }
                 cell(x, y, look.x, look.y, 0x15161C)
             }
         }

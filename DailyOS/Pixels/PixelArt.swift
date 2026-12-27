@@ -4,7 +4,9 @@ import Foundation
 /// The friends' shapes, twelve pixels wide.
 struct Sprite {
     let body, light, shade: Int
-    let rows: [[Character]]
+    let rows: [[UInt8]]
+    /// An eye.
+    static let eye = UInt8(ascii: "E")
 
     var height: Int { rows.count }
 
@@ -12,17 +14,17 @@ struct Sprite {
         self.body = body
         self.light = light
         self.shade = shade
-        self.rows = rows.split(separator: "|").map { Array($0) }
+        self.rows = rows.split(separator: "|").map { Array($0.utf8) }
     }
 
     /// The colour of a cell, or `nil` where there's nothing.
-    func paint(_ cell: Character) -> Int? {
+    func paint(_ cell: UInt8) -> Int? {
         switch cell {
-        case ".": nil
-        case "L": light
-        case "D": shade
-        case "E": 0x15161C
-        case "W": 0xFFFFFF
+        case UInt8(ascii: "."): nil
+        case UInt8(ascii: "L"): light
+        case UInt8(ascii: "D"): shade
+        case Self.eye: 0x15161C
+        case UInt8(ascii: "W"): 0xFFFFFF
         default: body
         }
     }
@@ -288,10 +290,10 @@ final class PixelArt {
                 let column = flip ? 11 - i : i
                 let cell = sprite.rows[j][column]
                 guard var color = sprite.paint(cell) else { continue }
-                if cell == "E", isShut, friend != .sleep {
+                if cell == Sprite.eye, isShut, friend != .sleep {
                     if friend == .eyes {
                         color = 0xFFFFFF
-                    } else if j + 1 < sprite.height, sprite.rows[j + 1][column] == "E" {
+                    } else if j + 1 < sprite.height, sprite.rows[j + 1][column] == Sprite.eye {
                         color = sprite.body
                     }
                 }
