@@ -29,8 +29,10 @@ enum ScheduleMode: String, CaseIterable, Identifiable {
 
 struct ScheduleView: View {
     @Environment(AppModel.self) private var app
-    @State private var mode: ScheduleMode = .week
+    @State private var mode: ScheduleMode
     @State private var anchor = Date()
+
+    init(mode: ScheduleMode = .week) { _mode = State(initialValue: mode) }
 
     private var calendar: Calendar { .current }
 
@@ -62,30 +64,9 @@ struct ScheduleView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: DS.Spacing.l) {
-                Text(title)
-                    .font(.dsTitle)
-                    .contentTransition(.numericText())
-                Spacer()
-                Picker("View", selection: $mode) {
-                    ForEach(ScheduleMode.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 210)
-                ControlGroup {
-                    Button { step(-1) } label: { Image(systemName: "chevron.left") }
-                        .help(mode.previous)
-                        .accessibilityLabel(mode.previous)
-                    Button("Today") { withAnimation(.snappy) { anchor = Date() } }
-                    Button { step(1) } label: { Image(systemName: "chevron.right") }
-                        .help(mode.next)
-                        .accessibilityLabel(mode.next)
-                }
-                .fixedSize()
-                Button { app.newReminder(day: mode == .day ? anchor : Date()) } label: { Label("Add Reminder", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent)
-                    .help("New Reminder (⌘N)")
+            ViewThatFits(in: .horizontal) {
+                header(isTight: false)
+                header(isTight: true)
             }
             .padding(.horizontal, DS.contentPadding)
             .padding(.vertical, DS.Spacing.l)
@@ -95,6 +76,44 @@ struct ScheduleView: View {
             ScheduleContent(mode: $mode, anchor: $anchor, range: range)
         }
         .navigationTitle("Schedule")
+    }
+
+    /// In a small window the button is only a plus.
+    private func header(isTight: Bool) -> some View {
+        HStack(spacing: DS.Spacing.l) {
+            Text(title)
+                .font(.dsTitle)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
+            Spacer(minLength: 0)
+            Picker("View", selection: $mode) {
+                ForEach(ScheduleMode.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 210)
+            ControlGroup {
+                Button { step(-1) } label: { Image(systemName: "chevron.left") }
+                    .help(mode.previous)
+                    .accessibilityLabel(mode.previous)
+                Button("Today") { withAnimation(.snappy) { anchor = Date() } }
+                Button { step(1) } label: { Image(systemName: "chevron.right") }
+                    .help(mode.next)
+                    .accessibilityLabel(mode.next)
+            }
+            .fixedSize()
+            Group {
+                if isTight { addButton.labelStyle(.iconOnly) } else { addButton }
+            }
+            .buttonStyle(.borderedProminent)
+            .help("New Reminder (⌘N)")
+            .fixedSize()
+        }
+    }
+
+    private var addButton: some View {
+        Button { app.newReminder(day: mode == .day ? anchor : Date()) } label: { Label("Add Reminder", systemImage: "plus") }
     }
 
     private func step(_ direction: Int) {

@@ -105,8 +105,26 @@ struct LaunchCheck {
         print("LAUNCH-CHECK leaves cards=\(app.popups.cards.map(\.title).joined(separator: ","))")
         app.popups.dismissAll()
         try? await Task.sleep(for: .seconds(1))
+        await pointerCheck(reminder)
         await cornerCheck()
         await pauseAndBreakCheck(reminder)
+    }
+
+    /// Pointing at a card keeps it, and once the pointer is gone it leaves.
+    private func pointerCheck(_ reminder: Reminder) async {
+        let before = NSEvent.mouseLocation
+        let height = NSScreen.screens.first?.frame.height ?? 0
+        app.showNow(reminder)
+        try? await Task.sleep(for: .seconds(1.5))
+        if let frame = app.popups.panel?.frame {
+            CGWarpMouseCursorPosition(CGPoint(x: frame.midX, y: height - frame.midY))
+        }
+        try? await Task.sleep(for: .seconds(7))
+        print("LAUNCH-CHECK pointed cards=\(app.popups.cards.count) held=\(app.popups.isHeld)")
+        CGWarpMouseCursorPosition(CGPoint(x: before.x, y: height - before.y))
+        try? await Task.sleep(for: .seconds(6))
+        print("LAUNCH-CHECK pointer-gone cards=\(app.popups.cards.count) held=\(app.popups.isHeld)")
+        app.popups.dismissAll()
     }
 
     /// Cards touch the right edges of the usable screen in every corner and size.
@@ -262,6 +280,8 @@ struct SnapshotRunner {
             if let panel = app.menuBar?.panelWindow { save(panel, as: "\(mode)-menubar") }
             app.menuBar?.closePanel()
 
+            if mode != "dark" { await savePages(mode) }
+
             app.showMainWindow(selecting: .today)
             app.newReminder(category: .hydration)
             await pause(1.5)
@@ -378,6 +398,38 @@ struct SnapshotRunner {
 
         print("DailyOS snapshots written to \(directory.path)")
         NSApp.terminate(nil)
+    }
+
+    /// Whole pages, taller than the screen, in a window that has the keyboard, so switches are in colour.
+    private func savePages(_ mode: String) async {
+        await savePage(TodayView(), 1_040, 980, as: "\(mode)-page-today")
+        await savePage(ScheduleView(mode: .day), 1_000, 900, as: "\(mode)-page-day")
+        await savePage(ScheduleView(mode: .month), 1_000, 760, as: "\(mode)-page-month")
+        await savePage(SettingsView(), 860, 2_300, as: "\(mode)-page-settings")
+        let reminders = app.reminderStore.allReminders(), now = Date()
+        let today = OccurrenceBuilder.occurrences(on: now, reminders: reminders, logs: [])
+        let status = FriendStatus(now: now, awake: now, quietHours: .disabled, keepsReport: false)
+        if let day = FriendDay.all(reminders: reminders, today: today, off: []).first(where: { $0.friend == .stretch }) {
+            await savePage(FriendMenu(day: day, status: status) {}, 320, 330, as: "\(mode)-page-friend")
+        }
+        UserDefaults.standard.set(true, forKey: Prefs.keepReport)
+        let card = PopupCard(occurrence: now, title: String(localized: "20-20-20 eye break"), body: "", category: .eyeCare, isPreview: true)
+        await savePage(ReminderPopupCard(card: card).padding(30), 460, 200, as: "\(mode)-page-card")
+        UserDefaults.standard.removeObject(forKey: Prefs.keepReport)
+    }
+
+    private func savePage<Page: View>(_ page: Page, _ width: CGFloat, _ height: CGFloat, as name: String) async {
+        let window = OverlayPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+                                  styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        window.contentView = NSHostingView(rootView: page
+            .frame(width: width, height: height)
+            .background(Color.dsCanvas)
+            .environment(app)
+            .modelContainer(app.container))
+        window.makeKeyAndOrderFront(nil)
+        await pause(1.5)
+        if let view = window.contentView { save(view, as: name) }
+        window.orderOut(nil)
     }
 
     /// Today, the panel and the editor in quiet hours, which are put back afterwards.

@@ -88,7 +88,7 @@ private struct FriendTabs: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: DS.Spacing.s) {
+            HStack(spacing: 6) {
                 tab(nil, String(localized: "All"))
                 ForEach(Friend.allCases) { tab($0, $0.title) }
             }
@@ -100,13 +100,13 @@ private struct FriendTabs: View {
         let isOn = friend == selected
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return Button { app.selection = friend.map(SidebarItem.friend) ?? .reminders } label: {
-            HStack(spacing: DS.Spacing.s) {
+            HStack(spacing: 7) {
                 if let friend { FriendTile(friend: friend, size: 28, radius: 7) }
                 Text(title).font(.system(size: 13, weight: .semibold))
             }
             .foregroundStyle(isOn ? Color.dsOnInk : Color.primary)
-            .padding(.leading, friend == nil ? 16 : 6)
-            .padding(.trailing, friend == nil ? 16 : 13)
+            .padding(.leading, friend == nil ? 15 : 6)
+            .padding(.trailing, friend == nil ? 15 : 11)
             .frame(height: 40)
             .background(shape.fill(isOn ? Color.dsInk : Color.dsCard))
             .overlay(shape.strokeBorder(Color.dsCardBorder))
@@ -126,7 +126,7 @@ private struct FriendBanner: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            PixelPicture(image: FriendImages.banner(friend))
+            PixelPicture(image: FriendImages.banner(friend), alignment: .bottomLeading)
             VStack(alignment: .leading, spacing: 3) {
                 Text(friend.title).font(.system(size: 21, weight: .bold))
                 Text(next).font(.system(size: 13, weight: .medium)).monospacedDigit()

@@ -191,15 +191,26 @@ private struct MenuBarPanelContent: View {
     }
 
     private var quietChoices: some View {
-        HStack(spacing: 7) {
-            Text("Quiet for").font(.system(size: 13)).fixedSize()
-            Button("30 min") { app.pauseReminders(.halfHour) }
-            Button("1 hour") { app.pauseReminders(.hour) }
-            Button("Rest of today") { app.pauseReminders(.untilTomorrow) }
-            Spacer(minLength: 0)
+        // In a longer language the words go above the buttons.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 7) {
+                Text("Quiet for").font(.system(size: 13)).fixedSize()
+                quietButtons
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Quiet for").font(.system(size: 13))
+                HStack(spacing: 7) { quietButtons }
+            }
         }
         .buttonStyle(QuietButtonStyle())
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder private var quietButtons: some View {
+        Button("30 min") { app.pauseReminders(.halfHour) }
+        Button("1 hour") { app.pauseReminders(.hour) }
+        Button("Rest of today") { app.pauseReminders(.untilTomorrow) }
     }
 
     private var footer: some View {

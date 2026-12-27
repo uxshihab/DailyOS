@@ -8,10 +8,11 @@ extension Color {
     }
 }
 
-/// Covers its space with a pixel picture. What doesn't fit is cut off at the top and evenly at
-/// the sides. Its squares stay sharp, unless there are fewer on screen than in the picture.
+/// Covers its space with a pixel picture. What doesn't fit is cut off at the top, and evenly at
+/// the sides unless `alignment` says otherwise. Its squares stay sharp, unless there are fewer on screen than in the picture.
 struct PixelPicture: View {
     let image: CGImage?
+    var alignment = Alignment.bottom
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
@@ -23,7 +24,7 @@ struct PixelPicture: View {
                     .resizable()
                     .interpolation(scale * displayScale >= 0.99 ? .none : .high)
                     .frame(width: width * scale, height: height * scale)
-                    .frame(width: space.size.width, height: space.size.height, alignment: .bottom)
+                    .frame(width: space.size.width, height: space.size.height, alignment: alignment)
                     .clipped()
             }
         }
