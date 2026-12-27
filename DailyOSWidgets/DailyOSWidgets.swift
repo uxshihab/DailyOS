@@ -14,8 +14,8 @@ struct SnapshotEntry: TimelineEntry {
     let snapshot: WidgetSnapshot?
 }
 
-/// Reads the snapshot DailyOS writes, and plans an entry for each moment the content
-/// changes on its own (a reminder coming due, midnight). DailyOS asks WidgetKit to reload
+/// Reads the snapshot Dayglim writes, and plans an entry for each moment the content
+/// changes on its own (a reminder coming due, midnight). Dayglim asks WidgetKit to reload
 /// whenever its data changes.
 struct SnapshotProvider: TimelineProvider {
     func placeholder(in context: Context) -> SnapshotEntry {
@@ -24,7 +24,7 @@ struct SnapshotProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
         let stored = WidgetStore.shared?.readSnapshot()
-        // The widget gallery shows a sample until DailyOS has written real data.
+        // The widget gallery shows a sample until Dayglim has written real data.
         let snapshot = context.isPreview ? (stored ?? .gallerySample(now: Date())) : stored
         completion(SnapshotEntry(date: Date(), snapshot: snapshot))
     }

@@ -18,6 +18,13 @@ enum LaunchAtLoginService {
         }
     }
 
+    /// Registers this copy in place of one that had another name.
+    static func renew() {
+        guard isEnabled else { return }
+        try? SMAppService.mainApp.unregister()
+        try? SMAppService.mainApp.register()
+    }
+
     static func openSystemSettings() {
         SMAppService.openSystemSettingsLoginItems()
     }

@@ -1,9 +1,9 @@
 import Foundation
 
-/// What DailyOS's widgets show: today's and tomorrow's reminders and today's habits.
+/// What Dayglim's widgets show: today's and tomorrow's reminders and today's habits.
 /// The app writes it to the shared App Group folder whenever something changes, and the
 /// widget extension reads it. It holds two days so the widget's timeline carries on past
-/// midnight even if DailyOS isn't running then.
+/// midnight even if Dayglim isn't running then.
 struct WidgetSnapshot: Codable, Equatable {
     static let currentVersion = 1
 
@@ -119,7 +119,7 @@ struct WidgetSnapshot: Codable, Equatable {
 
     // MARK: Optimistic updates from widget buttons
 
-    /// Marks an occurrence done, as the widget shows it before DailyOS has processed it.
+    /// Marks an occurrence done, as the widget shows it before Dayglim has processed it.
     mutating func markDone(reminderID: UUID, occurrence: Date) {
         let target = Item(reminderID: reminderID, occurrence: occurrence, title: "", category: .hydration, status: .open).id
         guard let index = items.firstIndex(where: { $0.id == target }) else { return }
@@ -162,7 +162,7 @@ struct WidgetSnapshot: Codable, Equatable {
 }
 
 extension WidgetSnapshot {
-    /// Sample content for the widget gallery, shown only before DailyOS has written real data.
+    /// Sample content for the widget gallery, shown only before Dayglim has written real data.
     static func gallerySample(now: Date, calendar: Calendar = .current) -> WidgetSnapshot {
         let start = calendar.startOfDay(for: now)
         func at(_ hour: Int, _ minute: Int = 0) -> Date {
@@ -189,7 +189,7 @@ extension WidgetSnapshot {
     }
 }
 
-/// A button press in a widget, applied by DailyOS.
+/// A button press in a widget, applied by Dayglim.
 enum WidgetAction: Codable, Equatable {
     case complete(reminderID: UUID, occurrence: Date)
     case logHabit(habitID: UUID, day: Date)

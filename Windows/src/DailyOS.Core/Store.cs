@@ -1,7 +1,7 @@
 namespace DailyOS.Core;
 
 /// <summary>
-/// Everything DailyOS knows, in one readable file. Each change is written to a new file that
+/// Everything Dayglim knows, in one readable file. Each change is written to a new file that
 /// then takes the old one's place, so a crash or power cut can't leave half a file behind.
 /// </summary>
 public sealed class Store
@@ -12,6 +12,16 @@ public sealed class Store
     public event Action? Changed;
     /// <summary>Set when the file couldn't be read; it was kept aside, not overwritten.</summary>
     public string? Problem { get; private set; }
+
+    /// <summary>The app's folder. Before 1.3.0 it was called DailyOS: what's in there moves along the first time,
+    /// or stays where it is and is used there if something has it open.</summary>
+    public static string FolderIn(string roaming)
+    {
+        var (folder, old) = (Path.Combine(roaming, "Dayglim"), Path.Combine(roaming, "DailyOS"));
+        if (Directory.Exists(folder) || !Directory.Exists(old)) return folder;
+        try { Directory.Move(old, folder); return folder; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return old; }
+    }
 
     public Store(string? path = null)
     {
@@ -27,7 +37,7 @@ public sealed class Store
         {
             var aside = $"{path}.{DateTime.Now:yyyyMMdd-HHmmss}.damaged";
             try { File.Copy(path, aside); } catch (IOException) { }
-            Problem = L.T("DailyOS couldn't read its data, so it started fresh. The old file was kept as %@. (%@)", Path.GetFileName(aside), error.Message);
+            Problem = L.T("Dayglim couldn't read its data, so it started fresh. The old file was kept as %@. (%@)", Path.GetFileName(aside), error.Message);
             return new();
         }
     }
@@ -53,7 +63,7 @@ public sealed class Store
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                (saveFailed, Problem) = (true, L.T("DailyOS couldn't save your latest change. It tries again with the next one. (%@)", error.Message));
+                (saveFailed, Problem) = (true, L.T("Dayglim couldn't save your latest change. It tries again with the next one. (%@)", error.Message));
             }
         }
         Changed?.Invoke();

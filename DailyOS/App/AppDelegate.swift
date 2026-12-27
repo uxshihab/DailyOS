@@ -1,7 +1,7 @@
 import AppKit
 
 /// Owns the app model so it exists before any window does: with the Dock icon hidden,
-/// DailyOS launches into the menu bar without opening a window, and the model still
+/// Dayglim launches into the menu bar without opening a window, and the model still
 /// has to start the menu bar item, the global shortcut and notification scheduling.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -9,7 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         app.prepareForLaunch()
-        // Handle dailyos:// links here rather than letting SwiftUI open a new window for them.
+        // Handle dayglim:// links here rather than letting SwiftUI open a new window for them.
         NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleURLEvent(_:reply:)),
                                                      forEventClass: AEEventClass(kInternetEventClass),
                                                      andEventID: AEEventID(kAEGetURL))
@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
-    /// Closing the window leaves DailyOS running for reminders and the menu bar.
+    /// Closing the window leaves Dayglim running for reminders and the menu bar.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }

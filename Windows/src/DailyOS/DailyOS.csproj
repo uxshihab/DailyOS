@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>DailyOS</AssemblyName>
+    <AssemblyName>Dayglim</AssemblyName>
     <RootNamespace>DailyOS</RootNamespace>
-    <Product>DailyOS</Product>
+    <Product>Dayglim</Product>
     <Description>Gentle reminders and habits for a healthier day at your PC</Description>
-    <Copyright>© 2026 DailyOS</Copyright>
-    <ApplicationIcon>Assets/DailyOS.ico</ApplicationIcon>
+    <Copyright>© 2026 Dayglim</Copyright>
+    <ApplicationIcon>Assets/Dayglim.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>false</InvariantGlobalization>

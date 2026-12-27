@@ -45,6 +45,7 @@ private struct TodayContent: View {
                 TodayHeader(now: now, hasReminders: !reminders.isEmpty, sky: max(rows - DayView.height, 0))
                     .frame(height: height)
                 VStack(alignment: .leading, spacing: DS.Spacing.m) {
+                    if let oldCopy = app.oldCopy { OldCopyNote(url: oldCopy) }
                     if explainsLeaving { LeavingNote { explainsLeaving = false } }
                     NotificationHealthCard(notifications: app.notifications)
                     if let error = app.storageError {
@@ -175,7 +176,7 @@ private struct TodayHeader: View {
     }
 }
 
-/// Told once to people who knew DailyOS before cards left by themselves.
+/// Told once to people who knew Dayglim before cards left by themselves.
 private struct LeavingNote: View {
     let onClose: () -> Void
     @AppStorage(Prefs.cardSeconds) private var seconds = 5
@@ -195,6 +196,31 @@ private struct LeavingNote: View {
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Got It", action: onClose).buttonStyle(.app())
+        }
+        .cardStyle()
+    }
+}
+
+/// While the app is still here under its old name as well.
+private struct OldCopyNote: View {
+    let url: URL
+    @State private var opensAtLogin = LaunchAtLoginService.isEnabled
+
+    var body: some View {
+        HStack(alignment: .center, spacing: DS.Spacing.l) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("DailyOS is now Dayglim").font(.dsHeadline)
+                Text("Your reminders, habits and settings came along. The old DailyOS is still on this Mac: quit it if it's open and move it to the Trash, so nothing reminds you twice.")
+                    .foregroundStyle(.secondary)
+                Toggle("Open Dayglim when you log in", isOn: $opensAtLogin)
+                    .toggleStyle(.checkbox)
+                    .padding(.top, 4)
+                    .onChange(of: opensAtLogin) { _, isOn in try? LaunchAtLoginService.setEnabled(isOn) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }.buttonStyle(.app(.primary))
         }
         .cardStyle()
     }
@@ -511,7 +537,7 @@ private struct VisitMark: View {
     }
 }
 
-// MARK: What DailyOS knows by itself
+// MARK: What Dayglim knows by itself
 
 private struct TodayFacts: View {
     let today: [ReminderOccurrence]

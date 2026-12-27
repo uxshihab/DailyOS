@@ -87,7 +87,7 @@ struct PresenceSample: Equatable {
 }
 
 /// What macOS has announced about the screen and the session. Each state has a start and an
-/// end, but an end can go missing, and then reminders would be held until DailyOS restarts.
+/// end, but an end can go missing, and then reminders would be held until Dayglim restarts.
 struct AwaySignals: Equatable {
     enum Signal: Hashable {
         case locked, screenSaver, displaysAsleep, systemAsleep, otherSession

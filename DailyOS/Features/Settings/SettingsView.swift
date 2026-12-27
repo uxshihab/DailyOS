@@ -31,7 +31,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.quietEnd) private var quietEnd = 7 * 60
 
     @State private var language = AppLanguage.saved()
-    /// What DailyOS was showing when it opened; a different choice needs a relaunch.
+    /// What Dayglim was showing when it opened; a different choice needs a relaunch.
     private static let openedLanguage = AppLanguage.saved()
     @State private var launchAtLogin = false
     @State private var launchError: String?
@@ -74,7 +74,7 @@ struct SettingsView: View {
         .onChange(of: quietHoursEnabled) { _, _ in app.quietHoursChanged() }
         .onChange(of: quietStart) { _, _ in app.quietHoursChanged() }
         .onChange(of: quietEnd) { _, _ in app.quietHoursChanged() }
-        .confirmationDialog("Erase all DailyOS data?", isPresented: $confirmErase) {
+        .confirmationDialog("Erase all Dayglim data?", isPresented: $confirmErase) {
             Button("Erase All Data", role: .destructive) { app.eraseAllData() }
         } message: {
             Text("All reminders, habits and history will be permanently deleted. This can't be undone.")
@@ -92,10 +92,10 @@ struct SettingsView: View {
             .onChange(of: language) { _, new in new.save() }
             if language != Self.openedLanguage {
                 HStack {
-                    Text("The new language shows after DailyOS reopens.").font(.caption).foregroundStyle(.secondary)
+                    Text("The new language shows after Dayglim reopens.").font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Reopen Now") {
-                        Relauncher.relaunch { app.showError(String(localized: "Couldn't reopen DailyOS"), $0) }
+                        Relauncher.relaunch { app.showError(String(localized: "Couldn't reopen Dayglim"), $0) }
                     }
                 }
             }
@@ -108,7 +108,7 @@ struct SettingsView: View {
             }
             if LaunchAtLoginService.requiresApproval {
                 HStack {
-                    Text("Approve DailyOS in Login Items to finish setup.").font(.caption).foregroundStyle(.secondary)
+                    Text("Approve Dayglim in Login Items to finish setup.").font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Open Login Items") { LaunchAtLoginService.openSystemSettings() }
                 }
@@ -258,7 +258,7 @@ struct SettingsView: View {
     }
 }
 
-/// How reminders reach you: DailyOS's own popup, or macOS notifications and their permission.
+/// How reminders reach you: Dayglim's own popup, or macOS notifications and their permission.
 private struct NotificationSettingsSection: View {
     @ObservedObject var notifications: NotificationService
     @Binding var delivery: String
@@ -305,8 +305,8 @@ private struct NotificationSettingsSection: View {
             Text("Reminders")
         } footer: {
             Text(usesPopups
-                 ? String(localized: "Cards float in a corner of the screen, over any app. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus.")
-                 : String(localized: "DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts."))
+                 ? String(localized: "Cards float in a corner of the screen, over any app. They need no permission, but Dayglim has to be running: closing its window is fine, quitting isn't. They also appear during a Focus.")
+                 : String(localized: "Dayglim schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts."))
         }
         .task { await notifications.refreshAuthorization() }
     }
@@ -381,7 +381,7 @@ private struct NotificationSettingsSection: View {
                     }
                 }
             }
-            Toggle("Use the popup while DailyOS is in front", isOn: $inAppAlerts)
+            Toggle("Use the popup while Dayglim is in front", isOn: $inAppAlerts)
             LabeledContent {
                 HStack(spacing: DS.Spacing.s) {
                     Circle().fill(notifications.alertStyle == .alert ? Color.green : Color.orange).frame(width: 8, height: 8)

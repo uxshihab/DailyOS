@@ -3,9 +3,9 @@ import AppKit
 import IOKit.pwr_mgt
 import UserNotifications
 
-/// `--schedule-check`: starts DailyOS as a real launch does (not the demo), with an empty
+/// `--schedule-check`: starts Dayglim as a real launch does (not the demo), with an empty
 /// store in memory, adds a reminder for the next minute, puts another app in front and waits
-/// for the popup. Then checks quiet hours, and what the sandbox lets DailyOS see of the screen
+/// for the popup. Then checks quiet hours, and what the sandbox lets Dayglim see of the screen
 /// saver and of a display kept awake.
 @MainActor
 struct ScheduleCheck {
@@ -36,7 +36,7 @@ struct ScheduleCheck {
         let before = keptAwake()
         var assertion = IOPMAssertionID(0)
         IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                    "DailyOS schedule check" as CFString, &assertion)
+                                    "Dayglim schedule check" as CFString, &assertion)
         let during = keptAwake()
         IOPMAssertionRelease(assertion)
         print("SCHEDULE-CHECK display-kept-awake before=\(before) during=\(during) after=\(keptAwake())")
@@ -47,7 +47,7 @@ struct ScheduleCheck {
         NSApp.terminate(nil)
     }
 
-    /// In quiet hours nothing is planned, and DailyOS says so.
+    /// In quiet hours nothing is planned, and Dayglim says so.
     private func quietHoursCheck() async {
         let store = UserDefaults.standard
         let keys = [Prefs.quietHoursEnabled, Prefs.quietStart, Prefs.quietEnd]

@@ -2,7 +2,7 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// DailyOS's own notifications: waits for each reminder's time, then floats its card in a
+/// Dayglim's own notifications: waits for each reminder's time, then floats its card in a
 /// corner of the screen, over any app, without taking the keyboard.
 @MainActor
 @Observable
@@ -328,7 +328,7 @@ final class ReminderPopupCenter {
         panel.becomesKeyOnlyIfNeeded = true
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
-        panel.setAccessibilityLabel(String(localized: "DailyOS reminders"))
+        panel.setAccessibilityLabel(String(localized: "Dayglim reminders"))
 
         // Inside a plain view, so SwiftUI's size doesn't drive the window's.
         let container = NSView()

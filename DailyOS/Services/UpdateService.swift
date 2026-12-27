@@ -6,16 +6,16 @@ enum UpdateError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured: String(localized: "This build doesn't know where to look for updates.")
-        case .nothingPublished: String(localized: "DailyOS couldn't find any published version. Try again later.")
+        case .nothingPublished: String(localized: "Dayglim couldn't find any published version. Try again later.")
         case .busy: String(localized: "GitHub is limiting requests from this network. Try again in an hour.")
         case .server(let code): String(localized: "GitHub answered with an error (\(code)). Try again later.")
-        case .untrustedDownload: String(localized: "The update isn't hosted where DailyOS publishes its releases, so it wasn't downloaded.")
+        case .untrustedDownload: String(localized: "The update isn't hosted where Dayglim publishes its releases, so it wasn't downloaded.")
         case .incompleteDownload: String(localized: "The download didn't finish. Check your connection and try again.")
         }
     }
 }
 
-/// Reads DailyOS's public releases on GitHub. Requests carry no personal data, no account
+/// Reads Dayglim's public releases on GitHub. Requests carry no personal data, no account
 /// and no identifier, and no cookies are kept.
 enum UpdateService {
     /// Where releases are published. More than one, so updates keep coming if either of them
@@ -57,7 +57,7 @@ enum UpdateService {
         }
         var request = URLRequest(url: url)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("DailyOS", forHTTPHeaderField: "User-Agent")
+        request.setValue("Dayglim", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
         case 200: return try ReleaseInfo.decode(data)
@@ -80,10 +80,10 @@ enum UpdateService {
         }
         let folder = try FileManager.default.url(for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         // Never replaces a file that's already there.
-        var destination = folder.appendingPathComponent("DailyOS \(version).dmg")
+        var destination = folder.appendingPathComponent("Dayglim \(version).dmg")
         var copy = 2
         while FileManager.default.fileExists(atPath: destination.path) {
-            destination = folder.appendingPathComponent("DailyOS \(version) \(copy).dmg")
+            destination = folder.appendingPathComponent("Dayglim \(version) \(copy).dmg")
             copy += 1
         }
         try FileManager.default.moveItem(at: temporary, to: destination)

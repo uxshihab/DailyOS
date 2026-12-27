@@ -1,9 +1,9 @@
 import AppIntents
 import Foundation
 
-/// Applies widget button presses. Inside DailyOS, `handler` applies them at once. In the
+/// Applies widget button presses. Inside Dayglim, `handler` applies them at once. In the
 /// widget extension there's no handler: the press is shown in the widget straight away,
-/// queued in the shared folder, and DailyOS is pinged to apply it. If DailyOS isn't
+/// queued in the shared folder, and Dayglim is pinged to apply it. If Dayglim isn't
 /// running, it applies queued presses the next time it starts.
 enum WidgetActionDispatcher {
     @MainActor static var handler: ((WidgetAction) -> Void)?

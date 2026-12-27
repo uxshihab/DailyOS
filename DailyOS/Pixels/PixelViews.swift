@@ -92,7 +92,7 @@ struct FriendPicture: View {
 }
 
 /// A moving landscape. It rests while its window is behind others, to spare the battery, and
-/// doesn't move at all with Reduce Motion or with DailyOS's own animations turned off.
+/// doesn't move at all with Reduce Motion or with Dayglim's own animations turned off.
 struct DayViewPicture: View {
     let view: DayView
     /// Rows of open sky above it, for a whole screen.

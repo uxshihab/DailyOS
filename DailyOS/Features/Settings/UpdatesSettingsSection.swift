@@ -23,7 +23,7 @@ struct UpdatesSettingsSection: View {
         } header: {
             Text("Updates")
         } footer: {
-            Text("DailyOS asks GitHub for its newest version when it opens and every few hours. Nothing about you or your data is sent.")
+            Text("Dayglim asks GitHub for its newest version when it opens and every few hours. Nothing about you or your data is sent.")
         }
     }
 

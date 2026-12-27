@@ -107,22 +107,23 @@ public static class HistoryCsv
     static string Time(DateTimeOffset moment) => Cal.Local(moment).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 }
 
-/// <summary>One backup a day in DailyOS's own folder, for the last two weeks.</summary>
+/// <summary>One backup a day in Dayglim's own folder, for the last two weeks.</summary>
 public static class AutoBackup
 {
     public const int KeepDays = 14;
-    const string Prefix = "DailyOS ";
-    static string Name(DateOnly day) => $"{Prefix}{day:yyyy-MM-dd}.{Archive.Extension}";
+    /// <summary>Backups made before 1.3.0 have the app's old name. They're listed, and cleared away, like the rest.</summary>
+    static readonly (string App, string Ending)[] names = [("Dayglim", Archive.Extension), ("DailyOS", Archive.OldExtension)];
+    static string Name(DateOnly day) => $"{names[0].App} {day:yyyy-MM-dd}.{names[0].Ending}";
 
     public static List<(string Path, DateOnly Day)> List(string folder) => !Directory.Exists(folder) ? [] :
-        [.. Directory.EnumerateFiles(folder, $"{Prefix}*.{Archive.Extension}")
-            .Select(path => (path, ok: DateOnly.TryParseExact(Path.GetFileNameWithoutExtension(path)[Prefix.Length..], "yyyy-MM-dd", out var day), day))
+        [.. names.SelectMany(name => Directory.EnumerateFiles(folder, $"{name.App} *.{name.Ending}")
+                .Select(path => (path, ok: DateOnly.TryParseExact(Path.GetFileNameWithoutExtension(path)[(name.App.Length + 1)..], "yyyy-MM-dd", out var day), day)))
             .Where(f => f.ok).Select(f => (f.path, f.day)).OrderByDescending(f => f.day)];
 
     /// <summary>Makes today's backup if there isn't one, and lets go of the oldest.</summary>
     public static bool RunIfDue(string folder, Archive archive, DateOnly today)
     {
-        if (archive.IsEmpty || File.Exists(Path.Combine(folder, Name(today)))) return false;
+        if (archive.IsEmpty || List(folder).Any(f => f.Day == today)) return false;
         Directory.CreateDirectory(folder);
         Store.WriteSafely(Path.Combine(folder, Name(today)), archive.Encode());
         foreach (var (path, _) in List(folder).Skip(KeepDays)) File.Delete(path);

@@ -7,7 +7,7 @@ using Microsoft.Win32;
 
 namespace DailyOS;
 
-/// <summary>What DailyOS asks of the system. Windows answers in the app; nothing does in screenshots.</summary>
+/// <summary>What Dayglim asks of the system. Windows answers in the app; nothing does in screenshots.</summary>
 public class Platform
 {
     public static Platform Current { get; set; } = new();
@@ -97,11 +97,11 @@ public sealed partial class WindowsPlatform : Platform
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public override bool OpensAtLogin
     {
-        get { using var key = Registry.CurrentUser.OpenSubKey(RunKey); return key?.GetValue("DailyOS") is string; }
+        get { using var key = Registry.CurrentUser.OpenSubKey(RunKey); return key?.GetValue("Dayglim") is string; }
         set
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value) key.SetValue("DailyOS", $"\"{Environment.ProcessPath}\" --minimized"); else key.DeleteValue("DailyOS", throwOnMissingValue: false);
+            if (value) key.SetValue("Dayglim", $"\"{Environment.ProcessPath}\" --minimized"); else key.DeleteValue("Dayglim", throwOnMissingValue: false);
         }
     }
 
@@ -121,7 +121,7 @@ public sealed partial class WindowsPlatform : Platform
             if (!registered) return;
             while (GetMessage(out var message, 0, 0, 0) > 0) if (message.Id == 0x0312) pressed();
             UnregisterHotKey(0, 1);
-        }) { IsBackground = true, Name = "DailyOS shortcut" };
+        }) { IsBackground = true, Name = "Dayglim shortcut" };
         thread.Start();
         return result.Task.Result;
     }

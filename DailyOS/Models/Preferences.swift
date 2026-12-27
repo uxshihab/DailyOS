@@ -31,7 +31,7 @@ enum ReminderSound: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// Name of the matching file in the app itself, for the sounds that are DailyOS's own.
+    /// Name of the matching file in the app itself, for the sounds that are Dayglim's own.
     var ownFile: String? { self == .drops ? "WaterDrops" : nil }
 }
 
@@ -74,7 +74,7 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// A daily window during which DailyOS holds back notifications.
+/// A daily window during which Dayglim holds back notifications.
 struct QuietHours: Equatable {
     var isEnabled: Bool
     var startMinutes: Int
@@ -129,7 +129,7 @@ enum Prefs {
     static let keepReport = "keepReport"
     /// How long a card stays before it leaves by itself.
     static let cardSeconds = "cardSeconds"
-    /// DailyOS's own popup, or macOS notifications.
+    /// Dayglim's own popup, or macOS notifications.
     static let reminderDelivery = "reminderDelivery"
     static let popupCorner = "popupCorner"
     static let popupSize = "popupSize"
@@ -180,8 +180,10 @@ enum Prefs {
     /// Friends who have the day off, and breaks taken today: see `DayNote`.
     static let offToday = "offToday"
     static let breaksToday = "breaksToday"
-    /// Set for people who knew DailyOS before cards left by themselves, until they've read about it.
+    /// Set for people who knew Dayglim before cards left by themselves, until they've read about it.
     static let explainsLeaving = "explainsLeaving"
+    /// This copy opens at login in place of the one that was called DailyOS.
+    static let renewedLoginItem = "renewedLoginItem"
     /// Update state for this Mac.
     static let lastUpdateCheck = "lastUpdateCheck"
     static let skippedUpdateVersion = "skippedUpdateVersion"

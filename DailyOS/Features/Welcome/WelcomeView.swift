@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The first-launch welcome: what DailyOS does, how its popups look and what keeps them
+/// The first-launch welcome: what Dayglim does, how its popups look and what keeps them
 /// coming, and a starter set of reminders.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
@@ -10,7 +10,7 @@ struct WelcomeView: View {
 
     private let templates = ReminderCategory.recommendedTemplates
 
-    /// On to begin with: popups need DailyOS running, and this is what survives a restart.
+    /// On to begin with: popups need Dayglim running, and this is what survives a restart.
     /// Nothing is turned on until Continue.
     @State private var opensAtLogin: Bool
 
@@ -68,7 +68,7 @@ struct WelcomeView: View {
         switch step {
         case .hello: String(localized: "Continue")
         case .notifications: String(localized: "Continue")
-        case .reminders: chosen.isEmpty ? String(localized: "Start Without Reminders") : String(localized: "Start Using DailyOS")
+        case .reminders: chosen.isEmpty ? String(localized: "Start Without Reminders") : String(localized: "Start Using Dayglim")
         }
     }
 
@@ -114,7 +114,7 @@ private struct HelloStep: View {
                     .frame(width: 64, height: 64)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Welcome to DailyOS")
+                    Text("Welcome to Dayglim")
                         .font(.largeTitle.weight(.semibold))
                     Text("Small, regular breaks for a healthier day at your Mac.")
                         .font(.title3)
@@ -132,7 +132,7 @@ private struct HelloStep: View {
             }
 
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                Text("What should DailyOS call you?")
+                Text("What should Dayglim call you?")
                     .font(.dsHeadline)
                 TextField("First name (optional)", text: $name)
                     .textFieldStyle(.roundedBorder)
@@ -248,10 +248,10 @@ private struct PopupsStep: View {
             .popupSurface(cornerRadius: DS.Radius.l)
 
             VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                Toggle("Open DailyOS when you log in, so reminders keep coming after a restart", isOn: $opensAtLogin)
-                Toggle("Show DailyOS in the menu bar", isOn: $showMenuBarItem)
+                Toggle("Open Dayglim when you log in, so reminders keep coming after a restart", isOn: $opensAtLogin)
+                Toggle("Show Dayglim in the menu bar", isOn: $showMenuBarItem)
                     .onChange(of: showMenuBarItem) { _, _ in app.applyMenuBarSettings() }
-                Text("DailyOS keeps reminding you with its window closed, but not after you quit it.")
+                Text("Dayglim keeps reminding you with its window closed, but not after you quit it.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

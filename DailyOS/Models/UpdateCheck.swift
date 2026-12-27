@@ -30,7 +30,7 @@ struct AppVersion: Comparable, CustomStringConvertible {
     static func == (lhs: AppVersion, rhs: AppVersion) -> Bool { !(lhs < rhs) && !(rhs < lhs) }
 }
 
-/// The parts of a GitHub release (`GET /repos/{owner}/{repo}/releases/latest`) DailyOS uses.
+/// The parts of a GitHub release (`GET /repos/{owner}/{repo}/releases/latest`) Dayglim uses.
 struct ReleaseInfo: Decodable, Equatable, Identifiable {
     struct Asset: Decodable, Equatable {
         let name: String
@@ -83,7 +83,7 @@ enum UpdateDecision: Equatable {
 }
 
 enum UpdatePolicy {
-    /// While DailyOS is running it checks this often (and once at every launch).
+    /// While Dayglim is running it checks this often (and once at every launch).
     static let interval: TimeInterval = 6 * 3600
     /// "Remind Me Later" waits this long before showing the same version again.
     static let remindLater: TimeInterval = 24 * 3600
@@ -116,7 +116,7 @@ enum UpdatePolicy {
         return now >= until
     }
 
-    /// Only files attached to a release in one of DailyOS's own repositories are downloaded.
+    /// Only files attached to a release in one of Dayglim's own repositories are downloaded.
     static func isTrustedDownload(_ url: URL, repository: String) -> Bool {
         url.scheme == "https" && url.host == "github.com" && url.user == nil && !url.path.contains("..")
             && url.path.lowercased().hasPrefix("/\(repository.lowercased())/releases/download/")
@@ -136,7 +136,7 @@ enum ReleaseNotes {
         case heading(String), bullet(String), text(String)
     }
 
-    /// Everything before the "Install" section: someone updating has already installed DailyOS.
+    /// Everything before the "Install" section: someone updating has already installed Dayglim.
     static func lines(_ markdown: String) -> [Line] {
         var result: [Line] = []
         for raw in markdown.components(separatedBy: .newlines) {

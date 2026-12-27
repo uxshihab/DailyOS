@@ -62,7 +62,7 @@ struct UpdateView: View {
 
     private var subtitle: String {
         if case .ready(let url) = phase { return String(localized: "“\(url.lastPathComponent)” is in your Downloads folder.") }
-        return String(localized: "DailyOS \(version) is out. You have \(Bundle.main.shortVersion).")
+        return String(localized: "Dayglim \(version) is out. You have \(Bundle.main.shortVersion).")
     }
 
     @ViewBuilder private var notes: some View {
@@ -103,9 +103,9 @@ struct UpdateView: View {
 
     private var installSteps: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            step(1, String(localized: "Click Quit and Install. DailyOS closes and the disk image opens."))
-            step(2, String(localized: "Drag DailyOS onto Applications and choose Replace."))
-            step(3, String(localized: "Open DailyOS. If macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway."))
+            step(1, String(localized: "Click Quit and Install. Dayglim closes and the disk image opens."))
+            step(2, String(localized: "Drag Dayglim onto Applications and choose Replace."))
+            step(3, String(localized: "Open Dayglim. If macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway."))
             Text("Your reminders, habits, history and settings are kept.")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)

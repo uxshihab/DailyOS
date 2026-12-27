@@ -92,7 +92,7 @@ public static class TypingPause
 
 public enum BreakKind { Eyes, Movement, Breathing }
 
-/// <summary>A break DailyOS can lead on screen, with a countdown and short instructions.</summary>
+/// <summary>A break Dayglim can lead on screen, with a countdown and short instructions.</summary>
 public static class BreakGuide
 {
     public static readonly int[] EyeOptions = [20, 30, 60], MovementOptions = [60, 120, 300];
@@ -145,6 +145,6 @@ public static class BreakGuide
 public static class DayStatus
 {
     /// <summary>What the tray icon says when pointed at.</summary>
-    public static string Tip(Occurrence? next, DateTimeOffset now) => next is null || Cal.Day(next.DueDate) != Cal.Day(now) ? L.T("DailyOS, nothing more today")
-        : L.T("DailyOS, next: %@ %@", next.Reminder.Title, Fmt.Countdown(now, next.DueDate));
+    public static string Tip(Occurrence? next, DateTimeOffset now) => next is null || Cal.Day(next.DueDate) != Cal.Day(now) ? L.T("Dayglim, nothing more today")
+        : L.T("Dayglim, next: %@ %@", next.Reminder.Title, Fmt.Countdown(now, next.DueDate));
 }

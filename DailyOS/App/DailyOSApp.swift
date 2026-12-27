@@ -8,7 +8,7 @@ struct DailyOSApp: App {
     private var app: AppModel { appDelegate.app }
 
     var body: some Scene {
-        WindowGroup("DailyOS", id: "main") {
+        WindowGroup("Dayglim", id: "main") {
             RootView()
                 .environment(app)
                 .modelContainer(app.container)

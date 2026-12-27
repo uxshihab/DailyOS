@@ -2,13 +2,13 @@ import Foundation
 import OSLog
 import Security
 
-/// The folder DailyOS and its widget extension share (an App Group container): the widget
-/// snapshot, plus a queue of widget button presses for DailyOS to apply.
+/// The folder Dayglim and its widget extension share (an App Group container): the widget
+/// snapshot, plus a queue of widget button presses for Dayglim to apply.
 ///
 /// The App Group is `<TeamID>.com.dailyos.DailyOS`. macOS lets a sandboxed app use a group
 /// prefixed with its own team ID without asking, so widgets work once the app is signed
 /// with a team (a free Apple ID in Xcode is enough). An ad-hoc signed build has no team,
-/// so `WidgetStore.shared` is `nil` there and DailyOS says widgets are unavailable.
+/// so `WidgetStore.shared` is `nil` there and Dayglim says widgets are unavailable.
 struct WidgetStore {
     let groupID: String
     let directory: URL
@@ -30,7 +30,7 @@ struct WidgetStore {
 
     /// Why widgets are unavailable, for Settings; `nil` when they're available.
     static var unavailableReason: String? {
-        shared == nil ? String(localized: "Widgets need DailyOS to be signed with your Apple ID team.") : nil
+        shared == nil ? String(localized: "Widgets need Dayglim to be signed with your Apple ID team.") : nil
     }
 
     init(groupID: String, directory: URL) {

@@ -67,7 +67,7 @@ jobs:
 
       - name: Bundle checks
         run: |
-          APP="build/Build/Products/Debug/DailyOS.app"
+          APP="build/Build/Products/Debug/Dayglim.app"
           EXT="$APP/Contents/PlugIns/DailyOSWidgets.appex"
           test -d "$EXT" || { echo "Widget extension not embedded"; exit 1; }
           plutil -extract NSExtension.NSExtensionPointIdentifier raw "$EXT/Contents/Info.plist"
@@ -81,7 +81,7 @@ jobs:
 
       - name: Launch checks
         run: |
-          BIN="build/Build/Products/Debug/DailyOS.app/Contents/MacOS/DailyOS"
+          BIN="build/Build/Products/Debug/Dayglim.app/Contents/MacOS/Dayglim"
           run() {
             local log=$1; shift
             "$BIN" --launch-check "$@" > "$log" 2>&1 &
@@ -120,14 +120,14 @@ jobs:
           grep -q "break-finished done=true closed=true" launch-dock.log
           grep -q "about visible=true version=" launch-dock.log
           grep "LAUNCH-CHECK updates" launch-dock.log
-          grep -q "updates repositories=uxshihab/DailyOS,uxshihab/DailyOS-Releases" launch-dock.log
+          grep -q "updates repositories=uxshihab/DailyOS,uxshihab/Dayglim,uxshihab/DailyOS-Releases" launch-dock.log
           echo "Launch checks passed"
 
       # The checks above use the demo. This is a real launch, where macOS notifications, the
       # schedule and smart timing all take part: a reminder for the next minute has to pop up.
       - name: Schedule check
         run: |
-          "build/Build/Products/Debug/DailyOS.app/Contents/MacOS/DailyOS" --schedule-check > launch-schedule.log 2>&1 &
+          "build/Build/Products/Debug/Dayglim.app/Contents/MacOS/Dayglim" --schedule-check > launch-schedule.log 2>&1 &
           PID=$!
           for i in $(seq 1 120); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
           kill "$PID" 2>/dev/null && echo "Timed out"
@@ -144,8 +144,8 @@ jobs:
         if: inputs.screenshots
         continue-on-error: true
         run: |
-          APP="build/Build/Products/Debug/DailyOS.app"
-          "$APP/Contents/MacOS/DailyOS" --snapshots > snapshots.log 2>&1 &
+          APP="build/Build/Products/Debug/Dayglim.app"
+          "$APP/Contents/MacOS/Dayglim" --snapshots > snapshots.log 2>&1 &
           PID=$!
           for i in $(seq 1 240); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
           kill "$PID" 2>/dev/null && echo "Snapshot run timed out"
@@ -154,12 +154,12 @@ jobs:
           mkdir -p snapshots
           cp "$HOME/Library/Containers/com.dailyos.DailyOS/Data/Library/Caches/Snapshots/"*.png snapshots/
           # Once more in Bangla, chosen as Settings does.
-          "$APP/Contents/MacOS/DailyOS" --demo --language bn
-          "$APP/Contents/MacOS/DailyOS" --snapshots > snapshots-bn.log 2>&1 &
+          "$APP/Contents/MacOS/Dayglim" --demo --language bn
+          "$APP/Contents/MacOS/Dayglim" --snapshots > snapshots-bn.log 2>&1 &
           PID=$!
           for i in $(seq 1 150); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
           kill "$PID" 2>/dev/null && echo "Bangla snapshot run timed out"
-          "$APP/Contents/MacOS/DailyOS" --demo --language system
+          "$APP/Contents/MacOS/Dayglim" --demo --language system
           cp "$HOME/Library/Containers/com.dailyos.DailyOS/Data/Library/Caches/Snapshots/"*.png snapshots/
           grep -hE "LANGUAGE-CHECK" snapshots.log snapshots-bn.log
           grep "INTENT" snapshots-bn.log || true
@@ -243,7 +243,7 @@ jobs:
       - name: Package
         run: |
           set -e
-          APP=build-release/Build/Products/Release/DailyOS.app
+          APP=build-release/Build/Products/Release/Dayglim.app
           test -d "$APP/Contents/PlugIns/DailyOSWidgets.appex"
           # Widgets only work when the app is signed by an Apple developer team. Without one,
           # leave them out, so the widget gallery doesn't offer any that can't show anything.
@@ -254,25 +254,25 @@ jobs:
             echo "Left out the widgets: no developer team"
           fi
           codesign --verify --deep --strict "$APP" && echo "Signature OK"
-          echo "Architectures: $(lipo -archs "$APP/Contents/MacOS/DailyOS")"
+          echo "Architectures: $(lipo -archs "$APP/Contents/MacOS/Dayglim")"
           echo "Version: $(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist") ($(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist"))"
           # The Release app has no debug launch flags: start it for real and check it stays up.
-          "$APP/Contents/MacOS/DailyOS" > release-launch.log 2>&1 &
+          "$APP/Contents/MacOS/Dayglim" > release-launch.log 2>&1 &
           PID=$!
           sleep 8
           kill -0 $PID || { echo "Release build quit at launch"; cat release-launch.log; exit 1; }
           kill $PID
           echo "Release launch OK"
           mkdir -p dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname DailyOS -srcfolder dmg -ov -format UDZO DailyOS.dmg
-          ls -lh DailyOS.dmg
+          hdiutil create -volname Dayglim -srcfolder dmg -ov -format UDZO Dayglim.dmg
+          ls -lh Dayglim.dmg
 
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           retention-days: 7
-          name: DailyOS-${{ github.run_number }}
-          path: DailyOS.dmg
+          name: Dayglim-${{ github.run_number }}
+          path: Dayglim.dmg
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -285,15 +285,15 @@ jobs:
             # installed copies offer this version.
             title=$(gh release view "$GITHUB_REF_NAME" --json name -q .name)
             if [ -z "$title" ] || [ "$title" = "$GITHUB_REF_NAME" ]; then
-              gh release edit "$GITHUB_REF_NAME" --title "DailyOS ${GITHUB_REF_NAME#v}"
+              gh release edit "$GITHUB_REF_NAME" --title "Dayglim ${GITHUB_REF_NAME#v}"
             fi
             if [ -z "$(gh release view "$GITHUB_REF_NAME" --json body -q .body | tr -d '[:space:]')" ]; then
               gh release edit "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
             fi
-            gh release upload "$GITHUB_REF_NAME" DailyOS.dmg --clobber
+            gh release upload "$GITHUB_REF_NAME" Dayglim.dmg --clobber
           else
-            gh release create "$GITHUB_REF_NAME" DailyOS.dmg \
-              --title "DailyOS ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+            gh release create "$GITHUB_REF_NAME" Dayglim.dmg \
+              --title "Dayglim ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
           fi
           # The public copy below, and so the update popup, uses the same notes.
           gh release view "$GITHUB_REF_NAME" --json body -q .body > notes.md
@@ -311,8 +311,8 @@ jobs:
             exit 0
           fi
           if gh release view "$GITHUB_REF_NAME" --repo "$UPDATES" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" DailyOS.dmg --clobber --repo "$UPDATES"
+            gh release upload "$GITHUB_REF_NAME" Dayglim.dmg --clobber --repo "$UPDATES"
           else
-            gh release create "$GITHUB_REF_NAME" DailyOS.dmg --repo "$UPDATES" \
-              --title "DailyOS ${GITHUB_REF_NAME#v}" --notes-file notes.md --latest
+            gh release create "$GITHUB_REF_NAME" Dayglim.dmg --repo "$UPDATES" \
+              --title "Dayglim ${GITHUB_REF_NAME#v}" --notes-file notes.md --latest
           fi

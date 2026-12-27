@@ -35,7 +35,7 @@ struct RestoreSheet: View {
             }
 
             Grid(alignment: .leading, horizontalSpacing: DS.Spacing.l, verticalSpacing: 6) {
-                row(String(localized: "Made"), archive.created.formatted(date: .abbreviated, time: .shortened) + String(localized: " · DailyOS \(archive.appVersion)"))
+                row(String(localized: "Made"), archive.created.formatted(date: .abbreviated, time: .shortened) + String(localized: " · Dayglim \(archive.appVersion)"))
                 row(String(localized: "Reminders"), Formatters.number(archive.reminders.count))
                 row(String(localized: "Habits"), Formatters.number(archive.habits.count))
                 row(String(localized: "History"), historyText)
@@ -90,7 +90,7 @@ struct RestoreSheet: View {
         }
         .padding(DS.Spacing.xl)
         .frame(width: 480)
-        .confirmationDialog("Replace all DailyOS data with this backup?", isPresented: $confirmReplace) {
+        .confirmationDialog("Replace all Dayglim data with this backup?", isPresented: $confirmReplace) {
             Button("Replace All Data", role: .destructive) {
                 if app.restore(archive, options: options) { dismiss() }
             }

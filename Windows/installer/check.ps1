@@ -1,8 +1,8 @@
-# Installs DailyOS-Setup.exe on this PC, uses it like a person would, and uninstalls it.
-# Meant for a test machine: check.ps1 -Setup DailyOS-Setup.exe -Out pictures
+# Installs Dayglim-Setup.exe on this PC, uses it like a person would, and uninstalls it.
+# Meant for a test machine: check.ps1 -Setup Dayglim-Setup.exe -Out pictures
 param([string]$Setup, [string]$Out)
 $ErrorActionPreference = 'Stop'
-$app = "$env:LOCALAPPDATA\Programs\DailyOS\DailyOS.exe"
+$app = "$env:LOCALAPPDATA\Programs\Dayglim\Dayglim.exe"
 New-Item -ItemType Directory -Force $Out | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type @'
@@ -47,25 +47,40 @@ function Find-OnScreen($name, $seconds) {
   }
   Write-Host "No '$name' in the taskbar, only: $(($names | Select-Object -Unique) -join ' | ')"
 }
-function Running { @(Get-Process DailyOS -ErrorAction SilentlyContinue).Count }
+function Running { @(Get-Process Dayglim -ErrorAction SilentlyContinue).Count }
 function Until($what, $seconds, $test) {
   $end = (Get-Date).AddSeconds($seconds)
   while ((Get-Date) -lt $end) { if (& $test) { Write-Host "OK    $what"; return }; Start-Sleep -Milliseconds 300 }
   Shot 'failed'; Show-Problem; throw "Didn't happen: $what"
 }
-function Show-Problem { Get-ChildItem "$env:APPDATA\DailyOS\last-problem.txt", "$env:TEMP\DailyOS-check\last-problem.txt" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $_"; Get-Content $_ | Select-Object -First 25 } }
+function Show-Problem { Get-ChildItem "$env:APPDATA\Dayglim\last-problem.txt", "$env:TEMP\Dayglim-check\last-problem.txt" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $_"; Get-Content $_ | Select-Object -First 25 } }
+
+Write-Host "== Something left by the app under its old name"
+$old = "$env:LOCALAPPDATA\Programs\DailyOS"; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+New-Item -ItemType Directory -Force $old, "$env:APPDATA\DailyOS" | Out-Null
+Copy-Item "$env:WINDIR\System32\whoami.exe" "$old\DailyOS.exe" # Ends at once when it's asked to quit.
+'kept' | Set-Content "$env:APPDATA\DailyOS\note.txt"
+if (-not (Test-Path $run)) { New-Item $run | Out-Null }
+Set-ItemProperty $run DailyOS "`"$old\DailyOS.exe`" --minimized"
 
 Write-Host "== Install"
 $watch = [Diagnostics.Stopwatch]::StartNew()
-# (-Wait would also wait for DailyOS, when the installer opens it.)
+# (-Wait would also wait for Dayglim, when the installer opens it.)
 $p = Start-Process $Setup '/S' -PassThru; $null = $p.Handle; $p.WaitForExit()
 if ($p.ExitCode -ne 0) { throw "The installer ended with $($p.ExitCode)" }
 Write-Host "Installed in $([int]$watch.Elapsed.TotalSeconds)s: $((Get-Item $app).VersionInfo.ProductVersion), $([int]((Get-ChildItem (Split-Path $app) -Recurse | Measure-Object Length -Sum).Sum / 1MB)) MB"
 
+if (Test-Path $old) { throw 'The old copy is still there' }
+$starts = Get-ItemProperty $run
+if ($starts.DailyOS -or $starts.Dayglim -ne "`"$app`" --minimized") { throw "At sign-in: $($starts.DailyOS) $($starts.Dayglim)" }
+Write-Host 'OK    the old copy is gone, and this one opens at sign-in instead'
+
 Write-Host "== First launch"
 Start-Process $app
-Until 'the window opens' 40 { (Get-Process DailyOS -ErrorAction SilentlyContinue).MainWindowTitle -eq 'DailyOS' }
+Until 'the window opens' 40 { (Get-Process Dayglim -ErrorAction SilentlyContinue).MainWindowTitle -eq 'Dayglim' }
 Start-Sleep 3; Shot '1-welcome'
+if ((Get-Content "$env:APPDATA\Dayglim\note.txt" -ErrorAction SilentlyContinue) -ne 'kept' -or (Test-Path "$env:APPDATA\DailyOS")) { throw "The old data didn't move along" }
+Write-Host 'OK    the old data moved along'
 Start-Process $app; Start-Sleep 3
 if ((Running) -ne 1) { throw "$(Running) copies are running" }
 Write-Host "OK    opening it again keeps one copy"
@@ -96,8 +111,8 @@ while ((Get-Date) -lt $end) {
         $arrow = Find-OnScreen 'Show Hidden Icons' 8
         if ($arrow) { [Desk]::Click($arrow[0], $arrow[1]); Start-Sleep 2 }
         Shot '4-tray'
-        $icon = Find-OnScreen 'DailyOS,' 10
-        if (-not $icon) { Shot 'failed'; throw "The DailyOS icon isn't in the tray" }
+        $icon = Find-OnScreen 'Dayglim,' 10
+        if (-not $icon) { Shot 'failed'; throw "The Dayglim icon isn't in the tray" }
         Write-Host "OK    in the tray: $($icon[2] -replace "`n", ' / ')"
         [Desk]::Click($icon[0], $icon[1])
       }
@@ -112,26 +127,26 @@ while ((Get-Date) -lt $end) {
 if ($line -notlike '*PASS') { Shot 'failed'; Show-Problem; throw 'The check never finished' }
 
 Write-Host "== The tray icon's menu"
-$icon = Find-OnScreen 'DailyOS,' 1
+$icon = Find-OnScreen 'Dayglim,' 1
 if (-not $icon) {
   $arrow = Find-OnScreen 'Show Hidden Icons' 5
   if ($arrow) { [Desk]::Click($arrow[0], $arrow[1]); Start-Sleep 2 }
-  $icon = Find-OnScreen 'DailyOS,' 8
+  $icon = Find-OnScreen 'Dayglim,' 8
 }
 if (-not $icon) { Shot 'failed'; throw 'The tray icon is gone' }
 [Desk]::RightClick($icon[0], $icon[1]); Start-Sleep 2; Shot '7-tray-menu'
 [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
 
 Write-Host "== Update over a running copy"
-$before = (Get-Process DailyOS).Id
+$before = (Get-Process Dayglim).Id
 (Start-Process $Setup '/S /RESTART' -PassThru).WaitForExit()
-Until 'it closes, updates and opens again' 40 { $now = Get-Process DailyOS -ErrorAction SilentlyContinue; $now -and $now.Id -ne $before -and $now.MainWindowTitle -eq 'DailyOS' }
+Until 'it closes, updates and opens again' 40 { $now = Get-Process Dayglim -ErrorAction SilentlyContinue; $now -and $now.Id -ne $before -and $now.MainWindowTitle -eq 'Dayglim' }
 
 Write-Host "== Uninstall"
 Start-Process "$(Split-Path $app)\Uninstall.exe" '/S'
 Until 'it closes and is removed' 40 { (Running) -eq 0 -and -not (Test-Path $app) }
-if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\DailyOS.lnk") { throw 'The Start menu shortcut is still there' }
-if (-not (Test-Path "$env:APPDATA\DailyOS\settings.json")) { Write-Host 'Note: no settings file was written' } else { Write-Host 'OK    data is kept' }
+if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Dayglim.lnk") { throw 'The Start menu shortcut is still there' }
+if (-not (Test-Path "$env:APPDATA\Dayglim\settings.json")) { Write-Host 'Note: no settings file was written' } else { Write-Host 'OK    data is kept' }
 Show-Problem
 Stop-Process $notepad -ErrorAction SilentlyContinue
 Write-Host 'Everything worked.'

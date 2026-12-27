@@ -11,7 +11,7 @@ extension AppModel {
 
     func whatsNextText(now: Date = Date()) -> String {
         guard !reminderStore.allReminders().isEmpty else {
-            return String(localized: "You don't have any reminders yet. Open DailyOS to add some.")
+            return String(localized: "You don't have any reminders yet. Open Dayglim to add some.")
         }
         // Without a report there's nothing to count up, only who comes next.
         guard keepsReport else {
@@ -85,7 +85,7 @@ extension AppModel {
         }
     }
 
-    /// Lets Siri recognise habit names in "Log <habit> in DailyOS". Only when the names
+    /// Lets Siri recognise habit names in "Log <habit> in Dayglim". Only when the names
     /// change, not on every check-in.
     func habitsChanged() {
         guard !isPreview, !isDemo else { return }

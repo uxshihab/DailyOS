@@ -58,7 +58,7 @@ public sealed class TodayPage(AppState app) : Page(app)
         return L.T("Next up: %@ in %@.", next.Reminder.Who().Phrase(next.Reminder.Title), Fmt.Until(Now, next.DueDate));
     }
 
-    /// <summary>Told once to people who knew DailyOS before cards left by themselves.</summary>
+    /// <summary>Told once to people who knew Dayglim before cards left by themselves.</summary>
     Control? Leaving() => App.Prefs.Text("explainsLeaving") == "" ? null : Ui.Card(Ui.Bar(Pictures.Icon(Friend.Other, 3), Ui.Col(3, Ui.Head(L.T("Cards now leave by themselves")),
         Ui.Text(L.T("One stays for %lld seconds and goes, and you don't have to press anything. For medicine and the like, open the reminder and turn on “Wait until I answer”.", App.Prefs.Number("cardSeconds")), 13, color: Ui.Secondary, wrap: true),
         App.KeepsReport ? Ui.Text(L.T("Your ticks and streaks go on as before, because you've been keeping them. Settings can turn that off."), 13, color: Ui.Secondary, wrap: true) : null),
@@ -175,7 +175,7 @@ public sealed class TodayPage(AppState app) : Page(app)
         return Ui.Card(Ui.Col(6, head, ribbon), 16);
     }
 
-    // What DailyOS knows by itself
+    // What Dayglim knows by itself
 
     Control Facts(List<Occurrence> all)
     {
@@ -193,7 +193,7 @@ public sealed class TodayPage(AppState app) : Page(app)
         return Ui.Tiled(facts.Count == 4 ? 150 : 190, 12, facts);
     }
 
-    Control Onboarding() => Ui.Card(Ui.Col(16, Ui.Text(L.T("Welcome to DailyOS"), 20, FontWeight.SemiBold), Ui.Text(L.T("Gentle reminders for water, movement, meals, rest and focus. Start with a recommended set or build your own."), 14, color: Ui.Secondary, wrap: true),
+    Control Onboarding() => Ui.Card(Ui.Col(16, Ui.Text(L.T("Welcome to Dayglim"), 20, FontWeight.SemiBold), Ui.Text(L.T("Gentle reminders for water, movement, meals, rest and focus. Start with a recommended set or build your own."), 14, color: Ui.Secondary, wrap: true),
         Ui.Row(8, Ui.Button(L.T("Add Recommended Reminders"), App.AddRecommended, Ui.Kind.Primary, Symbol.Sparkle, 34), Ui.Button(L.T("Create Your Own"), () => Window.EditReminder(null, App.NewDraft()), height: 34)), Ui.Line(), Ui.Caption(L.T("Or look at ideas for one thing")),
         Ui.Tiled(190, 10, Friends.All.Select(f => { var tap = Ui.Tap(Ui.Bar(Pictures.Scene(f, 40), Ui.Col(1, Ui.Head(f.Title()), Ui.Caption(L.T("%lld ideas", f.Ideas().Count()))), null), () => Window.Go(f.Raw()), name: f.Title()); tap.Padding = new(8); return (Control)tap; }))), 24);
 }

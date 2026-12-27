@@ -1,6 +1,6 @@
 import Foundation
 
-/// Recognises DailyOS's own texts in any of its languages, so a reminder added from a template
+/// Recognises Dayglim's own texts in any of its languages, so a reminder added from a template
 /// in one language is still known as that template after the language changes.
 struct Translations {
     static let bundled = Translations(tables: Bundle.main.localizations.compactMap { language in

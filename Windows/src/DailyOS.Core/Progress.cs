@@ -168,7 +168,7 @@ public sealed record WeeklySummary
         return new()
         {
             Days = days, Completed = week.Completed, Total = week.Total,
-            // Without a single answer, DailyOS probably wasn't in use yet.
+            // Without a single answer, Dayglim probably wasn't in use yet.
             PreviousRate = previous.Completed + previous.Skipped == 0 ? null : (double)previous.Completed / previous.Total,
             Streak = best, MissedMost = missed.Value >= 2 ? (missed.Key, missed.Value) : null,
         };

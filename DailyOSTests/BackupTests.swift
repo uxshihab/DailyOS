@@ -190,10 +190,10 @@ final class BackupArchiveTests: XCTestCase {
     // MARK: Automatic backups
 
     func testAutomaticBackupNamesAndPruning() {
-        XCTAssertEqual(AutoBackup.dailyFileName(for: at(21, 9), calendar: calendar), "DailyOS 2026-12-21.dailyosbackup")
-        XCTAssertEqual(AutoBackup.safetyFileName(for: at(21, 9, 5), calendar: calendar), "DailyOS before restore 2026-12-21 0905.dailyosbackup")
-        XCTAssertEqual(AutoBackup.day(ofDailyFile: "DailyOS 2026-12-21.dailyosbackup", calendar: calendar), at(21))
-        XCTAssertNil(AutoBackup.day(ofDailyFile: "DailyOS before restore 2026-12-21 0905.dailyosbackup", calendar: calendar))
+        XCTAssertEqual(AutoBackup.dailyFileName(for: at(21, 9), calendar: calendar), "Dayglim 2026-12-21.dayglimbackup")
+        XCTAssertEqual(AutoBackup.safetyFileName(for: at(21, 9, 5), calendar: calendar), "Dayglim before restore 2026-12-21 0905.dayglimbackup")
+        XCTAssertEqual(AutoBackup.day(ofDailyFile: "Dayglim 2026-12-21.dayglimbackup", calendar: calendar), at(21))
+        XCTAssertNil(AutoBackup.day(ofDailyFile: "Dayglim before restore 2026-12-21 0905.dayglimbackup", calendar: calendar))
         XCTAssertNil(AutoBackup.day(ofDailyFile: "notes.txt", calendar: calendar))
 
         let names = (10...21).map { AutoBackup.dailyFileName(for: at($0), calendar: calendar) }
@@ -206,5 +206,16 @@ final class BackupArchiveTests: XCTestCase {
         XCTAssertFalse(AutoBackup.isDue(existing: names, now: at(21, 18), calendar: calendar))
         XCTAssertTrue(AutoBackup.isDue(existing: names, now: at(22, 8), calendar: calendar))
         XCTAssertTrue(AutoBackup.isDue(existing: [], now: at(22, 8), calendar: calendar))
+    }
+
+    func testBackupsFromWhenTheAppWasCalledDailyOS() {
+        let daily = (10...16).map { "DailyOS 2026-12-\($0).dailyosbackup" }, safety = "DailyOS before restore 2026-12-16 0905.dailyosbackup"
+        XCTAssertEqual(AutoBackup.day(ofDailyFile: daily[6], calendar: calendar), at(16))
+        XCTAssertNil(AutoBackup.day(ofDailyFile: safety, calendar: calendar))
+        XCTAssertTrue(AutoBackup.isSafetyFile(safety))
+        XCTAssertFalse(AutoBackup.isDue(existing: daily, now: at(16, 9), calendar: calendar))
+        // They make room for new ones, oldest first.
+        let names = daily + [safety] + [17, 18].map { AutoBackup.dailyFileName(for: at($0), calendar: calendar) }
+        XCTAssertEqual(Set(AutoBackup.filesToDelete(names, calendar: calendar)), Set(daily.prefix(2)))
     }
 }

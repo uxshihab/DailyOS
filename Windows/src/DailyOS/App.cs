@@ -13,8 +13,8 @@ namespace DailyOS;
 public sealed class App : Application
 {
     TrayIcon? tray;
-    public static WindowIcon WindowIcon => new(AssetLoader.Open(new Uri("avares://DailyOS/Assets/DailyOS.ico")));
-    public static Control Logo(double size) => new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://DailyOS/Assets/DailyOS.png"))), Width = size, Height = size };
+    public static WindowIcon WindowIcon => new(AssetLoader.Open(new Uri("avares://Dayglim/Assets/Dayglim.ico")));
+    public static Control Logo(double size) => new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://Dayglim/Assets/Dayglim.png"))), Width = size, Height = size };
 
     public override void Initialize()
     {
@@ -64,7 +64,7 @@ public sealed class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // Closing the window leaves DailyOS in the tray, so reminders keep coming.
+            // Closing the window leaves Dayglim in the tray, so reminders keep coming.
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var app = Program.MakeState();
             ApplyTheme(app.Prefs.Text("appearance"));
@@ -96,14 +96,14 @@ public sealed class App : Application
         if (look != drawn) { drawn = look; tray.Icon = new(TrayIconFile(look.Item1, look.Item2)); }
         var menu = new NativeMenu();
         void Add(string text, Action action) { var item = new NativeMenuItem(text); item.Click += (_, _) => action(); menu.Add(item); }
-        Add(L.T("Open DailyOS"), () => app.ShowWindow());
+        Add(L.T("Open Dayglim"), () => app.ShowWindow());
         Add(L.T("New Reminder…"), () => { app.ShowWindow(); app.Window?.EditReminder(null, app.NewDraft()); });
         menu.Add(new NativeMenuItemSeparator());
         if (app.IsPaused) Add(L.T("Resume Reminders"), app.Resume);
         else foreach (var option in Enum.GetValues<PauseOption>()) Add($"{L.T("Quiet for")}: {option.Title()}", () => app.PauseFor(option));
         menu.Add(new NativeMenuItemSeparator());
         Add(L.T("Settings…"), () => app.ShowWindow("settings"));
-        Add(L.T("Quit DailyOS"), app.Quit);
+        Add(L.T("Quit Dayglim"), app.Quit);
         tray.Menu = menu;
     }
 

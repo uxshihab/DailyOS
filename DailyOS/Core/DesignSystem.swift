@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Spacing, radii and type scale shared across DailyOS.
+/// Spacing, radii and type scale shared across Dayglim.
 enum DS {
     enum Spacing {
         static let xxs: CGFloat = 4

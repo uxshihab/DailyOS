@@ -1,6 +1,6 @@
 import AppKit
 
-/// Quits DailyOS and opens it again.
+/// Quits Dayglim and opens it again.
 @MainActor
 enum Relauncher {
     private static let key = "relaunchingProcess"
@@ -21,7 +21,7 @@ enum Relauncher {
         }
     }
 
-    /// Called first thing at launch: waits for the DailyOS that opened this one to quit, so
+    /// Called first thing at launch: waits for the Dayglim that opened this one to quit, so
     /// the two never share the data store or the global shortcut. Gives up after 5 seconds.
     static func waitForPreviousInstance() {
         let store = UserDefaults.standard

@@ -39,7 +39,7 @@ enum TypingPause {
     }
 }
 
-/// A break DailyOS can lead on screen, with a countdown and short instructions.
+/// A break Dayglim can lead on screen, with a countdown and short instructions.
 enum BreakGuide: String {
     case eyes, movement, breathing
 

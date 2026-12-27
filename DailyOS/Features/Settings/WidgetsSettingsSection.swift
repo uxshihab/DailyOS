@@ -1,19 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// Settings → Siri & Shortcuts: the phrases and actions DailyOS offers. In a build signed with
+/// Settings → Siri & Shortcuts: the phrases and actions Dayglim offers. In a build signed with
 /// an Apple developer team it covers widgets too; elsewhere they can't work, so nothing is said.
 struct WidgetsSettingsSection: View {
     @Environment(AppModel.self) private var app
 
     private static let phrases = [
-        "What's next in DailyOS",
-        "Complete my next reminder in DailyOS",
-        "Log Hydration in DailyOS",
-        "Log <habit> in DailyOS",
-        "Snooze my next reminder in DailyOS",
-        "Pause my DailyOS reminders",
-        "How am I doing in DailyOS",
+        "What's next in Dayglim",
+        "Complete my next reminder in Dayglim",
+        "Log Hydration in Dayglim",
+        "Log <habit> in Dayglim",
+        "Snooze my next reminder in Dayglim",
+        "Pause my Dayglim reminders",
+        "How am I doing in Dayglim",
     ]
 
     private var hasWidgets: Bool { app.widgets?.isAvailable == true }
@@ -45,14 +45,14 @@ struct WidgetsSettingsSection: View {
                 Button("Copy Today Link") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(DeepLink.today.url.absoluteString, forType: .string)
-                    app.showToast(String(localized: "Copied dailyos://today"))
+                    app.showToast(String(localized: "Copied dayglim://today"))
                 }
-                .help("dailyos:// links open DailyOS at a section: today, habits, schedule, insights, settings, new-reminder")
+                .help("dayglim:// links open Dayglim at a section: today, habits, schedule, insights, settings, new-reminder")
             }
         } header: {
             Text(hasWidgets ? String(localized: "Widgets & Shortcuts") : String(localized: "Siri & Shortcuts"))
         } footer: {
-            Text("Shortcuts actions run inside DailyOS on this Mac. Nothing leaves your Mac.")
+            Text("Shortcuts actions run inside Dayglim on this Mac. Nothing leaves your Mac.")
         }
     }
 

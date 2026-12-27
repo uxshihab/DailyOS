@@ -41,7 +41,7 @@ enum LaunchOptions {
     }
 }
 
-/// Reports launch state for CI, e.g. that `-showInDock NO` starts DailyOS in the menu bar
+/// Reports launch state for CI, e.g. that `-showInDock NO` starts Dayglim in the menu bar
 /// with no window, and that the window can still be opened afterwards.
 @MainActor
 struct LaunchCheck {
@@ -60,9 +60,9 @@ struct LaunchCheck {
         app.showMainWindow()
         try? await Task.sleep(for: .seconds(2))
         report("reopen")
-        // A dailyos:// link, delivered as macOS does: an Apple event to the running app.
+        // A dayglim:// link, delivered as macOS does: an Apple event to the running app.
         app.selection = .today
-        sendURLEvent("dailyos://habits")
+        sendURLEvent("dayglim://habits")
         try? await Task.sleep(for: .seconds(1))
         print("LAUNCH-CHECK deeplink selection=\(app.selection?.id ?? "none") window=\(app.mainWindow?.isVisible ?? false) windows=\(NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }.count)")
         print("LAUNCH-CHECK widgets available=\(app.widgets?.isAvailable ?? false) items=\(app.widgets?.makeSnapshot().items.count ?? -1)")
@@ -242,7 +242,7 @@ struct LaunchCheck {
     }
 }
 
-/// Renders DailyOS's own windows to PNG files so CI can show what each screen looks like.
+/// Renders Dayglim's own windows to PNG files so CI can show what each screen looks like.
 /// It draws the app's views directly, so it needs no screen recording permission.
 @MainActor
 struct SnapshotRunner {
@@ -274,6 +274,12 @@ struct SnapshotRunner {
                 await pause(1.5)
                 if let window = app.mainWindow { save(window, as: "\(mode)-\(name)") }
             }
+            // With the app's old copy still in Applications.
+            app.oldCopy = URL(fileURLWithPath: "/Applications/DailyOS.app")
+            app.showMainWindow(selecting: .today)
+            await pause(1)
+            if let window = app.mainWindow { save(window, as: "\(mode)-renamed") }
+            app.oldCopy = nil
             // The same with a report.
             store.set(true, forKey: Prefs.keepReport)
             let withReport: [(String, SidebarItem)] = [("today-report", .today), ("report", .insights)]
@@ -301,7 +307,7 @@ struct SnapshotRunner {
             app.reminderEditor = nil
             await pause(1)
 
-            app.restoreRequest = RestoreRequest(archive: app.makeBackup(), sourceName: "DailyOS Backup 2026-12-23.dailyosbackup")
+            app.restoreRequest = RestoreRequest(archive: app.makeBackup(), sourceName: "Dayglim Backup 2026-12-23.dayglimbackup")
             await pause(1.5)
             if let sheet = app.mainWindow?.attachedSheet { save(sheet, as: "\(mode)-restore") }
             app.restoreRequest = nil
@@ -359,7 +365,7 @@ struct SnapshotRunner {
                 app.showUpdate(sample, activating: true)
                 await pause(1)
                 if let window = app.updateWindow { save(window, as: "\(mode)-update-1") }
-                app.showUpdate(sample, activating: true, phase: .ready(URL(fileURLWithPath: "/tmp/DailyOS 1.2.0.dmg")))
+                app.showUpdate(sample, activating: true, phase: .ready(URL(fileURLWithPath: "/tmp/Dayglim 1.2.0.dmg")))
                 await pause(1)
                 if let window = app.updateWindow { save(window, as: "\(mode)-update-2") }
                 app.closeUpdateWindow()
@@ -413,7 +419,7 @@ struct SnapshotRunner {
         await pause(1)
         if let button = app.menuBar?.statusButton { save(button, as: language == "en" ? "status-item" : "\(language)-status-item") }
 
-        print("DailyOS snapshots written to \(directory.path)")
+        print("Dayglim snapshots written to \(directory.path)")
         NSApp.terminate(nil)
     }
 
@@ -486,9 +492,9 @@ struct SnapshotRunner {
     }
 
     private static let sampleRelease = try? ReleaseInfo.decode(Data("""
-        {"tag_name": "v1.2.0", "name": "DailyOS 1.2.0", "draft": false, "prerelease": false, "assets": [],
+        {"tag_name": "v1.2.0", "name": "Dayglim 1.2.0", "draft": false, "prerelease": false, "assets": [],
          "html_url": "https://github.com/uxshihab/DailyOS-Releases/releases/tag/v1.2.0", "published_at": "2026-12-23T10:00:00Z",
-         "body": "## What's new\\n- **Notifications one by one**, each with Done, Snooze and Skip\\n- Setup asks for notifications first\\n- DailyOS tells you when a new version is out\\n\\n## Install\\n1. Hidden here"}
+         "body": "## What's new\\n- **Notifications one by one**, each with Done, Snooze and Skip\\n- Setup asks for notifications first\\n- Dayglim tells you when a new version is out\\n\\n## Install\\n1. Hidden here"}
         """.utf8))
 
     private func pause(_ seconds: Double) async {

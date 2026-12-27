@@ -31,7 +31,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
         var language = Prefs.Text("language") is { Length: > 0 } saved ? saved : "system";
         return Form.Group(L.T("General"), null, Form.Row(L.T("Your name"), name),
             Form.Row(L.T("Language"), Ui.Pick([("system", L.T("Same as Windows")), ("en", "English"), ("bn", "বাংলা")], language, choice => { Prefs.Set("language", choice); L.Use(choice); DailyOS.App.ApplyFont(); App.Window?.Rebuild(); App.Plan(); }, L.T("Language"))),
-            Form.Row(L.T("Open DailyOS when you sign in"), Ui.Switch(Platform.Current.OpensAtLogin, on => { if (!App.IsDemo) Platform.Current.OpensAtLogin = on; }, L.T("Open DailyOS when you sign in")), L.T("It starts in the tray, so reminders keep coming after a restart.")));
+            Form.Row(L.T("Open Dayglim when you sign in"), Ui.Switch(Platform.Current.OpensAtLogin, on => { if (!App.IsDemo) Platform.Current.OpensAtLogin = on; }, L.T("Open Dayglim when you sign in")), L.T("It starts in the tray, so reminders keep coming after a restart.")));
     }
 
     Control Reminders()
@@ -39,7 +39,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
         var on = Prefs.Flag("notificationsEnabled");
         return Ui.Col(10, Ui.Head(L.T("Reminders"), 14), Ui.Columns(12, [Way(false, L.T("Just remind me"), L.T("The card comes, acts it out and leaves. You never have to press anything, and nothing is counted.")),
                 Way(true, L.T("Keep a report"), L.T("The card has Done and Later. You get ticks, streaks and the Report page. No answer is left blank."))]),
-            Form.Group(null, L.T("Cards float in a corner of the screen, over any app. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't."),
+            Form.Group(null, L.T("Cards float in a corner of the screen, over any app. They need no permission, but Dayglim has to be running: closing its window is fine, quitting isn't."),
                 Toggle(L.T("Show reminders when they're due"), "notificationsEnabled", App.Plan, rebuild: true),
                 Enabled(Form.Row(L.T("The card stays for"), Ui.Pick([.. CardStay.Options.Append(Prefs.Number("cardSeconds")).Distinct().Order().Select(s => (s, L.T("%lld seconds", s)))], Prefs.Number("cardSeconds"), s => Prefs.Set("cardSeconds", s), L.T("The card stays for")), L.T("Point at it and it waits. A reminder can also be set to wait until you answer.")), on),
                 Enabled(Choose(L.T("Position"), "popupCorner", [("topRight", L.T("Top right")), ("topLeft", L.T("Top left")), ("bottomRight", L.T("Bottom right")), ("bottomLeft", L.T("Bottom left"))], Prefs.Text("popupCorner"), App.Popups.LayoutChanged), on),
@@ -142,9 +142,9 @@ public sealed class SettingsPage(AppState app) : Page(app)
             App.ApplyShortcut();
             Refresh();
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        return Form.Group(L.T("Tray and Shortcut"), L.T("DailyOS lives in the tray, next to the clock. Its icon is whoever comes next. Windows puts new icons behind the arrow there."),
-            Form.Row(L.T("Always show it next to the clock"), Ui.Button(L.T("Taskbar Settings…"), () => Platform.Current.Open("ms-settings:taskbar")), L.T("Turn on DailyOS under “Other system tray icons”, or drag it out from behind the arrow.")),
-            Form.Row(L.T("Global shortcut"), Ui.Switch(on, value => { Prefs.Set("windowsShortcutOff", value ? "" : "off"); App.ApplyShortcut(); Refresh(); }, L.T("Global shortcut")), on ? L.T("Press %@ in any app to open the DailyOS panel.", App.ShortcutText) : null),
+        return Form.Group(L.T("Tray and Shortcut"), L.T("Dayglim lives in the tray, next to the clock. Its icon is whoever comes next. Windows puts new icons behind the arrow there."),
+            Form.Row(L.T("Always show it next to the clock"), Ui.Button(L.T("Taskbar Settings…"), () => Platform.Current.Open("ms-settings:taskbar")), L.T("Turn on Dayglim under “Other system tray icons”, or drag it out from behind the arrow.")),
+            Form.Row(L.T("Global shortcut"), Ui.Switch(on, value => { Prefs.Set("windowsShortcutOff", value ? "" : "off"); App.ApplyShortcut(); Refresh(); }, L.T("Global shortcut")), on ? L.T("Press %@ in any app to open the Dayglim panel.", App.ShortcutText) : null),
             Enabled(Form.Row(L.T("Shortcut"), recorder), on), on && App.ShortcutTaken ? Ui.Text(L.T("Another app is already using this shortcut. Record a different one."), 12, color: Ui.Orange, wrap: true) : null);
     }
 
@@ -156,7 +156,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
         var restore = Ui.MenuButton(Symbol.History, L.T("Restore"), () => backups.Select(b => new Ui.MenuEntry(Fmt.LongDate(b.Day), () => App.OpenBackup(b.Path)))
             .Append(Ui.MenuEntry.Divider).Concat(AppState.SafetyCopies.Select(c => new Ui.MenuEntry(L.T("Before a restore, %@", $"{Fmt.ShortDate(Cal.Day(c.Made))}, {Fmt.Time(c.Made)}"), () => App.OpenBackup(c.Path)))));
         var range = Kinds.Parse(Prefs.Text("exportRange"), ExportRange.Month);
-        return Form.Group(L.T("Backup & Export"), L.T("Automatic backups keep the last %lld days in DailyOS's own folder on this PC. Restoring shows what a backup contains before anything changes. Backups work on DailyOS for Mac too.", AutoBackup.KeepDays),
+        return Form.Group(L.T("Backup & Export"), L.T("Automatic backups keep the last %lld days in Dayglim's own folder on this PC. Restoring shows what a backup contains before anything changes. Backups work on Dayglim for Mac too.", AutoBackup.KeepDays),
             Form.Row(L.T("Backup"), Ui.Row(8, Ui.Button(L.T("Back Up Now…"), App.SaveBackup), Ui.Button(L.T("Restore…"), App.ChooseBackup)), L.T("One file with every reminder, habit, history entry and setting.")), Toggle(L.T("Back up automatically every day"), "automaticBackups", App.RunAutomaticBackup),
             Form.Row(last, Ui.Row(4, backups.Count == 0 || App.IsDemo ? null : restore, Ui.IconButton(Symbol.FolderOpen, L.T("Show in File Explorer"), () => { Directory.CreateDirectory(AppState.BackupFolder); Platform.Current.Open(AppState.BackupFolder); })), note),
             Choose(L.T("History to export"), "exportRange", [.. Enum.GetValues<ExportRange>().Select(r => (r, r.Title()))], range),
@@ -164,13 +164,13 @@ public sealed class SettingsPage(AppState app) : Page(app)
     }
 
     Control Data() => Form.Group(L.T("Data"), null, Form.Row(L.T("Recommended reminders"), Ui.Button(L.T("Add"), App.AddRecommended), L.T("Adds a gentle starter set for water, eyes, movement, lunch, breathing and wind-down.")),
-        Form.Row(L.T("Erase all data"), Ui.Button(L.T("Erase…"), () => Window.Confirm(L.T("Erase all DailyOS data?"), L.T("All reminders, habits and history will be permanently deleted. This can't be undone."), L.T("Erase All Data"), App.EraseAll), Ui.Kind.Danger)));
+        Form.Row(L.T("Erase all data"), Ui.Button(L.T("Erase…"), () => Window.Confirm(L.T("Erase all Dayglim data?"), L.T("All reminders, habits and history will be permanently deleted. This can't be undone."), L.T("Erase All Data"), App.EraseAll), Ui.Kind.Danger)));
 
-    Control Updates() => Form.Group(L.T("Updates"), L.T("DailyOS asks GitHub for its newest version when it opens and every few hours. Nothing about you or your data is sent."), Toggle(L.T("Check for updates automatically"), "automaticUpdateChecks"),
+    Control Updates() => Form.Group(L.T("Updates"), L.T("Dayglim asks GitHub for its newest version when it opens and every few hours. Nothing about you or your data is sent."), Toggle(L.T("Check for updates automatically"), "automaticUpdateChecks"),
         Ui.Bar(null, Ui.Caption(Prefs.Moment("lastUpdateCheck") is { } checkedAt ? L.T("Version %@. Last checked %@", AppState.Version, $"{Fmt.ShortDate(Cal.Day(checkedAt))}, {Fmt.Time(checkedAt)}") : L.T("Version %@", AppState.Version)), Ui.Button(L.T("Check Now"), App.CheckForUpdates)));
 
-    Control About() => Ui.Card(Ui.Bar(DailyOS.App.Logo(52), Ui.Col(3, Ui.Head("DailyOS", 16), Ui.Caption(L.T("Gentle reminders and habits for water, movement, eye breaks, meals and rest."), wrap: true), Ui.Caption(L.T("No account, no analytics, no tracking.")),
-        Ui.Caption(L.T("© 2026 DailyOS. Not a medical device: DailyOS doesn't diagnose or treat any condition."), Ui.Tertiary, wrap: true)), Ui.Button(L.T("Welcome Tour"), () => Window.ShowWelcome()), 16));
+    Control About() => Ui.Card(Ui.Bar(DailyOS.App.Logo(52), Ui.Col(3, Ui.Head("Dayglim", 16), Ui.Caption(L.T("Gentle reminders and habits for water, movement, eye breaks, meals and rest."), wrap: true), Ui.Caption(L.T("No account, no analytics, no tracking.")),
+        Ui.Caption(L.T("© 2026 Dayglim. Not a medical device: Dayglim doesn't diagnose or treat any condition."), Ui.Tertiary, wrap: true)), Ui.Button(L.T("Welcome Tour"), () => Window.ShowWelcome()), 16));
 }
 
 /// <summary>How long you've been at the PC, or why reminders are on hold.</summary>
@@ -190,7 +190,7 @@ public static class Presence
 
 public sealed partial class AppState
 {
-    static readonly FilePickerFileType backupType = new("DailyOS") { Patterns = ["*." + Archive.Extension] };
+    static readonly FilePickerFileType backupType = new("Dayglim") { Patterns = ["*." + Archive.Extension, "*." + Archive.OldExtension] };
 
     async void Try(string problem, Func<Task> work)
     {
@@ -209,13 +209,13 @@ public sealed partial class AppState
         return true;
     }
 
-    public void SaveBackup() => Try(L.T("Couldn't save the backup"), async () => { if (await SaveText($"DailyOS {Cal.Day(Now):yyyy-MM-dd}", Archive.Extension, MakeBackup().Encode())) Say(L.T("Backup saved")); });
+    public void SaveBackup() => Try(L.T("Couldn't save the backup"), async () => { if (await SaveText($"Dayglim {Cal.Day(Now):yyyy-MM-dd}", Archive.Extension, MakeBackup().Encode())) Say(L.T("Backup saved")); });
 
     public void ExportHistory(bool habits) => Try(L.T("Couldn't export the history"), async () =>
     {
         var from = Kinds.Parse(Prefs.Text("exportRange"), ExportRange.Month).Start(Now);
         var text = habits ? HistoryCsv.Habits(Store.Entries, Store.Habits, from, Now) : HistoryCsv.Reminders(Store.Logs, from, Now);
-        if (await SaveText($"DailyOS {(habits ? L.T("Habits") : L.T("Reminders"))} {Cal.Day(Now):yyyy-MM-dd}", "csv", text)) Say(L.T("History exported"));
+        if (await SaveText($"Dayglim {(habits ? L.T("Habits") : L.T("Reminders"))} {Cal.Day(Now):yyyy-MM-dd}", "csv", text)) Say(L.T("History exported"));
     });
 
     public void ChooseBackup() => Try(L.T("Couldn't restore the backup"), async () =>
@@ -285,12 +285,12 @@ public sealed class RestoreSheet : UserControl
             var restore = Ui.Button(options.Replace ? L.T("Replace…") : L.T("Restore"), () =>
             {
                 if (!options.Replace) app.Restore(archive, options);
-                else app.Window!.Confirm(L.T("Replace all DailyOS data with this backup?"), L.T("Your current reminders, habits and history are saved as a backup first, in Settings → Backup & Export → Automatic Backups."), L.T("Replace All Data"), () => app.Restore(archive, options));
+                else app.Window!.Confirm(L.T("Replace all Dayglim data with this backup?"), L.T("Your current reminders, habits and history are saved as a backup first, in Settings → Backup & Export → Automatic Backups."), L.T("Replace All Data"), () => app.Restore(archive, options));
             }, Ui.Kind.Primary);
             restore.IsEnabled = !plan.IsEmpty;
             var warn = options.Replace;
             Content = MainWindow.SheetLayout(Ui.Bar(Ui.Tile(Symbol.History, Ui.Hex(0x2F86FF), 38), Ui.Col(1, Ui.Text(L.T("Restore from Backup"), 17, FontWeight.SemiBold), Ui.Caption(source)), null),
-                Ui.Col(16, new Border { Background = Ui.Subtle, CornerRadius = new(10), Padding = new(14), Child = Ui.Col(6, Fact(L.T("Made"), $"{Fmt.ShortDate(Cal.Day(archive.Created))}, {Fmt.Time(archive.Created)}{L.T(" · DailyOS %@", archive.AppVersion)}"), Fact(L.T("Reminders"), L.N(archive.Reminders.Count)), Fact(L.T("Habits"), L.N(archive.Habits.Count)), Fact(L.T("History"), history)) },
+                Ui.Col(16, new Border { Background = Ui.Subtle, CornerRadius = new(10), Padding = new(14), Child = Ui.Col(6, Fact(L.T("Made"), $"{Fmt.ShortDate(Cal.Day(archive.Created))}, {Fmt.Time(archive.Created)}{L.T(" · Dayglim %@", archive.AppVersion)}"), Fact(L.T("Reminders"), L.N(archive.Reminders.Count)), Fact(L.T("Habits"), L.N(archive.Habits.Count)), Fact(L.T("History"), history)) },
                     Ui.Col(2, Mode(L.T("Add what's missing. Keeps everything you have now."), false), Mode(L.T("Replace all data with this backup."), true),
                         Option(L.T("Include history (%lld entries)", archive.HistoryCount), options.IncludeHistory, archive.HistoryCount > 0, (o, on) => o with { IncludeHistory = on }), Option(L.T("Include settings"), options.IncludeSettings, archive.Preferences.Count > 0, (o, on) => o with { IncludeSettings = on })),
                     Ui.Bar(Ui.Icon(warn ? Symbol.Warning : Symbol.Info, 18, warn ? Ui.Orange : Ui.Link, true), Ui.Col(4, Ui.Text(plan.Summary(existing), 13, wrap: true), warn && existing.Reminders.Count + existing.Habits.Count > 0 ? Ui.Caption(L.T("Your current data is saved as a backup first, so you can go back."), wrap: true) : null), null, 10)),
@@ -300,7 +300,7 @@ public sealed class RestoreSheet : UserControl
     }
 }
 
-/// <summary>First launch: what DailyOS does, a starter set, and a look at a popup.</summary>
+/// <summary>First launch: what Dayglim does, a starter set, and a look at a popup.</summary>
 public sealed class WelcomeSheet : UserControl
 {
     int step;
@@ -316,7 +316,7 @@ public sealed class WelcomeSheet : UserControl
         var steps = fresh ? 3 : 2; // Someone who has reminders doesn't need a starter set.
         var last = step == steps - 1;
         Control page = step == 0 ? Hello() : last ? PopupStep() : Starters();
-        var next = Ui.Button(last ? L.T("Start Using DailyOS") : step == 1 && chosen.Count == 0 ? L.T("Start Without Reminders") : L.T("Continue"), () => { if (last) Finish(); else { step++; Build(); } }, Ui.Kind.Primary, height: 34);
+        var next = Ui.Button(last ? L.T("Start Using Dayglim") : step == 1 && chosen.Count == 0 ? L.T("Start Without Reminders") : L.T("Continue"), () => { if (last) Finish(); else { step++; Build(); } }, Ui.Kind.Primary, height: 34);
         Content = new Border { Padding = new(32, 28, 32, 22), Child = Ui.Col(26, page, Ui.Bar(step == 0 ? Ui.Button(L.T("Skip"), () => app.Window!.CloseSheet(), Ui.Kind.Quiet) : Ui.Button(L.T("Back"), () => { step--; Build(); }), Center(Ui.Caption(L.T("Step %lld of %lld", step + 1, steps))), next)) };
     }
     static Control Center(Control control) { control.HorizontalAlignment = HorizontalAlignment.Center; return control; }
@@ -331,10 +331,10 @@ public sealed class WelcomeSheet : UserControl
     Control Hello()
     {
         static Control Feature(Symbol icon, IBrush tint, string title, string detail) { var i = Ui.Icon(icon, 24, tint); i.VerticalAlignment = VerticalAlignment.Top; return Ui.Bar(i, Ui.Col(2, Ui.Head(title), Ui.Text(detail, 13, color: Ui.Secondary, wrap: true)), null, 14); }
-        return Ui.Col(24, Ui.Bar(App.Logo(68), Ui.Col(3, Ui.Text(L.T("Welcome to DailyOS"), 25, FontWeight.Bold), Ui.Text(L.T("Small, regular breaks for a healthier day at your PC."), 14, color: Ui.Secondary, wrap: true)), null, 18),
+        return Ui.Col(24, Ui.Bar(App.Logo(68), Ui.Col(3, Ui.Text(L.T("Welcome to Dayglim"), 25, FontWeight.Bold), Ui.Text(L.T("Small, regular breaks for a healthier day at your PC."), 14, color: Ui.Secondary, wrap: true)), null, 18),
             Ui.Col(16, Feature(Symbol.Alert, Ui.Fill(0x007AFF), L.T("Reminders that fit your day"), L.T("Water, movement, eye breaks, meals and rest. They hold while you're away or presenting, then catch up gently.")),
                 Feature(Symbol.CheckmarkCircle, Ui.Green, L.T("Nothing to tick"), L.T("Reminders come and go by themselves. Habits, streaks and a weekly report are there if you want them.")), Feature(Symbol.LockClosed, Ui.Orange, L.T("Private by design"), L.T("No account and no tracking. Everything stays on this PC, with daily backups."))),
-            Ui.Col(7, Ui.Head(L.T("What should DailyOS call you?")), Form.Field(app.Prefs.Text("userName"), L.T("First name (optional)"), text => app.Prefs.Set("userName", text)).Sized(280).AtLeft()));
+            Ui.Col(7, Ui.Head(L.T("What should Dayglim call you?")), Form.Field(app.Prefs.Text("userName"), L.T("First name (optional)"), text => app.Prefs.Set("userName", text)).Sized(280).AtLeft()));
     }
 
     Control Starters()
@@ -353,10 +353,10 @@ public sealed class WelcomeSheet : UserControl
 
     Control PopupStep()
     {
-        var login = new CheckBox { Content = Ui.Text(L.T("Open DailyOS when you sign in, so reminders keep coming after a restart"), 13, wrap: true), IsChecked = opensAtLogin };
+        var login = new CheckBox { Content = Ui.Text(L.T("Open Dayglim when you sign in, so reminders keep coming after a restart"), 13, wrap: true), IsChecked = opensAtLogin };
         login.IsCheckedChanged += (_, _) => opensAtLogin = login.IsChecked == true;
         return Ui.Col(20, Ui.Col(4, Ui.Text(L.T("Reminders come, and leave by themselves"), 22, FontWeight.Bold), Ui.Text(L.T("When one is due, a card comes up in the corner of your screen, over any app, and goes after 5 seconds. You don't have to press anything. If you'd like ticks and streaks, choose “Keep a report” in Settings."), 13.5, color: Ui.Secondary, wrap: true)),
             Ui.Card(Ui.Bar(Pictures.Scene(Friend.Water, 92, 12), Ui.Col(3, Ui.Text(L.T("Drink a glass of water"), 17, FontWeight.SemiBold), Ui.Text(L.T("Point at a card and it waits, with Done and Later."), 13, color: Ui.Secondary, wrap: true)), Ui.Button(L.T("Show Me"), () => app.Preview(), Ui.Kind.Primary, Symbol.Play, 38), 16), 14),
-            Ui.Col(6, login, Ui.Caption(L.T("DailyOS keeps reminding you with its window closed, but not after you quit it. Find it in the tray, next to the clock."), wrap: true)));
+            Ui.Col(6, login, Ui.Caption(L.T("Dayglim keeps reminding you with its window closed, but not after you quit it. Find it in the tray, next to the clock."), wrap: true)));
     }
 }

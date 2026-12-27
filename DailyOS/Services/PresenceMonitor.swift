@@ -87,13 +87,13 @@ final class PresenceMonitor {
         return ((levels[kIOPMAssertionTypePreventUserIdleDisplaySleep as String] as? NSNumber)?.intValue ?? 0) > 0
     }
 
-    /// Whether the frontmost app (other than DailyOS) has a window covering a whole screen
+    /// Whether the frontmost app (other than Dayglim) has a window covering a whole screen
     /// and the display is kept awake. Window bounds and owners are available without screen
     /// recording permission; window titles are not needed.
     private func frontmostAppIsFullScreen() -> Bool {
         guard let front = NSWorkspace.shared.frontmostApplication else { return false }
-        // While DailyOS's panel is open over a full-screen app, keep the last answer so opening
-        // it doesn't end a hold. In DailyOS's own window you've left that app.
+        // While Dayglim's panel is open over a full-screen app, keep the last answer so opening
+        // it doesn't end a hold. In Dayglim's own window you've left that app.
         if front.processIdentifier == ProcessInfo.processInfo.processIdentifier {
             if NSApp.keyWindow?.canBecomeMain == true { lastFullScreen = false }
             return lastFullScreen

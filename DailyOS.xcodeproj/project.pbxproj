@@ -42,7 +42,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		81918909E83595C8F4212CCC /* DailyOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		81918909E83595C8F4212CCC /* Dayglim.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dayglim.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		86B3BC083DF59791BE56CFAE /* DailyOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DailyOS.entitlements; sourceTree = "<group>"; };
 		858E33F033846B57054E0712 /* DailyOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DailyOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B146DDA235DC9C88BD7C560A /* DailyOSWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DailyOSWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -119,7 +119,7 @@
 		1BADDC1D73C1A20F347483E1 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				81918909E83595C8F4212CCC /* DailyOS.app */,
+				81918909E83595C8F4212CCC /* Dayglim.app */,
 				858E33F033846B57054E0712 /* DailyOSTests.xctest */,
 				B146DDA235DC9C88BD7C560A /* DailyOSWidgets.appex */,
 			);
@@ -151,7 +151,7 @@
 			packageProductDependencies = (
 			);
 			productName = DailyOS;
-			productReference = 81918909E83595C8F4212CCC /* DailyOS.app */;
+			productReference = 81918909E83595C8F4212CCC /* Dayglim.app */;
 			productType = "com.apple.product-type.application";
 		};
 		DFEE19449146DDDB4DD78AD1 /* DailyOSTests */ = {
@@ -385,7 +385,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/DailyOS-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = DailyOS;
+				INFOPLIST_KEY_CFBundleDisplayName = Dayglim;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -394,7 +394,8 @@
 				);
 				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOS;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = DailyOS;
+				PRODUCT_NAME = Dayglim;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Debug;
@@ -414,7 +415,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/DailyOS-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = DailyOS;
+				INFOPLIST_KEY_CFBundleDisplayName = Dayglim;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -423,7 +424,8 @@
 				);
 				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOS;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = DailyOS;
+				PRODUCT_NAME = Dayglim;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Release;
@@ -441,7 +443,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOSTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DailyOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DailyOS";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dayglim.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dayglim";
 			};
 			name = Debug;
 		};
@@ -458,7 +460,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOSTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DailyOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DailyOS";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dayglim.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dayglim";
 			};
 			name = Release;
 		};
@@ -473,7 +475,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/DailyOSWidgets-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = DailyOS;
+				INFOPLIST_KEY_CFBundleDisplayName = Dayglim;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -499,7 +501,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/DailyOSWidgets-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = DailyOS;
+				INFOPLIST_KEY_CFBundleDisplayName = Dayglim;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

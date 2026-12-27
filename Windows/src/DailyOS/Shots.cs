@@ -72,13 +72,13 @@ public static class Shots
             Save(window, folder, prefix + "habit-editor");
             window.ShowWelcome();
             Save(window, folder, prefix + "welcome");
-            window.ShowSheet(new RestoreSheet(app, app.MakeBackup(), "DailyOS 2026-12-24.dailyosbackup"), 520);
+            window.ShowSheet(new RestoreSheet(app, app.MakeBackup(), "Dayglim 2026-12-24.dayglimbackup"), 520);
             Save(window, folder, prefix + "restore");
             window.CloseSheet();
             app.ShowWeeklyNow();
             Save(app.Popups.Window!, folder, prefix + "weekly");
             app.Popups.DismissAll();
-            app.ShowUpdate(new Release("v9.0", null, "## What's new\n- A calmer look for popups\n- Faster start\n- Fixes for multiple screens", new("https://github.com/uxshihab/DailyOS"), false, false, [new("DailyOS-Setup.exe", new("https://github.com/uxshihab/DailyOS/releases/download/v9.0/DailyOS-Setup.exe"), 1)]), activate: true);
+            app.ShowUpdate(new Release("v9.0", null, "## What's new\n- A calmer look for popups\n- Faster start\n- Fixes for multiple screens", new("https://github.com/uxshihab/DailyOS"), false, false, [new("Dayglim-Setup.exe", new("https://github.com/uxshihab/DailyOS/releases/download/v9.0/Dayglim-Setup.exe"), 1)]), activate: true);
             Save(app.UpdateWindow!, folder, prefix + "update");
             app.UpdateWindow!.Close();
             app.PreviewBreak();
