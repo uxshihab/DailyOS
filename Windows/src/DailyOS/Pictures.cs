@@ -67,8 +67,8 @@ public static class Pictures
         for (var y = 0; y < art.Height; y++) Marshal.Copy(art.Data, y * art.Width * 4, frame.Address + y * frame.RowBytes, art.Width * 4);
     }
 
-    /// <summary>Covers a control with a picture. What doesn't fit is cut off at the top and evenly at the sides.</summary>
-    public static void Fill(DrawingContext context, Control control, Bitmap bitmap)
+    /// <summary>Covers a control with a picture. What doesn't fit is cut off at the top, and evenly at the sides or only at the right.</summary>
+    public static void Fill(DrawingContext context, Control control, Bitmap bitmap, bool fromLeft = false)
     {
         var (size, space) = (bitmap.PixelSize, control.Bounds.Size);
         if (space.Width <= 0 || space.Height <= 0) return;
@@ -77,10 +77,10 @@ public static class Pictures
         // Square pixels stay sharp, unless there are fewer on screen than in the picture.
         var sharp = scale * (TopLevel.GetTopLevel(control)?.RenderScaling ?? 1) >= 0.99;
         using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = sharp ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality }))
-            context.DrawImage(bitmap, new((size.Width - width) / 2, size.Height - height, width, height), new(space));
+            context.DrawImage(bitmap, new(fromLeft ? 0 : (size.Width - width) / 2, size.Height - height, width, height), new(space));
     }
 
-    sealed class Still(Bitmap bitmap) : Control { public override void Render(DrawingContext context) => Fill(context, this, bitmap); }
+    sealed class Still(Bitmap bitmap, bool fromLeft = false) : Control { public override void Render(DrawingContext context) => Fill(context, this, bitmap, fromLeft); }
 
     static readonly Dictionary<(Friend, bool), Bitmap> kept = [];
     static Bitmap Keep(Friend friend, bool scene) => kept.TryGetValue((friend, scene), out var bitmap) ? bitmap : kept[(friend, scene)] = Bitmap(scene ? FriendScene.Draw(friend, null) : Sprites.Icon(friend));
@@ -93,10 +93,10 @@ public static class Pictures
     public static Border Scene(Friend friend, double size, double radius = 8) => new()
     { Width = size, Height = size, CornerRadius = new(radius), ClipToBounds = true, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Child = new Still(Keep(friend, true)) };
 
-    public static Control Banner(Friend friend) => new Still(Bitmap(FriendScene.Banner(friend)));
+    public static Control Banner(Friend friend) => new Still(Bitmap(FriendScene.Banner(friend)), fromLeft: true);
 
-    /// <summary>The view for this part of the day. While it's quiet, it rains.</summary>
-    public static PixelView View(AppState app, DayView view) => new(t => Views.Draw(view, t), Clock) { Plays = app.CanAnimate, RestsInBackground = true };
+    /// <summary>The view for this part of the day. While it's quiet, it rains. `sky` adds rows of open sky.</summary>
+    public static PixelView View(AppState app, DayView view, Func<int>? sky = null) => new(t => Views.Draw(view, t, sky?.Invoke() ?? 0), Clock) { Plays = app.CanAnimate, RestsInBackground = true };
 
     static readonly string[] digits = ["01110 10001 10001 10001 10001 10001 01110", "00100 01100 00100 00100 00100 00100 01110", "01110 10001 00001 00110 01000 10000 11111", "11110 00001 00001 01110 00001 00001 11110", "00010 00110 01010 10010 11111 00010 00010",
         "11111 10000 11110 00001 00001 10001 01110", "00110 01000 10000 11110 10001 10001 01110", "11111 00001 00010 00100 01000 01000 01000", "01110 10001 10001 01110 10001 10001 01110", "01110 10001 10001 01111 00001 00010 01100"];

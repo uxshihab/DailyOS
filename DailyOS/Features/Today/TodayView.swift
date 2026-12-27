@@ -36,10 +36,14 @@ private struct TodayContent: View {
         let days = FriendDay.all(reminders: reminders, today: all, off: DayNote.off(offNote, on: now))
         let status = FriendStatus(now: now, awake: app.awake(at: now), quietHours: quietHours.value, keepsReport: keepsReport)
 
+        // In a small window the view is low, so it gets more sky, to keep the text off the trees.
+        let height = min(max(width * 0.235, 236), 340)
+        let rows = Int((height / max(width, 1) * CGFloat(DayView.width)).rounded(.up))
+
         ScrollView {
             VStack(spacing: 0) {
-                TodayHeader(now: now, hasReminders: !reminders.isEmpty)
-                    .frame(height: min(max(width * 0.235, 206), 340))
+                TodayHeader(now: now, hasReminders: !reminders.isEmpty, sky: max(rows - DayView.height, 0))
+                    .frame(height: height)
                 VStack(alignment: .leading, spacing: DS.Spacing.m) {
                     if explainsLeaving { LeavingNote { explainsLeaving = false } }
                     NotificationHealthCard(notifications: app.notifications)
@@ -106,6 +110,7 @@ struct FriendStatus {
 private struct TodayHeader: View {
     let now: Date
     let hasReminders: Bool
+    let sky: Int
 
     @Environment(AppModel.self) private var app
     @AppStorage(Prefs.userName) private var userName = ""
@@ -115,7 +120,7 @@ private struct TodayHeader: View {
         // While it's quiet, it rains.
         let view = app.isPaused ? DayView.rain : DayView.at(now)
         ZStack(alignment: .topLeading) {
-            DayViewPicture(view: view)
+            DayViewPicture(view: view, sky: sky)
             VStack(alignment: .leading, spacing: 3) {
                 Text(now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                     .font(.system(size: 12, weight: .semibold))
@@ -279,7 +284,7 @@ private struct FriendCard: View {
 }
 
 /// What a friend's card opens: their reminders, and what can be done with the next one.
-private struct FriendMenu: View {
+struct FriendMenu: View {
     let day: FriendDay
     let status: FriendStatus
     let close: () -> Void

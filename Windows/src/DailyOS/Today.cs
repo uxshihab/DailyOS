@@ -12,6 +12,7 @@ public sealed class TodayPage(AppState app) : Page(app)
 {
     DayView shown;
     PixelView? view;
+    int sky;
 
     protected override Control Frame(Control built) => built;
 
@@ -30,7 +31,11 @@ public sealed class TodayPage(AppState app) : Page(app)
     Control Top()
     {
         var now = App.IsPaused ? DayView.Rain : Views.At(Now);
-        if (view is null || now != shown) (shown, view) = (now, Pictures.View(App, now));
+        // In a small window the view is low, so it gets more sky, to keep the text off the trees.
+        var height = Math.Clamp(AvailableWidth * 0.235, 236, 340);
+        sky = Math.Max(0, (int)Math.Ceiling(height / Math.Max(AvailableWidth, 1) * Views.Width) - Views.Height);
+        if (view is null || now != shown) (shown, view) = (now, Pictures.View(App, now, () => sky));
+        else view.Draw();
         view.Plays = App.CanAnimate;
         var ink = Ui.Fill((uint)now.Ink());
         var name = App.Prefs.Text("userName").Trim();
@@ -41,7 +46,7 @@ public sealed class TodayPage(AppState app) : Page(app)
         var add = Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft()), Ui.Kind.Primary, Symbol.Add, 34);
         (add.Background, add.HorizontalAlignment, add.VerticalAlignment, add.Margin) = (Ui.Fill(0x1D7D8F), HorizontalAlignment.Right, VerticalAlignment.Top, new(0, 22, 24, 0));
         foreach (var child in ((StackPanel)add.Content!).Children) if (child is TextBlock text) text.Foreground = Brushes.White; else if (child is FluentIcons.Avalonia.SymbolIcon icon) icon.Foreground = Brushes.White;
-        return new Panel { Height = Math.Clamp(AvailableWidth * 0.235, 206, 340), ClipToBounds = true, Children = { view.Free(), words, add } };
+        return new Panel { Height = height, ClipToBounds = true, Children = { view.Free(), words, add } };
     }
 
     string Next()

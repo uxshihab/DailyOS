@@ -108,6 +108,9 @@ jobs:
           grep -q "popup-answered cards=0 visible=false" launch-dock.log
           grep "LAUNCH-CHECK leaves" launch-dock.log
           grep -q "leaves cards=Waits$" launch-dock.log
+          grep "LAUNCH-CHECK point" launch-dock.log
+          grep -q "pointed cards=1 held=true" launch-dock.log
+          grep -q "pointer-gone cards=0 held=false" launch-dock.log
           grep -E "LAUNCH-(CHECK|DETAIL) (pause|resume|break|corner|weekly)" launch-dock.log
           grep -q "corners fits=true" launch-dock.log
           grep -q "weekly cards=1 days=7 total=true" launch-dock.log
