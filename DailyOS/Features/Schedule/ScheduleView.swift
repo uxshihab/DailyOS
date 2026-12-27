@@ -95,13 +95,13 @@ struct ScheduleView: View {
             .frame(width: 210)
             HStack(spacing: 4) {
                 Button { step(-1) } label: { Image(systemName: "chevron.left") }
-                    .buttonStyle(.icon(size: 30, isSoft: true))
+                    .buttonStyle(.icon(size: AppButtonStyle.standardHeight, isSoft: true))
                     .help(mode.previous)
                     .accessibilityLabel(mode.previous)
                 Button("Today") { withAnimation(.snappy) { anchor = Date() } }
-                    .buttonStyle(.app(height: 30))
+                    .buttonStyle(.app())
                 Button { step(1) } label: { Image(systemName: "chevron.right") }
-                    .buttonStyle(.icon(size: 30, isSoft: true))
+                    .buttonStyle(.icon(size: AppButtonStyle.standardHeight, isSoft: true))
                     .help(mode.next)
                     .accessibilityLabel(mode.next)
             }
@@ -109,7 +109,7 @@ struct ScheduleView: View {
             Group {
                 if isTight { addButton.labelStyle(.iconOnly) } else { addButton }
             }
-            .buttonStyle(.app(.primary, height: 30))
+            .buttonStyle(.app(.primary))
             .help("New Reminder (⌘N)")
             .fixedSize()
         }

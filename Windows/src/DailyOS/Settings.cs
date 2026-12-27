@@ -294,7 +294,7 @@ public sealed class RestoreSheet : UserControl
                     Ui.Col(2, Mode(L.T("Add what's missing. Keeps everything you have now."), false), Mode(L.T("Replace all data with this backup."), true),
                         Option(L.T("Include history (%lld entries)", archive.HistoryCount), options.IncludeHistory, archive.HistoryCount > 0, (o, on) => o with { IncludeHistory = on }), Option(L.T("Include settings"), options.IncludeSettings, archive.Preferences.Count > 0, (o, on) => o with { IncludeSettings = on })),
                     Ui.Bar(Ui.Icon(warn ? Symbol.Warning : Symbol.Info, 18, warn ? Ui.Orange : Ui.Link, true), Ui.Col(4, Ui.Text(plan.Summary(existing), 13, wrap: true), warn && existing.Reminders.Count + existing.Habits.Count > 0 ? Ui.Caption(L.T("Your current data is saved as a backup first, so you can go back."), wrap: true) : null), null, 10)),
-                MainWindow.Right(Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet()), restore));
+                MainWindow.Right(Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet(), tall: Ui.Tall), restore));
         }
         Build();
     }
@@ -316,8 +316,8 @@ public sealed class WelcomeSheet : UserControl
         var steps = fresh ? 3 : 2; // Someone who has reminders doesn't need a starter set.
         var last = step == steps - 1;
         Control page = step == 0 ? Hello() : last ? PopupStep() : Starters();
-        var next = Ui.Button(last ? L.T("Start Using Dayglim") : step == 1 && chosen.Count == 0 ? L.T("Start Without Reminders") : L.T("Continue"), () => { if (last) Finish(); else { step++; Build(); } }, Ui.Kind.Primary, height: 34);
-        Content = new Border { Padding = new(32, 28, 32, 22), Child = Ui.Col(26, page, Ui.Bar(step == 0 ? Ui.Button(L.T("Skip"), () => app.Window!.CloseSheet(), Ui.Kind.Quiet) : Ui.Button(L.T("Back"), () => { step--; Build(); }), Center(Ui.Caption(L.T("Step %lld of %lld", step + 1, steps))), next)) };
+        var next = Ui.Button(last ? L.T("Start Using Dayglim") : step == 1 && chosen.Count == 0 ? L.T("Start Without Reminders") : L.T("Continue"), () => { if (last) Finish(); else { step++; Build(); } }, Ui.Kind.Primary);
+        Content = new Border { Padding = new(32, 28, 32, 22), Child = Ui.Col(26, page, Ui.Bar(step == 0 ? Ui.Button(L.T("Skip"), () => app.Window!.CloseSheet(), Ui.Kind.Quiet, tall: Ui.Tall) : Ui.Button(L.T("Back"), () => { step--; Build(); }, tall: Ui.Tall), Center(Ui.Caption(L.T("Step %lld of %lld", step + 1, steps))), next)) };
     }
     static Control Center(Control control) { control.HorizontalAlignment = HorizontalAlignment.Center; return control; }
 
@@ -356,7 +356,7 @@ public sealed class WelcomeSheet : UserControl
         var login = new CheckBox { Content = Ui.Text(L.T("Open Dayglim when you sign in, so reminders keep coming after a restart"), 13, wrap: true), IsChecked = opensAtLogin };
         login.IsCheckedChanged += (_, _) => opensAtLogin = login.IsChecked == true;
         return Ui.Col(20, Ui.Col(4, Ui.Text(L.T("Reminders come, and leave by themselves"), 22, FontWeight.Bold), Ui.Text(L.T("When one is due, a card comes up in the corner of your screen, over any app, and goes after 5 seconds. You don't have to press anything. If you'd like ticks and streaks, choose “Keep a report” in Settings."), 13.5, color: Ui.Secondary, wrap: true)),
-            Ui.Card(Ui.Bar(Pictures.Scene(Friend.Water, 92, 12), Ui.Col(3, Ui.Text(L.T("Drink a glass of water"), 17, FontWeight.SemiBold), Ui.Text(L.T("Point at a card and it waits, with Done and Later."), 13, color: Ui.Secondary, wrap: true)), Ui.Button(L.T("Show Me"), () => app.Preview(), Ui.Kind.Primary, Symbol.Play, 38), 16), 14),
+            Ui.Card(Ui.Bar(Pictures.Scene(Friend.Water, 92, 12), Ui.Col(3, Ui.Text(L.T("Drink a glass of water"), 17, FontWeight.SemiBold), Ui.Text(L.T("Point at a card and it waits, with Done and Later."), 13, color: Ui.Secondary, wrap: true)), Ui.Button(L.T("Show Me"), () => app.Preview(), Ui.Kind.Primary), 16), 14),
             Ui.Col(6, login, Ui.Caption(L.T("Dayglim keeps reminding you with its window closed, but not after you quit it. Find it in the tray, next to the clock."), wrap: true)));
     }
 }

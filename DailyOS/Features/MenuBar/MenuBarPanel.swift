@@ -142,11 +142,11 @@ private struct MenuBarPanelContent: View {
                 remindersOn = true
                 app.scheduleNotificationRefresh()
             }
-            .buttonStyle(.app(.primary, fillsWidth: true, height: 38))
+            .buttonStyle(.app(.primary, fillsWidth: true))
         } else if app.isPaused {
-            Button("Resume now") { app.resumeReminders() }.buttonStyle(.app(.primary, fillsWidth: true, height: 38))
+            Button("Resume now") { app.resumeReminders() }.buttonStyle(.app(.primary, fillsWidth: true))
         } else if isQuiet {
-            Button("Turn off quiet hours") { app.turnOffQuietHours() }.buttonStyle(.app(.primary, fillsWidth: true, height: 38))
+            Button("Turn off quiet hours") { app.turnOffQuietHours() }.buttonStyle(.app(.primary, fillsWidth: true))
         }
     }
 

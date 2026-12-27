@@ -114,7 +114,6 @@ private struct TodayHeader: View {
     let sky: Int
 
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(Prefs.userName) private var userName = ""
     @AppStorage(Prefs.notificationsEnabled) private var remindersOn = true
 
@@ -138,9 +137,7 @@ private struct TodayHeader: View {
             Button { app.newReminder() } label: {
                 Label("Add Reminder", systemImage: "plus")
             }
-            .buttonStyle(.app(.primary, height: 34))
-            // Ink would be lost in a night sky.
-            .environment(\.colorScheme, view == .night ? .dark : colorScheme)
+            .buttonStyle(.app(.primary))
             .help("New Reminder (⌘N)")
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.top, 22)

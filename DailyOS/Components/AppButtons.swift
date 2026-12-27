@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// Dayglim's buttons. One main action is filled, Ink in light mode and Sun in dark mode; the ones beside it are soft,
+/// Dayglim's buttons. The main one is yellow with dark words, in light and dark mode, and the same size everywhere;
+/// only cards made smaller or larger in Settings have it smaller or larger too. The ones beside it are soft,
 /// small and frequent ones are quiet, and what can't be taken back is red. The same as in the Windows app.
 struct AppButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, quiet, danger }
 
+    /// Of a main button, and of the ones beside it.
+    static let standardHeight: CGFloat = 36
+
     var kind: Kind = .secondary
     var fillsWidth = false
-    var height: CGFloat = 32
+    var height: CGFloat = AppButtonStyle.standardHeight
 
     static func radius(_ height: CGFloat) -> CGFloat { min(height * 0.29, 14) }
 
@@ -69,7 +73,7 @@ struct AppButtonStyle: ButtonStyle {
 }
 
 extension ButtonStyle where Self == AppButtonStyle {
-    static func app(_ kind: AppButtonStyle.Kind = .secondary, fillsWidth: Bool = false, height: CGFloat = 32) -> AppButtonStyle {
+    static func app(_ kind: AppButtonStyle.Kind = .secondary, fillsWidth: Bool = false, height: CGFloat = AppButtonStyle.standardHeight) -> AppButtonStyle {
         AppButtonStyle(kind: kind, fillsWidth: fillsWidth, height: height)
     }
 }
@@ -122,7 +126,7 @@ struct GreenToggleStyle: ToggleStyle {
         }
         HStack {
             Button {} label: { Image(systemName: "plus") }.buttonStyle(.icon(size: 30, isSoft: true))
-            Button("Done") {}.buttonStyle(.app(.primary, height: 40)).disabled(true)
+            Button("Done") {}.buttonStyle(.app(.primary)).disabled(true)
         }
     }
     .buttonStyle(.app())

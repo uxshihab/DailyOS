@@ -80,8 +80,8 @@ public sealed class ReminderEditor : UserControl
         FillSchedule();
         body.Children.AddRange([details, category, schedule, alert]);
         FillAlert();
-        var delete = editing is null ? null : Ui.Button(L.T("Delete…"), () => app.Window!.Confirm(L.T("Delete “%@”?", editing.Title), L.T("It won't remind you again."), L.T("Delete Reminder"), () => app.Delete(editing)), Ui.Kind.Danger);
-        Content = MainWindow.SheetLayout(heading, body, Ui.Bar(delete, new Panel(), Ui.Row(8, Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet()), save)));
+        var delete = editing is null ? null : Ui.Button(L.T("Delete…"), () => app.Window!.Confirm(L.T("Delete “%@”?", editing.Title), L.T("It won't remind you again."), L.T("Delete Reminder"), () => app.Delete(editing)), Ui.Kind.Danger, tall: Ui.Tall);
+        Content = MainWindow.SheetLayout(heading, body, Ui.Bar(delete, new Panel(), Ui.Row(8, Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet(), tall: Ui.Tall), save)));
         KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Save(); } };
         Check();
         if (editing is null) Dispatcher.UIThread.Post(() => title.Focus());
@@ -110,7 +110,7 @@ public sealed class ReminderEditor : UserControl
         var suggestions = new WrapPanel { ItemSpacing = 7, LineSpacing = 7 };
         foreach (var template in Friends.Of(draft.Category).Ideas())
         {
-            var chip = Ui.Button(template.Title, () => { draft.Apply(template); titleTouched = true; FillDetails(); FillSchedule(); Check(); }, height: 28);
+            var chip = Ui.Button(template.Title, () => { draft.Apply(template); titleTouched = true; FillDetails(); FillSchedule(); Check(); }, tall: 28);
             ToolTip.SetTip(chip, template.Schedule.Summary());
             suggestions.Children.Add(chip);
         }
@@ -230,8 +230,8 @@ public sealed class HabitEditor : UserControl
             Form.Row(L.T("Unit"), unit), Form.Row(L.T("Days"), Ui.Weekdays(draft.Days, days => { draft.Days = days; Check(); })));
         FillLooks();
         Check();
-        var delete = editing is null ? null : Ui.Button(L.T("Delete…"), () => app.Window!.Confirm(L.T("Delete “%@”?", editing.Name), L.T("This removes the habit and its entire history."), L.T("Delete Habit"), () => { app.Store.Delete(editing); app.Say(L.T("Habit deleted")); }), Ui.Kind.Danger);
-        Content = MainWindow.SheetLayout(heading, Ui.Col(18, Ui.Col(8, Ui.Head(L.T("Name")), nameField, nameIssues), looks, goal, goalIssues), Ui.Bar(delete, new Panel(), Ui.Row(8, Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet()), save)));
+        var delete = editing is null ? null : Ui.Button(L.T("Delete…"), () => app.Window!.Confirm(L.T("Delete “%@”?", editing.Name), L.T("This removes the habit and its entire history."), L.T("Delete Habit"), () => { app.Store.Delete(editing); app.Say(L.T("Habit deleted")); }), Ui.Kind.Danger, tall: Ui.Tall);
+        Content = MainWindow.SheetLayout(heading, Ui.Col(18, Ui.Col(8, Ui.Head(L.T("Name")), nameField, nameIssues), looks, goal, goalIssues), Ui.Bar(delete, new Panel(), Ui.Row(8, Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet(), tall: Ui.Tall), save)));
         KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Save(); } };
         if (editing is null) Dispatcher.UIThread.Post(() => nameField.Focus());
     }

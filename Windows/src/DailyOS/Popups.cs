@@ -140,7 +140,7 @@ public sealed record PopupMetrics(double Width, double Picture, double Title, do
 {
     public static PopupMetrics For(string size) => size switch
     {
-        "compact" => new(330, 90, 14, 12, 32, 13, 16), "large" => new(470, 156, 19.5, 16, 46, 20, 24), _ => new(400, 120, 17, 14, 38, 16, 20),
+        "compact" => new(330, 90, 14, 12, 32, 13, 16), "large" => new(470, 156, 19.5, 16, 40, 20, 24), _ => new(400, 120, 17, 14, Ui.Tall, 16, 20),
     };
 }
 
@@ -249,7 +249,7 @@ public sealed class PopupWindow : Window
         var body = Ui.Col(metrics.Padding - 2,
             Ui.Bar(Ui.Tile(Symbol.CalendarCheckmark, Ui.Hex(0x2F86FF), 44), Ui.Col(3, Ui.Head(card.Title, metrics.Title), Ui.Text($"{Fmt.DayMonth(week.Days[0].Day)} – {Fmt.DayMonth(week.Days[^1].Day)}", metrics.Body, color: Ui.Secondary)), close, 14),
             WeekView.Content(week),
-            Ui.Button(L.T("Open Report"), () => { center.Dismiss(card); app.ShowWindow("insights"); }, Ui.Kind.Primary, Symbol.DataBarVertical, metrics.Control, fill: true));
+            Ui.Button(L.T("Open Report"), () => { center.Dismiss(card); app.ShowWindow("insights"); }, Ui.Kind.Primary, tall: metrics.Control, fill: true));
         return Raised(new Border { Padding = new(metrics.Padding), Child = body }, metrics.Radius).Sized(Math.Max(metrics.Width, 396));
     }
 
@@ -268,7 +268,7 @@ public sealed class PopupWindow : Window
 
         var dots = card.LeavesByItself() ? Dots(card, center.TimeLeft(card)) : null;
         var time = dots is null && late is null ? null : Ui.Row(10, dots, late);
-        Control actions = isSummary ? Ui.Button(L.T("Show Today"), () => { center.Dismiss(card); app.ShowWindow("today"); }, Ui.Kind.Primary, Symbol.CalendarToday, metrics.Control, fill: true) : Actions(card, metrics.Control);
+        Control actions = isSummary ? Ui.Button(L.T("Show Today"), () => { center.Dismiss(card); app.ShowWindow("today"); }, Ui.Kind.Primary, tall: metrics.Control, fill: true) : Actions(card, metrics.Control);
         Control bottom;
         Action<bool>? reveal = null;
         if (asks) bottom = Ui.Col(compact ? 6 : 10, time, actions);
@@ -312,7 +312,7 @@ public sealed class PopupWindow : Window
         }
         var main = guide is { } kind ? Ui.Button(L.T("Start"), () => app.StartBreak(card, kind), Ui.Kind.Primary, Symbol.Play, height, fill: true) : Ui.Button(L.T("Done"), () => Answer(LogStatus.Completed), Ui.Kind.Primary, Symbol.Checkmark, height, fill: true);
         main.Padding = new(12, 0);
-        var later = Ui.Button(L.T("Later"), () => Answer(LogStatus.Snoozed), Ui.Kind.Quiet, height: height);
+        var later = Ui.Button(L.T("Later"), () => Answer(LogStatus.Snoozed), Ui.Kind.Quiet, tall: height);
         later.Padding = new(13, 0, 5, 0);
         ToolTip.SetTip(later, L.T("Again in %@", Fmt.Duration(card.SnoozeMinutes)));
         Button more = null!;
@@ -435,8 +435,8 @@ public sealed class BreakWindow : Window
         var step = Ui.Text("", 23, FontWeight.SemiBold, Brushes.White);
         const int squares = 20;
         var bar = Ui.Row(5, [.. Enumerable.Range(0, squares).Select(_ => (Control)new Border { Width = 11, Height = 11 })]);
-        var finish = Ui.Button(L.T("I'm Done"), app.FinishBreak, Ui.Kind.Primary, height: 40, dark: true);
-        var leave = Ui.Button(L.T("Not Now"), app.CancelBreak, height: 40, dark: true);
+        var finish = Ui.Button(L.T("I'm Done"), app.FinishBreak, Ui.Kind.Primary);
+        var leave = Ui.Button(L.T("Not Now"), app.CancelBreak, tall: Ui.Tall, dark: true);
         ToolTip.SetTip(leave, app.KeepsReport ? L.T("Close this break. It isn't marked as done.") : L.T("Close this break."));
         var column = Ui.Col(24, stage, number, step, bar, Ui.Row(10, finish, leave), Ui.Text(L.T("Press Esc to stop"), 13, color: soft));
         foreach (var child in column.Children) child.HorizontalAlignment = HorizontalAlignment.Center;

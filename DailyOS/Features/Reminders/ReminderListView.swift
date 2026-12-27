@@ -24,7 +24,7 @@ struct ReminderListView: View {
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
                 PageHeader(title: String(localized: "Reminders"), subtitle: subtitle) {
                     Button { app.newReminder(category: friend?.category) } label: { Label("Add Reminder", systemImage: "plus") }
-                        .buttonStyle(.app(.primary, height: 34))
+                        .buttonStyle(.app(.primary))
                         .help("New Reminder (⌘N)")
                 }
                 FriendTabs(selected: friend)

@@ -23,7 +23,7 @@ public sealed class RemindersPage(AppState app, Friend? friend) : Page(app)
         Avalonia.Automation.AutomationProperties.SetName(box, L.T("Search reminders"));
         box.TextChanged -= Search;
         box.TextChanged += Search;
-        var add = Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft(friend?.Category())), Ui.Kind.Primary, Symbol.Add, 34);
+        var add = Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft(friend?.Category())), Ui.Kind.Primary, Symbol.Add);
         var column = Ui.Col(16, Ui.Header(L.T("Reminders"), friend is null ? $"{L.T("%lld reminders", all.Count)}, {L.T("%lld switched on", all.Count(r => r.IsEnabled))}" : L.T("%lld reminders", all.Count), Ui.Row(10, box, add)), Tabs());
         if (friend is { } one) column.Children.Add(Banner(one));
         list = Ui.Col(0);

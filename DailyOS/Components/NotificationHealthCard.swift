@@ -52,7 +52,7 @@ struct NotificationHealthCard: View {
                 HStack(spacing: DS.Spacing.s) {
                     if let action = health.actionTitle {
                         Button(action) { Task { await app.fixNotifications(health) } }
-                            .buttonStyle(.app(.primary, height: style == .card ? 32 : 28))
+                            .buttonStyle(.app(.primary))
                     }
                     if health == .banners {
                         Button("Not Now") { dismissedBannerTip = true }

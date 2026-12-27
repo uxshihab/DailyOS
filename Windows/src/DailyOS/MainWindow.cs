@@ -126,8 +126,9 @@ public sealed class MainWindow : Window
         void Item(string name, string title, Symbol symbol, Color tint, int count = 0)
         {
             var on = name == here;
-            var row = Ui.Tap(Ui.Bar(Ui.Tile(symbol, tint, 24), Ui.Text(title, 13.5, on ? FontWeight.SemiBold : FontWeight.Medium), counts && count > 0 ? Ui.Text(L.N(count), 12, color: Ui.Secondary) : null, 10), () => Go(name), name: title);
-            (row.Padding, row.CornerRadius, row.Background) = (new(8, 6, 10, 6), new(8), on ? (Ui.Dark ? Ui.Fill(0xFFFFFF, 0.1) : Ui.Fill(0x000000, 0.075)) : Brushes.Transparent);
+            var row = Ui.Tap(Ui.Bar(symbol == Symbol.Checkmark ? Ui.TickTile(tint, 24) : Ui.Tile(symbol, tint, 24), Ui.Text(title, 13.5, on ? FontWeight.SemiBold : FontWeight.Medium), counts && count > 0 ? Ui.Text(L.N(count), 12, color: Ui.Secondary) : null, 10), () => Go(name), name: title);
+            (row.Padding, row.CornerRadius) = (new(8, 6, 10, 6), new(8));
+            Ui.Shade(row, step => Ui.Fill(Ui.Dark ? 0xFFFFFFu : 0x14203Du, (on, step) switch { (true, 0) => 0.1, (true, 1) => 0.13, (true, _) => 0.16, (_, 0) => 0, (_, 1) => 0.055, _ => 0.1 }));
             sidebar.Children.Add(row);
         }
         foreach (var name in Pages)
@@ -176,10 +177,8 @@ public sealed class MainWindow : Window
     /// <summary>Asks before something that can't be undone.</summary>
     public void Confirm(string title, string message, string action, Action confirmed, bool danger = true)
     {
-        var yes = Ui.Button(action, () => { CloseSheet(); confirmed(); }, Ui.Kind.Danger);
-        if (danger) yes.Background = Ui.Fill(0xD13438);
-        if (danger) ((TextBlock)yes.Content!).Foreground = Brushes.White;
-        var no = Ui.Button(L.T("Cancel"), CloseSheet);
+        var yes = Ui.Button(action, () => { CloseSheet(); confirmed(); }, danger ? Ui.Kind.Danger : Ui.Kind.Primary, tall: Ui.Tall);
+        var no = Ui.Button(L.T("Cancel"), CloseSheet, tall: Ui.Tall);
         ShowSheet(new Border { Padding = new(24), Child = Ui.Col(14, Ui.Text(title, 17, FontWeight.SemiBold, wrap: true), Ui.Text(message, 13, color: Ui.Secondary, wrap: true), Right(no, yes)) }, 420);
         no.Focus();
     }

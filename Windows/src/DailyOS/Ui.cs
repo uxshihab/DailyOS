@@ -169,26 +169,40 @@ public static class Ui
             Child = Icon(symbol, size * 0.6, Brushes.White, filled: true),
         };
     }
+    /// <summary>A tick on a solid circle: alone it looks thin beside the other icons, which are solid.</summary>
+    public static Border TickTile(Color tint, double size = 28)
+    {
+        var tile = Tile(Symbol.Checkmark, tint, size);
+        tile.Child = new Panel
+        {
+            Width = size * 0.625, Height = size * 0.625, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Children = { new Border { Background = Brushes.White, CornerRadius = new(size) }, Icon(Symbol.Checkmark, size * 0.42, Fill(tint), filled: true) },
+        };
+        return tile;
+    }
     public static Border Tile(ReminderCategory category, double size = 28) => Tile(IconOf(category), Of(category), size);
     public static Border Tile(Habit habit, double size = 28) => Tile(IconOf(habit.SymbolName), Of(habit.Tint), size);
 
     // Buttons
 
-    /// <summary>One main action is filled, Ink in light mode and Sun in dark mode; the ones beside it are soft,
-    /// small and frequent ones are quiet, and what can't be taken back is red. The same as in the Mac app.</summary>
+    /// <summary>The main one is yellow with dark words, in light and dark mode, and the same size everywhere; only cards
+    /// made smaller or larger in Settings have it smaller or larger too. The ones beside it are soft, small and
+    /// frequent ones are quiet, and what can't be taken back is red. The same as in the Mac app.</summary>
     public enum Kind { Primary, Secondary, Quiet, Danger }
 
     /// <summary>`step`: 0 at rest, 1 pointed at, 2 pressed.</summary>
     static IBrush Back(Kind kind, int step, bool dark) => kind switch
     {
-        Kind.Primary => dark ? Fill(step switch { 0 => 0xFFC21Fu, 1 => 0xFFCF4Du, _ => 0xF2B200u }) : Fill(step switch { 0 => 0x14203Du, 1 => 0x2A3A66u, _ => 0x0A1228u }),
+        Kind.Primary => Fill(step switch { 0 => 0xFFC21Fu, 1 => 0xFFCF4Du, _ => 0xF2B200u }),
         Kind.Danger => dark ? Fill(0xFF6B5E, step switch { 0 => 0.18, 1 => 0.26, _ => 0.34 }) : Fill(step switch { 0 => 0xFDE8E6u, 1 => 0xFAD7D3u, _ => 0xF5C2BDu }),
         Kind.Quiet => Fill(dark ? 0xFFFFFFu : 0x14203Du, step switch { 0 => 0, 1 => 0.07, _ => 0.13 }),
         _ => dark ? Fill(0xFFFFFF, step switch { 0 => 0.13, 1 => 0.19, _ => 0.26 }) : Fill(0x14203D, step switch { 0 => 0.08, 1 => 0.13, _ => 0.19 }),
     };
     static IBrush Words(Kind kind, bool dark) => kind switch
-    { Kind.Primary => dark ? Fill(0x14203D) : Brushes.White, Kind.Danger => dark ? Fill(0xFF9A91) : Fill(0xB3261E), _ => dark ? Brushes.White : Fill(0x14203D) };
+    { Kind.Primary => Fill(0x14203D), Kind.Danger => dark ? Fill(0xFF9A91) : Fill(0xB3261E), _ => dark ? Brushes.White : Fill(0x14203D) };
 
+    /// <summary>Of a main button, and of the ones beside it.</summary>
+    public const double Tall = 36;
     public static double RadiusOf(double height) => Math.Min(height * 0.29, 14);
 
     /// <summary>A button without the theme's look: a rounded box that dims when pointed at or pressed, or has its own colours for that.</summary>
@@ -227,14 +241,16 @@ public static class Ui
         return button;
     }
 
-    /// <summary>`dark` is for a button on a dark picture, whatever the app's own mode.</summary>
-    public static Button Button(string text, Action action, Kind kind = Kind.Secondary, Symbol? icon = null, double height = 32, bool fill = false, bool? dark = null)
+    /// <summary>Without a height, a main button is as tall as all of them and another one fits a row of Settings.
+    /// `dark` is for a button on a dark picture, whatever the app's own mode.</summary>
+    public static Button Button(string text, Action action, Kind kind = Kind.Secondary, Symbol? icon = null, double? tall = null, bool fill = false, bool? dark = null)
     {
+        var height = tall ?? (kind == Kind.Primary ? Tall : 32);
         var isDark = dark ?? Dark;
         var color = Words(kind, isDark);
         var label = Text(text, height >= 40 ? 15 : 13, kind == Kind.Primary ? FontWeight.SemiBold : FontWeight.Medium, color);
         var button = Tap(icon is { } symbol ? Row(7, Icon(symbol, 15, color, kind == Kind.Primary), label) : label, action, name: text);
-        (button.Theme, button.Height, button.CornerRadius, button.Padding) = (colored, height, new(RadiusOf(height)), new(kind == Kind.Quiet ? 10 : height <= 30 ? 11 : 16, 0));
+        (button.Height, button.CornerRadius, button.Padding) = (height, new(RadiusOf(height)), new(kind == Kind.Quiet ? 10 : height <= 30 ? 11 : 16, 0));
         Shade(button, step => Back(kind, step, isDark));
         button.HorizontalContentAlignment = HorizontalAlignment.Center;
         button.HorizontalAlignment = fill ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
@@ -242,9 +258,9 @@ public static class Ui
         return button;
     }
 
-    static void Shade(Button button, Func<int, IBrush> back)
+    public static void Shade(Button button, Func<int, IBrush> back)
     {
-        button.Background = back(0);
+        (button.Theme, button.Background) = (colored, back(0));
         button.PropertyChanged += (_, e) =>
         { if (e.Property == InputElement.IsPointerOverProperty || e.Property == Avalonia.Controls.Button.IsPressedProperty) button.Background = back(button.IsPressed ? 2 : button.IsPointerOver ? 1 : 0); };
     }
@@ -252,7 +268,7 @@ public static class Ui
     public static Button IconButton(Symbol symbol, string tip, Action action, double size = 28, IBrush? color = null, bool filled = false)
     {
         var button = Tap(Icon(symbol, size * 0.57, color ?? Secondary, filled), action, tip);
-        (button.Theme, button.Width, button.Height, button.CornerRadius, button.HorizontalContentAlignment, button.VerticalAlignment) = (colored, size, size, new(RadiusOf(size)), HorizontalAlignment.Center, VerticalAlignment.Center);
+        (button.Width, button.Height, button.CornerRadius, button.HorizontalContentAlignment, button.VerticalAlignment) = (size, size, new(RadiusOf(size)), HorizontalAlignment.Center, VerticalAlignment.Center);
         var isDark = Dark;
         Shade(button, step => Back(Kind.Quiet, step, isDark));
         return button;

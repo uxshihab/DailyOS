@@ -54,10 +54,10 @@ struct BreakView: View {
                 }
                 HStack(spacing: DS.Spacing.m) {
                     Button("I'm Done") { app.finishBreak() }
-                        .buttonStyle(.app(.primary, height: 40))
+                        .buttonStyle(.app(.primary))
                         .keyboardShortcut(.defaultAction)
                     Button("Not Now") { app.cancelBreak() }
-                        .buttonStyle(.app(.secondary, height: 40))
+                        .buttonStyle(.app())
                         .keyboardShortcut(.cancelAction)
                         .help("Close this break.")
                 }

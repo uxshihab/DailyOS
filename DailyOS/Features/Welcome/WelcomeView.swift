@@ -242,7 +242,7 @@ private struct PopupsStep: View {
                 }
                 Spacer(minLength: 0)
                 Button("Show Me") { app.previewPopup() }
-                    .buttonStyle(.app(.primary, height: 36))
+                    .buttonStyle(.app(.primary))
             }
             .padding(14)
             .popupSurface(cornerRadius: DS.Radius.l)

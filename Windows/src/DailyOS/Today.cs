@@ -43,7 +43,7 @@ public sealed class TodayPage(AppState app) : Page(app)
         var greeting = hour switch { >= 5 and < 12 => L.T("Good morning"), >= 12 and < 17 => L.T("Good afternoon"), >= 17 and < 22 => L.T("Good evening"), _ => L.T("Hello") };
         var words = Ui.Col(3, Ui.Text(Fmt.LongDate(Today).ToUpper(L.Culture), 12, FontWeight.SemiBold, ink), Ui.Text(name == "" ? greeting : $"{greeting}, {name}", 28, FontWeight.Bold, ink), Ui.Text(Next(), 15, color: ink));
         (words.HorizontalAlignment, words.VerticalAlignment, words.Margin) = (HorizontalAlignment.Left, VerticalAlignment.Top, new(28, 24, 190, 0));
-        var add = Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft()), Ui.Kind.Primary, Symbol.Add, 34, dark: Ui.Dark || now == DayView.Night); // Ink would be lost in a night sky.
+        var add = Ui.Button(L.T("Add Reminder"), () => Window.EditReminder(null, App.NewDraft()), Ui.Kind.Primary, Symbol.Add);
         (add.HorizontalAlignment, add.VerticalAlignment, add.Margin) = (HorizontalAlignment.Right, VerticalAlignment.Top, new(0, 22, 24, 0));
         return new Panel { Height = height, ClipToBounds = true, Children = { view.Free(), words, add } };
     }
@@ -123,7 +123,7 @@ public sealed class TodayPage(AppState app) : Page(app)
         visits = [.. visits.Where(o => !(o.IsSkipped && o.Date > Now)).OrderBy(o => o.DueDate)];
         int earlier = visits.Count(o => o.DueDate <= Now && !o.IsSilenced(quiet)), ahead = visits.Count(o => o.DueDate > App.Awake && !o.IsSilenced(quiet));
         var head = Ui.Bar(null, Ui.Row(8, Ui.Text(L.T("The day"), 15, FontWeight.SemiBold), Ui.Text(L.T("%lld earlier, %lld to come", earlier, ahead), 13, color: Ui.Secondary)),
-            App.IsPaused ? Ui.Button(L.T("Resume"), App.Resume, height: 28) : Ui.Button(L.T("Quiet for an hour"), () => App.PauseFor(PauseOption.Hour), height: 28));
+            App.IsPaused ? Ui.Button(L.T("Resume"), App.Resume, tall: 28) : Ui.Button(L.T("Quiet for an hour"), () => App.PauseFor(PauseOption.Hour), tall: 28));
 
         double Hour(DateTimeOffset moment) => (moment - Cal.Start(Today)).TotalHours;
         var (first, last) = (visits.Count == 0 ? 7 : Math.Min(7, Math.Floor(Hour(visits[0].DueDate))), visits.Count == 0 ? 23 : Math.Clamp(Math.Ceiling(Hour(visits[^1].DueDate) + 0.5), 23, 24.5));
@@ -194,7 +194,7 @@ public sealed class TodayPage(AppState app) : Page(app)
     }
 
     Control Onboarding() => Ui.Card(Ui.Col(16, Ui.Text(L.T("Welcome to Dayglim"), 20, FontWeight.SemiBold), Ui.Text(L.T("Gentle reminders for water, movement, meals, rest and focus. Start with a recommended set or build your own."), 14, color: Ui.Secondary, wrap: true),
-        Ui.Row(8, Ui.Button(L.T("Add Recommended Reminders"), App.AddRecommended, Ui.Kind.Primary, Symbol.Sparkle, 34), Ui.Button(L.T("Create Your Own"), () => Window.EditReminder(null, App.NewDraft()), height: 34)), Ui.Line(), Ui.Caption(L.T("Or look at ideas for one thing")),
+        Ui.Row(8, Ui.Button(L.T("Add Recommended Reminders"), App.AddRecommended, Ui.Kind.Primary, Symbol.Sparkle), Ui.Button(L.T("Create Your Own"), () => Window.EditReminder(null, App.NewDraft()), tall: Ui.Tall)), Ui.Line(), Ui.Caption(L.T("Or look at ideas for one thing")),
         Ui.Tiled(190, 10, Friends.All.Select(f => { var tap = Ui.Tap(Ui.Bar(Pictures.Scene(f, 40), Ui.Col(1, Ui.Head(f.Title()), Ui.Caption(L.T("%lld ideas", f.Ideas().Count()))), null), () => Window.Go(f.Raw()), name: f.Title()); tap.Padding = new(8); return (Control)tap; }))), 24);
 }
 
@@ -221,7 +221,7 @@ public static class FriendMenu
         Line();
         var list = Ui.Col(10, [.. day.Reminders.OrderBy(r => r.Schedule.FirstMinute).Select(r =>
         {
-            var edit = Ui.Button(L.T("Edit"), () => Run(() => app.Window!.EditReminder(r, new(r))), Ui.Kind.Quiet, height: 28);
+            var edit = Ui.Button(L.T("Edit"), () => Run(() => app.Window!.EditReminder(r, new(r))), Ui.Kind.Quiet, tall: 28);
             Avalonia.Automation.AutomationProperties.SetName(edit, $"{L.T("Edit")}: {r.Title}");
             var words = Ui.Col(1, Ui.Text(r.Title, 13.5, FontWeight.Medium), Ui.Caption(r.IsEnabled ? r.Schedule.Summary() : L.T("Switched off")));
             words.Opacity = r.IsEnabled ? 1 : 0.6;
@@ -242,7 +242,7 @@ public static class FriendMenu
         {
             var choices = Ui.Row(5, [.. new[] { 10, 30, 60 }.Select(minutes =>
             {
-                var chip = Ui.Button(Fmt.Duration(minutes), () => Run(() => app.Postpone(next, minutes)), height: 26);
+                var chip = Ui.Button(Fmt.Duration(minutes), () => Run(() => app.Postpone(next, minutes)), tall: 26);
                 (chip.Padding, ((TextBlock)chip.Content!).FontSize) = (new(9, 0), 12);
                 Avalonia.Automation.AutomationProperties.SetName(chip, L.T("%@ later", Fmt.Duration(minutes)));
                 return (Control)chip;
