@@ -105,9 +105,9 @@ public static class Planner
 {
     public const int HorizonDays = 7, Limit = 60;
 
-    public static List<Planned> Plan(IEnumerable<Reminder> reminders, IReadOnlySet<string> handled, QuietHours quiet, DateTimeOffset now) =>
+    public static List<Planned> Plan(IEnumerable<Reminder> reminders, IReadOnlySet<string> handled, QuietHours quiet, DateTimeOffset now, Func<Reminder, DateOnly, bool>? isOff = null) =>
         [.. reminders.Where(r => r.IsEnabled)
-            .SelectMany(r => r.Schedule.Between(now, now.AddDays(HorizonDays)).Select(date => new Planned(r.Uuid, date)))
+            .SelectMany(r => r.Schedule.Between(now, now.AddDays(HorizonDays)).Where(date => isOff?.Invoke(r, Cal.Day(date)) != true).Select(date => new Planned(r.Uuid, date)))
             .Where(p => p.Date > now && !quiet.Contains(p.Date) && !handled.Contains(OccurrenceKey.Make(p.Reminder, p.Date)))
             .OrderBy(p => p.Date).ThenBy(p => p.Reminder).Take(Limit)];
 }

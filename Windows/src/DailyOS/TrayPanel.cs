@@ -8,8 +8,7 @@ using FluentIcons.Common;
 
 namespace DailyOS;
 
-/// <summary>What opens from the tray icon: today's progress, how long until the next reminder,
-/// the rest of the day, and quick habit check-ins.</summary>
+/// <summary>What opens from the tray icon: who comes next and when, who has the day off, what's coming up, and quiet for a while.</summary>
 public sealed class TrayPanel : Window
 {
     readonly AppState app;
@@ -17,7 +16,7 @@ public sealed class TrayPanel : Window
     public TrayPanel(AppState app)
     {
         this.app = app;
-        (Title, Width, SizeToContent, WindowDecorations, ShowInTaskbar, Topmost, CanResize) = ("DailyOS", 384, SizeToContent.Height, WindowDecorations.None, false, true, false);
+        (Title, Width, SizeToContent, WindowDecorations, ShowInTaskbar, Topmost, CanResize) = ("DailyOS", 364, SizeToContent.Height, WindowDecorations.None, false, true, false);
         (Background, TransparencyLevelHint) = (Brushes.Transparent, [WindowTransparencyLevel.Transparent]);
         Build();
         app.Changed += Build;
@@ -44,50 +43,87 @@ public sealed class TrayPanel : Window
 
     void Go(string? page) { Close(); app.ShowWindow(page); }
 
+    PixelView? view;
+    DayView shown;
+
     void Build()
     {
         var now = app.Now;
         var today = Cal.Day(now);
         var quiet = app.Prefs.QuietHours;
         var all = app.Store.Occurrences(today);
-        var status = DayStatus.Of(all, quiet, now);
-        var queue = all.Where(o => !o.IsResolved && o.DueDate > now).OrderBy(o => o.DueDate).ToList();
-        var next = queue.FirstOrDefault(o => !o.IsSilenced(quiet)) ?? queue.FirstOrDefault();
-        var later = queue.Where(o => o != next).ToList();
+        var friends = FriendDay.Of(app.Store.Reminders, all, app.OffToday);
+        var coming = app.Upcoming(120);
+        // After the next one, whoever else is coming. With only one reminder, its next times.
+        var others = coming.Skip(app.IsPaused || app.QuietText is not null ? 0 : 1).DistinctBy(o => o.Reminder.Uuid).Where(o => app.IsPaused || app.QuietText is not null || o.Reminder != coming[0].Reminder).ToList();
+        if (others.Count < 2) others = [.. coming.Skip(1)];
 
-        var title = status.Total == 0 ? L.T("No reminders today") : status.IsAllDone ? L.T("All %lld done", status.Total) : L.T("%lld of %lld done", status.Completed, status.Total);
-        var ring = Ring.With(status.Progress, 48, 5, Ui.Accent, Ui.Text(Fmt.Percent(status.Progress), 11, FontWeight.Bold));
-        if (status.Total == 0) ring.Opacity = 0.4;
-        var header = Ui.Bar(null, Ui.Col(3, Ui.Text(title, 20, FontWeight.Bold), Ui.Caption(Fmt.LongDate(today)), app.IsPaused ? null : Presence.Line(app)), ring);
+        var sight = app.IsPaused ? DayView.Rain : Views.At(now);
+        if (view is null || shown != sight) { (shown, view) = (sight, Pictures.View(app, sight)); (view.Height, view.VerticalAlignment) = (104, VerticalAlignment.Top); }
+        view.Plays = app.CanAnimate;
 
-        var body = Ui.Col(18, Parts.Stopped(app), app.Store.Reminders.Count == 0 ? Welcome() : next is not null ? NextCard(next, now, quiet) : AllClear(status));
-        if (later.Count > 0)
+        string At(DateTimeOffset moment) => Cal.Day(moment) == today ? Fmt.Time(moment) : Cal.Day(moment) == today.AddDays(1) ? L.T("Tomorrow, %@", Fmt.Time(moment)) : $"{Fmt.ShortDate(Cal.Day(moment))}, {Fmt.Time(moment)}";
+        var none = app.Store.Reminders.Count == 0;
+        var (title, detail) = none ? (L.T("Welcome to DailyOS"), L.T("Add a starter set of reminders for water, breaks, posture and rest, or create your own."))
+            : !app.Prefs.Flag("notificationsEnabled") ? (L.T("Reminders are turned off"), L.T("No popups for now"))
+            : app.IsPaused ? (app.PausedUntil == Cal.End(today) ? L.T("Quiet until tomorrow") : L.T("Quiet until %@", Fmt.Time(app.PausedUntil!.Value)), L.T("Nothing pops up before then."))
+            : app.Hold is { } hold ? (L.T("Reminders on hold %@", hold.Phrase()), L.T("They come when you're free."))
+            : app.QuietText is { } hours ? (hours, L.T("Nothing pops up before then."))
+            : coming is [var next, ..] && Cal.Day(next.DueDate) == today ? (next.Reminder.Title, L.T("in %@, at %@", Fmt.Until(now, next.DueDate), Fmt.Time(next.DueDate))) : (L.T("That's everyone for today"), L.T("The next one comes %@.", coming.Count == 0 ? L.T("in a while") : At(coming[0].DueDate)));
+        var body = Ui.Col(13, new Border { Padding = new(4, 0), Child = Ui.Col(2, Ui.Text(title, 17.5, FontWeight.SemiBold, wrap: true, lines: 2), Ui.Text(detail, 13, color: Ui.Secondary, wrap: true)) });
+        if (none) body.Children.Add(Ui.Row(8, Ui.Button(L.T("Add Recommended"), app.AddRecommended, Ui.Kind.Primary, Symbol.Sparkle), Ui.Button(L.T("Create Your Own"), New)));
+        else if (!app.Prefs.Flag("notificationsEnabled")) body.Children.Add(Wide(L.T("Turn On"), () => { app.Prefs.Set("notificationsEnabled", true); app.Plan(); }));
+        else if (app.IsPaused) body.Children.Add(Wide(L.T("Resume now"), app.Resume));
+        else if (app.QuietText is not null) body.Children.Add(Wide(L.T("Turn off quiet hours"), app.TurnOffQuietHours));
+
+        if (!none)
         {
-            var rows = Ui.Col(2, Ui.Head(L.T("Later today"), 13));
-            foreach (var o in later.Take(3))
-                rows.Children.Add(new Border { Padding = new(0, 4), Background = Brushes.Transparent, Child = Ui.Bar(Ui.Tile(o.Reminder.Kind, 28), Ui.Text(o.Reminder.Title, 13), Ui.Row(5, Parts.Moon(app, o), Ui.Caption(Fmt.Time(o.DueDate))), 10) });
-            if (later.Count > 3) rows.Children.Add(More(L.T("%lld more today", later.Count - 3), "today"));
-            body.Children.Add(rows);
+            body.Children.Add(Ui.Columns(4, [.. friends.Select(d => Small(d))]));
+            // For those who keep a report: the last few, to answer after they've left.
+            var asked = !app.KeepsReport ? [] : all.Where(o => o.Date <= now && !o.IsSilenced(quiet) && !o.IsSkipped).Reverse().Take(3).ToList();
+            if (asked.Count > 0) body.Children.Add(Box(L.T("Did you do these?"), asked.Select(o => Line(o, Fmt.Time(o.Date), Ui.Check(o.IsDone, Ui.Hex(0x2F9E57), () => app.Toggle(o))))));
+            if (others.Count > 0) body.Children.Add(Box(app.IsPaused || app.QuietText is not null ? L.T("After that") : L.T("Coming up"), others.Take(asked.Count > 0 ? 2 : 3).Select(o => Line(o, At(o.DueDate), null))));
+            if (!app.IsPaused && app.Prefs.Flag("notificationsEnabled"))
+                body.Children.Add(new Border { Padding = new(4, 0), Child = Ui.Row(7, Ui.Text(L.T("Quiet for"), 13), Rest(L.T("30 min"), PauseOption.HalfHour), Rest(L.T("1 hour"), PauseOption.Hour), Rest(L.T("Rest of today"), PauseOption.UntilTomorrow)) });
         }
-        var habits = app.Store.Habits.Where(h => !h.IsArchived).Select(h => (Habit: h, Progress: app.Store.Progress(h))).Where(h => h.Progress.IsScheduled(today)).ToList();
-        if (habits.Count > 0)
-            body.Children.Add(Ui.Col(8, Ui.Bar(null, Ui.Head(L.T("Habits"), 13), Ui.Caption(L.T("%lld of %lld", habits.Count(h => h.Progress.IsComplete(today)), habits.Count))),
-                Ui.Tiled(150, 8, habits.Take(4).Select(h => HabitChip(h.Habit, h.Progress, today))), habits.Count > 4 ? More(L.T("%lld more habits", habits.Count - 4), "habits") : null));
 
-        var pause = Ui.IconButton(app.IsPaused ? Symbol.PlayCircle : Symbol.PauseCircle, app.IsPaused ? L.T("Reminders are paused") : L.T("Pause reminders"), () => { }, 30, app.IsPaused ? Ui.AccentFill : Ui.Secondary);
-        pause.Click += (_, _) => OpenMenu(pause, app.PauseEntries());
-        var gear = Ui.IconButton(Symbol.Settings, L.T("Settings and Quit"), () => { }, 30);
+        var gear = Ui.IconButton(Symbol.Settings, L.T("Settings and Quit"), () => { }, 30, Ui.Primary);
         gear.Click += (_, _) => OpenMenu(gear, [new(L.T("Settings…"), () => Go("settings"), Symbol.Settings), Ui.MenuEntry.Divider, new(L.T("Quit DailyOS"), app.Quit, Symbol.Power)]);
-        var footer = Ui.Bar(Ui.Button(L.T("New Reminder"), () => { Go(null); app.Window!.EditReminder(null, app.NewDraft()); }, Ui.Kind.Quiet, Symbol.Add, 30), new Panel(), Ui.Row(2, Ui.Button(L.T("Open DailyOS"), () => Go(null), Ui.Kind.Quiet, height: 30), pause, gear));
+        var open = Ui.Button(L.T("Open DailyOS"), () => Go(null), Ui.Kind.Quiet, height: 30);
+        ((TextBlock)open.Content!).FontWeight = FontWeight.SemiBold;
+        var footer = Ui.Bar(open, new Panel(), Ui.Row(4, Ui.IconButton(Symbol.Add, L.T("New Reminder"), New, 30, Ui.Primary), gear));
 
         var dock = new DockPanel();
-        var top = new Border { Padding = new(20, 18, 20, 14), Child = header };
-        var bottom = new Border { Padding = new(12, 9), Background = Ui.Subtle, Child = footer };
-        DockPanel.SetDock(top, Dock.Top);
+        var bottom = new Border { Padding = new(8, 7, 10, 7), Background = Ui.Subtle, Child = footer };
+        DockPanel.SetDock(view, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
-        dock.Children.AddRange([top, bottom, new ScrollViewer { Content = new Border { Padding = new(16, 2, 16, 18), Child = body } }]);
-        Content = new Border { Margin = new(12), CornerRadius = new(12), ClipToBounds = true, Background = Ui.Page, BorderBrush = Ui.CardLine, BorderThickness = new(1), Child = dock };
+        dock.Children.AddRange([view.Free(), bottom, new ScrollViewer { Content = new Border { Padding = new(13, 14, 13, 14), Child = body } }]);
+        Content = new Border { Margin = new(12), CornerRadius = new(14), ClipToBounds = true, Background = Ui.Page, BorderBrush = Ui.CardLine, BorderThickness = new(1), Child = dock };
     }
+
+    void New() { Go(null); app.Window!.EditReminder(null, app.NewDraft()); }
+
+    static Button Wide(string text, Action action) { var button = Ui.Button(text, action, Ui.Kind.Primary, height: 38, fill: true); button.CornerRadius = new(10); return button; }
+    Button Rest(string text, PauseOption option) { var button = Ui.Button(text, () => app.PauseFor(option), height: 30); (button.CornerRadius, button.Padding) = (new(9), new(11, 0)); return button; }
+
+    /// <summary>A friend's picture gives them the day off, or calls them back.</summary>
+    Control Small(FriendDay day)
+    {
+        var isOn = day.HasReminders && !day.IsOff && !app.IsPaused;
+        var picture = Pictures.Scene(day.Friend, 42, 11);
+        (picture.Opacity, picture.HorizontalAlignment) = (isOn ? 1 : 0.42, HorizontalAlignment.Center);
+        var name = Ui.Text(day.Friend.Title(), 11, FontWeight.Medium, day.IsOff ? Ui.Secondary : null);
+        name.HorizontalAlignment = HorizontalAlignment.Center;
+        if (day.IsOff) name.TextDecorations = TextDecorations.Strikethrough;
+        return Ui.Tap(Ui.Col(5, picture, name), () => { if (day.HasReminders) app.SetOff(day.Friend, !day.IsOff); else Go(day.Friend.Raw()); },
+            !day.HasReminders ? L.T("No reminders") : day.IsOff ? L.T("Off for today. Click to bring them back.") : L.T("Click to give them the day off."), day.Friend.Title());
+    }
+
+    static Control Box(string title, IEnumerable<Control> rows)
+    { var card = Ui.Card(Ui.Col(2, [Ui.Text(title, 12.5, FontWeight.SemiBold, Ui.Secondary), .. rows])); (card.Padding, card.CornerRadius) = (new(13, 10, 13, 7), new(11)); return card; }
+
+    static Control Line(Occurrence o, string time, Control? right)
+    { var row = Ui.Bar(new Border { Width = 26, Child = Pictures.Icon(o.Reminder.Who(), 1.75) }, Ui.Text(o.Reminder.Title, 13.5, FontWeight.Medium), Ui.Row(4, Ui.Text(time, 13, color: Ui.Secondary), right), 9); row.Height = 34; return row; }
 
     public void OpenMenu(Control at, IEnumerable<Ui.MenuEntry> entries)
     {
@@ -98,34 +134,4 @@ public sealed class TrayPanel : Window
         menu.ShowAt(at);
     }
 
-    Control More(string text, string page) => Ui.Tap(Ui.Text(text, 12, FontWeight.Medium, Ui.AccentFill), () => Go(page), name: text);
-
-    Control NextCard(Occurrence o, DateTimeOffset now, QuietHours quiet)
-    {
-        var acts = o.CanAct(now);
-        var time = Fmt.Time(o.DueDate);
-        Control countdown = o.IsSilenced(quiet) ? Ui.Row(5, Ui.Icon(Symbol.WeatherMoon, 14, Ui.Secondary, true), Ui.Text(L.T("Quiet hours"), 13, FontWeight.SemiBold, Ui.Secondary)) : Ui.Text(Fmt.Countdown(now, o.DueDate), 17, FontWeight.Bold);
-        var row = Ui.Bar(Ui.Tile(o.Reminder.Kind, 44), Ui.Col(2, Ui.Text(o.Reminder.Title, 15, FontWeight.SemiBold, wrap: true, lines: 2), Ui.Caption(o.SnoozedUntil is null ? L.T("Up next · %@", time) : L.T("Snoozed until %@", time))), countdown);
-        // Done, Snooze and Skip come with the popup when it's due; one that was due before and is snoozed has them here.
-        return Glow.Card(Glow.For(o.Reminder.Kind, acts ? 1 : 0.5), Ui.Col(14, row, acts ? PopupWindow.Actions(app, o.Reminder.SnoozeMinutes, 36, null, () => app.Complete(o.Reminder, o.Date), m => app.Snooze(o.Reminder, o.Date, m), () => app.Skip(o.Reminder, o.Date)) : null), 18, 14);
-    }
-
-    static Control AllClear(DayStatus status) => Glow.Card(status.IsAllDone ? Glow.For(ReminderCategory.Nutrition, 0.6) : Glow.Brand(0.6),
-        Ui.Bar(Ui.Icon(status.Total == 0 ? Symbol.Calendar : status.IsAllDone ? Symbol.CheckmarkCircle : Symbol.WeatherMoon, 28, status.IsAllDone ? Ui.Green : Ui.Secondary, true),
-            Ui.Col(2, Ui.Head(status.Total == 0 ? L.T("Nothing scheduled today") : status.IsAllDone ? L.T("All done for today") : L.T("No more reminders today"), 15), Ui.Caption(status.Total == 0 ? L.T("Enjoy the free day.") : L.T("%lld of %lld reminders completed.", status.Completed, status.Total))), null), 18, 18);
-
-    Control Welcome() => Ui.Col(9, Ui.Head(L.T("Welcome to DailyOS"), 15), Ui.Text(L.T("Add a starter set of reminders for water, breaks, posture and rest, or create your own."), 13, color: Ui.Secondary, wrap: true),
-        Ui.Row(8, Ui.Button(L.T("Add Recommended"), app.AddRecommended, Ui.Kind.Primary, Symbol.Sparkle), Ui.Button(L.T("Create Your Own"), () => { Go(null); app.Window!.EditReminder(null, app.NewDraft()); })));
-
-    Control HabitChip(Habit habit, HabitProgress progress, DateOnly today)
-    {
-        var (count, done) = (progress.Count(today), progress.IsComplete(today));
-        var tint = Ui.Fill(Ui.Of(habit.Tint));
-        var counts = habit.TargetCount > 1 && !done;
-        var chip = Ui.Tap(Ui.Bar(new Border { Width = 24, Height = 24, CornerRadius = new(12), Background = done ? tint : Ui.Fill(Ui.Of(habit.Tint), 0.15), Child = Ui.Icon(Ui.IconOf(habit.SymbolName), 14, done ? Brushes.White : tint, true) }, Ui.Text(habit.Name, 12, FontWeight.Medium),
-                done ? Ui.Icon(Symbol.Checkmark, 14, tint, true) : counts ? Ui.Caption($"{L.N(count)}/{L.N(habit.TargetCount)}") : null, 8), () => { if (counts) app.Store.SetCount(habit, today, count + 1); else app.Store.Toggle(habit, today); },
-            counts ? L.T("Add one %@", habit.UnitLabel) : done ? L.T("Mark as not done") : L.T("Mark as done"), $"{habit.Name}, {(done ? L.T("done") : L.T("%lld of %lld", count, habit.TargetCount))}");
-        (chip.Padding, chip.CornerRadius, chip.Background, chip.BorderBrush, chip.BorderThickness) = (new(10, 9), new(10), Ui.CardFill, Ui.CardLine, new(1));
-        return chip;
-    }
 }

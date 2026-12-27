@@ -1,7 +1,7 @@
 import Foundation
 
 /// The last seven days at a glance: how much got done, compared with the week before, the
-/// longest habit streak and what was missed most.
+/// longest habit streak and what was left blank most.
 struct WeeklySummary: Equatable {
     struct Day: Equatable, Identifiable {
         let day: Date
@@ -64,7 +64,7 @@ struct WeeklySummary: Equatable {
     }
 
     var missedText: String? {
-        missedMost.map { String(localized: "Missed most: \($0.title), \(Formatters.number($0.count)) times") }
+        missedMost.map { String(localized: "Most often left blank: \($0.title), \(Formatters.number($0.count)) times") }
     }
 
     /// Everything in a sentence or two, for a macOS notification or VoiceOver.

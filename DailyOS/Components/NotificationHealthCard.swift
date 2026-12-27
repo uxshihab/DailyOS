@@ -65,7 +65,7 @@ struct NotificationHealthCard: View {
         }
         .padding(style == .card ? DS.Spacing.l : DS.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glowCard(health.isBlocking ? .warning : .brand)
+        .popupSurface(cornerRadius: DS.Radius.l)
         .accessibilityElement(children: .contain)
     }
 }

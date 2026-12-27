@@ -48,7 +48,7 @@ public class UiTests
         // Without a title it can't be added.
         Assert.False(window.GetVisualDescendants().OfType<Button>().Last(b => Name(b) == "Add Reminder").IsEffectivelyEnabled);
         Type(window, "Title", "Water the plants");
-        Press(window, "Sleep & Rest");
+        Press(window, "Sleep");
         Press(window, "Add Reminder");
         var added = Assert.Single(app.Store.Reminders);
         Assert.Equal(("Water the plants", ReminderCategory.Sleep), (added.Title, added.Kind));
@@ -90,13 +90,16 @@ public class UiTests
         Assert.True(app.Store.Progress(habit).IsComplete(Cal.Day(app.Now)));
     }, samples: false);
 
+    static PopupCard Card(AppState app, int minutes, bool waits = false)
+    { var r = app.Store.Reminders.First(r => r.Kind == ReminderCategory.Hydration); return new() { Reminder = r.Uuid, Occurrence = app.Now.AddMinutes(-minutes), Title = r.Title, Category = r.Kind, Animation = AlertAnimation.None, WaitsForAnswer = waits }; }
+
     [Fact] public Task ThePopupsButtonsAnswerItsReminder() => On(app =>
     {
+        app.Prefs.Set("keepReport", true);
         var reminder = app.Store.Reminders.First(r => r.Kind == ReminderCategory.Hydration);
-        PopupCard Card(int minutes) => new() { Reminder = reminder.Uuid, Occurrence = app.Now.AddMinutes(-minutes), Title = reminder.Title, Category = reminder.Kind, Animation = AlertAnimation.None };
-        foreach (var (button, minutes, resolved) in new[] { ("Done", 1, true), ("Skip", 2, true), ("Snooze", 3, false) })
+        foreach (var (button, minutes, resolved) in new[] { ("Done", 1, true), ("Later", 3, false) })
         {
-            var card = Card(minutes);
+            var card = Card(app, minutes);
             Assert.True(app.Popups.Present(card));
             Settle();
             Press(app.Popups.Window!, button);
@@ -104,6 +107,107 @@ public class UiTests
             Assert.Equal(resolved, app.Store.IsResolved(reminder.Uuid, card.Occurrence));
         }
         Assert.Contains(app.Popups.Queue.Pending, i => i.Id.StartsWith(PopupItem.SnoozePrefix));
+        // Skip is behind the arrow.
+        var skipped = Card(app, 5);
+        app.Popups.Present(skipped);
+        Settle();
+        Press(app.Popups.Window!, "Other times, skip and pause");
+        Ui.LastMenu!.Items.OfType<MenuItem>().First(m => m.Header as string == "Skip").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Ui.LastMenu.Hide();
+        Assert.True(app.Store.IsResolved(reminder.Uuid, skipped.Occurrence));
+    });
+
+    sealed class Hand : Platform { public (int, int) At; public override (int X, int Y) Pointer => At; }
+
+    [Fact] public Task ACardLeavesByItselfUnlessPointedAtOrWaiting() => On(app =>
+    {
+        var before = Platform.Current;
+        var hand = new Hand();
+        Platform.Current = hand;
+        try
+        {
+            app.Popups.Present(Card(app, 1));
+            Settle();
+            var window = app.Popups.Window!;
+            // Nothing to press, until someone points at it.
+            Assert.DoesNotContain(Buttons(window), b => Name(b) == "Done");
+            app.Popups.Pass(4.9);
+            Assert.Single(app.Popups.Cards);
+            // A pointer that was resting there doesn't hold it. One that moves over it does.
+            window.MouseMove(new(200, 80));
+            Settle();
+            Assert.False(window.IsHeld);
+            hand.At = (200, 81);
+            window.MouseMove(new(200, 81));
+            Settle();
+            Assert.True(window.IsHeld);
+            Assert.Contains(Buttons(window), b => Name(b) == "Done");
+            app.Popups.Pass(60);
+            Assert.Single(app.Popups.Cards);
+            window.MouseMove(new(1, 1));
+            Settle();
+            app.Popups.Pass(0.2);
+            Assert.Empty(app.Popups.Cards);
+            Assert.Null(app.Popups.Window);
+            Assert.DoesNotContain(app.Store.Logs, l => l.Occurrence > app.Now.AddMinutes(-1.5)); // Nothing was written down.
+
+            app.Popups.Present(Card(app, 1, waits: true));
+            Settle();
+            app.Popups.Pass(600);
+            Assert.Single(app.Popups.Cards);
+            Press(app.Popups.Window!, "Done");
+            Assert.Empty(app.Popups.Cards);
+        }
+        finally { Platform.Current = before; }
+    });
+
+    [Fact] public Task AnsweringStaysOnForThoseWhoDidAndIsOffForSomeoneNew() => On(app =>
+    {
+        Assert.False(app.KeepsReport);
+        Assert.DoesNotContain(Buttons(app.Window!), b => Name(b) == "Report");
+        app.ChooseHowToRemind(); // The examples come with four weeks of answers.
+        Settle();
+        Assert.True(app.KeepsReport);
+        app.Window!.Go("today");
+        Settle();
+        Press(app.Window, "Got It");
+        Assert.DoesNotContain(Buttons(app.Window), b => Name(b) == "Got It");
+        Press(app.Window, "Report");
+        Assert.Equal("insights", app.Window.PageName);
+        Press(app.Window, "Settings");
+        Press(app.Window, "Just remind me");
+        Assert.False(app.KeepsReport);
+        app.ChooseHowToRemind(); // Asked only once.
+        Assert.False(app.KeepsReport);
+        app.Window.Go("insights");
+        Assert.Equal("today", app.Window.PageName);
+    });
+
+    [Fact] public Task AFriendCanHaveTheDayOff() => On(app =>
+    {
+        app.Prefs.Set("waitWhileTyping", false);
+        bool Comes() => app.Popups.Queue.Pending.Any(i => i.Reminder is { } id && app.Store.Reminder(id)!.Who() == Friend.Water && Cal.Day(i.FireDate) == Cal.Day(app.Now));
+        app.Store.Save(new ReminderDraft { Title = "Water all day", Schedule = new() { Kind = RepeatKind.Interval, IntervalMinutes = 15, WindowStart = 0, WindowEnd = 1439 } }, null);
+        var late = Cal.MinuteOfDay(app.Now) >= 1425; // Nothing is left of today.
+        Assert.True(Comes() || late);
+        app.SetOff(Friend.Water, true);
+        Assert.False(Comes());
+        Assert.DoesNotContain(app.Upcoming(400), o => o.Reminder.Who() == Friend.Water && Cal.Day(o.DueDate) == Cal.Day(app.Now));
+        app.SetOff(Friend.Water, false);
+        Assert.True(Comes() || late);
+    });
+
+    [Fact] public Task TheNextOneCanBeMovedOrSkippedAndBroughtBack() => On(app =>
+    {
+        var first = app.Upcoming(1)[0];
+        app.Postpone(first, 30);
+        var moved = app.Upcoming(400).First(o => o.Key == first.Key);
+        Assert.Equal(first.DueDate.AddMinutes(30), moved.DueDate);
+        Assert.Contains(app.Popups.Queue.Pending, i => i.FireDate == moved.DueDate && i.Reminder == first.Reminder.Uuid);
+        app.SkipNext(moved);
+        Assert.DoesNotContain(app.Upcoming(400), o => o.Key == first.Key);
+        app.Undo(first.Reminder, first.Date);
+        Assert.Contains(app.Upcoming(400), o => o.Key == first.Key && o.DueDate == first.DueDate);
     });
 
     [Fact] public Task ADueReminderPopsUpOnItsOwnButNotWhilePausedOrInQuietHours() => On(app =>
@@ -125,7 +229,7 @@ public class UiTests
 
     [Fact] public Task TheTrayIconIsARealIconFileWithEverySize() => session.Dispatch(() =>
     {
-        var bytes = App.TrayIconFile(0.4, false, false).ToArray();
+        var bytes = App.TrayIconFile(Friend.Water, false).ToArray();
         Assert.Equal([0, 0, 1, 0, 7, 0], bytes[..6]);
         for (var i = 0; i < 7; i++)
         {
@@ -159,7 +263,9 @@ public class UiTests
     /// since the second time is when leftovers of the first get in the way. Menus are opened and every entry chosen.</summary>
     static int UseEverything(AppState app, Func<Visual?> open)
     {
-        static List<Control> Controls(Visual root) => [.. root.GetVisualDescendants().OfType<Control>().Where(c => c is Button or ComboBox or TextBox or CheckBox or RadioButton or ToggleSwitch or TimePicker or CalendarDatePicker or Slider
+        // A schedule has a hundred of the same kind; the first few will do.
+        static List<Control> Controls(Visual root) { var alike = 0; return [.. All(root).Where(c => c.Parent is not Placed || alike++ < 5)]; }
+        static List<Control> All(Visual root) => [.. root.GetVisualDescendants().OfType<Control>().Where(c => c is Button or ComboBox or TextBox or CheckBox or RadioButton or ToggleSwitch or TimePicker or CalendarDatePicker or Slider
             && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.TemplatedParent is null && (c is not Button || c is Avalonia.Controls.Primitives.ToggleButton || Name((Button)c) is { } name && !leave.Contains(name)))];
         var used = 0;
         void Use(Control control, int menuEntry)
@@ -218,7 +324,25 @@ public class UiTests
     };
 
     [Theory, InlineData("today"), InlineData("habits"), InlineData("schedule"), InlineData("insights"), InlineData("reminders"), InlineData("sleep"), InlineData("settings")]
-    public Task EverythingOnThePageWorks(string page) => On(app => Assert.True(UseEverything(app, Page(app, page)) > 15));
+    public Task EverythingOnThePageWorks(string page) => On(app => { app.Prefs.Set("keepReport", true); Assert.True(UseEverything(app, Page(app, page)) > 15); });
+
+    [Theory, InlineData("today"), InlineData("schedule"), InlineData("other")]
+    public Task EverythingWorksWithoutAReport(string page) => On(app => Assert.True(UseEverything(app, Page(app, page)) > 12));
+
+    [Fact] public Task EverythingAFriendsCardOpensWorks() => On(app =>
+    {
+        foreach (var friend in Friends.All)
+            UseEverything(app, () =>
+            {
+                app.ShowWindow("today");
+                app.Window!.CloseSheet();
+                Settle();
+                var card = Buttons(app.Window).First(b => Name(b)!.StartsWith(friend.Title() + ", "));
+                card.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                return FriendMenu.Last?.Content as Visual;
+            });
+    });
 
     [Fact] public Task EverythingInTheReminderEditorWorks() => On(app =>
     {
@@ -241,6 +365,7 @@ public class UiTests
 
     [Fact] public Task EverythingInThePanelAndPopupsWorks() => On(app =>
     {
+        app.Prefs.Set("keepReport", true);
         UseEverything(app, () => { app.Panel?.Close(); Thread.Sleep(320); app.TogglePanel(); Settle(); return app.Panel; });
         UseEverything(app, () => { app.Preview(quietly: true); app.ShowWeeklyNow(); Settle(); return app.Popups.Window; });
     });

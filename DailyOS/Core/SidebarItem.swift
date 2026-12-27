@@ -2,48 +2,52 @@ import Foundation
 
 enum SidebarItem: Hashable, Identifiable {
     case today
-    case habits
+    case reminders
     case schedule
+    case habits
+    /// The report. Links and Shortcuts have always called it "insights".
     case insights
     case settings
-    case allReminders
-    case category(ReminderCategory)
+    /// One friend's reminders, inside Reminders.
+    case friend(Friend)
 
-    static let primary: [SidebarItem] = [.today, .habits, .schedule, .insights, .settings]
+    /// The report is only there for those who keep one.
+    static func primary(withReport: Bool) -> [SidebarItem] {
+        withReport ? [.today, .reminders, .schedule, .habits, .insights, .settings] : [.today, .reminders, .schedule, .habits, .settings]
+    }
 
     var id: String {
         switch self {
         case .today: "today"
-        case .habits: "habits"
+        case .reminders: "reminders"
         case .schedule: "schedule"
+        case .habits: "habits"
         case .insights: "insights"
         case .settings: "settings"
-        case .allReminders: "allReminders"
-        case .category(let category): "category.\(category.rawValue)"
+        case .friend(let friend): "friend.\(friend.name)"
         }
     }
 
     var title: String {
         switch self {
         case .today: String(localized: "Today")
-        case .habits: String(localized: "Habits")
+        case .reminders: String(localized: "Reminders")
         case .schedule: String(localized: "Schedule")
-        case .insights: String(localized: "Insights")
+        case .habits: String(localized: "Habits")
+        case .insights: String(localized: "Report")
         case .settings: String(localized: "Settings")
-        case .allReminders: String(localized: "All Reminders")
-        case .category(let category): category.title
+        case .friend(let friend): friend.title
         }
     }
 
     var symbolName: String {
         switch self {
         case .today: "sun.max.fill"
-        case .habits: "checkmark"
+        case .reminders, .friend: "bell.fill"
         case .schedule: "calendar"
+        case .habits: "checkmark"
         case .insights: "chart.bar.fill"
         case .settings: "gearshape.fill"
-        case .allReminders: "tray.full.fill"
-        case .category(let category): category.symbolName
         }
     }
 }

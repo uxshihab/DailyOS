@@ -23,7 +23,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
     static (int, string)[] Minutes(int[] options, string key = "%lld minutes") => [.. options.Select(m => (m, L.T(key, m)))];
     static Control Enabled(Control control, bool on) { control.IsEnabled = on; control.Opacity = on ? 1 : 0.45; return control; }
 
-    protected override Control Build() => Ui.Col(26, Ui.Text(L.T("Settings"), 28, FontWeight.Bold), General(), Reminders(), QuietHours(), SmartTiming(), Breaks(), Weekly(), Appearance(), Sound(), Defaults(), Tray(), Backup(), Data(), Updates(), About());
+    protected override Control Build() => Ui.Col(26, Ui.Text(L.T("Settings"), 28, FontWeight.Bold), General(), Reminders(), QuietHours(), SmartTiming(), Breaks(), App.KeepsReport ? Weekly() : null, Appearance(), Sound(), Defaults(), Tray(), Backup(), Data(), Updates(), About());
 
     Control General()
     {
@@ -31,18 +31,31 @@ public sealed class SettingsPage(AppState app) : Page(app)
         var language = Prefs.Text("language") is { Length: > 0 } saved ? saved : "system";
         return Form.Group(L.T("General"), null, Form.Row(L.T("Your name"), name),
             Form.Row(L.T("Language"), Ui.Pick([("system", L.T("Same as Windows")), ("en", "English"), ("bn", "বাংলা")], language, choice => { Prefs.Set("language", choice); L.Use(choice); DailyOS.App.ApplyFont(); App.Window?.Rebuild(); App.Plan(); }, L.T("Language"))),
-            Form.Row(L.T("Open DailyOS when you sign in"), Ui.Switch(Platform.Current.OpensAtLogin, on => { if (!App.IsDemo) Platform.Current.OpensAtLogin = on; }, L.T("Open DailyOS when you sign in")), L.T("It starts in the tray, so reminders keep coming after a restart.")),
-            Toggle(L.T("Show completed reminders in Today"), "showCompletedInToday"));
+            Form.Row(L.T("Open DailyOS when you sign in"), Ui.Switch(Platform.Current.OpensAtLogin, on => { if (!App.IsDemo) Platform.Current.OpensAtLogin = on; }, L.T("Open DailyOS when you sign in")), L.T("It starts in the tray, so reminders keep coming after a restart.")));
     }
 
     Control Reminders()
     {
         var on = Prefs.Flag("notificationsEnabled");
-        return Form.Group(L.T("Reminders"), L.T("Popups float in a corner of the screen, over any app, until you choose Done, Snooze or Skip. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't."),
-            Toggle(L.T("Show reminders when they're due"), "notificationsEnabled", App.Plan, rebuild: true),
-            Enabled(Choose(L.T("Position"), "popupCorner", [("topRight", L.T("Top right")), ("topLeft", L.T("Top left")), ("bottomRight", L.T("Bottom right")), ("bottomLeft", L.T("Bottom left"))], Prefs.Text("popupCorner"), App.Popups.LayoutChanged), on),
-            Enabled(Form.Row(L.T("Size"), Ui.Segments([("compact", L.T("Compact")), ("regular", L.T("Regular")), ("large", L.T("Large"))], Prefs.Text("popupSize"), size => { Prefs.Set("popupSize", size); App.Popups.LayoutChanged(); Refresh(); })), on),
-            Ui.Bar(null, Ui.Caption(App.PopupStatus, wrap: true), Ui.Button(L.T("Show a Sample"), () => App.Preview())));
+        return Ui.Col(10, Ui.Head(L.T("Reminders"), 14), Ui.Columns(12, [Way(false, L.T("Just remind me"), L.T("The card comes, acts it out and leaves. You never have to press anything, and nothing is counted.")),
+                Way(true, L.T("Keep a report"), L.T("The card has Done and Later. You get ticks, streaks and the Report page. No answer is left blank."))]),
+            Form.Group(null, L.T("Cards float in a corner of the screen, over any app. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't."),
+                Toggle(L.T("Show reminders when they're due"), "notificationsEnabled", App.Plan, rebuild: true),
+                Enabled(Form.Row(L.T("The card stays for"), Ui.Pick([.. CardStay.Options.Append(Prefs.Number("cardSeconds")).Distinct().Order().Select(s => (s, L.T("%lld seconds", s)))], Prefs.Number("cardSeconds"), s => Prefs.Set("cardSeconds", s), L.T("The card stays for")), L.T("Point at it and it waits. A reminder can also be set to wait until you answer.")), on),
+                Enabled(Choose(L.T("Position"), "popupCorner", [("topRight", L.T("Top right")), ("topLeft", L.T("Top left")), ("bottomRight", L.T("Bottom right")), ("bottomLeft", L.T("Bottom left"))], Prefs.Text("popupCorner"), App.Popups.LayoutChanged), on),
+                Enabled(Form.Row(L.T("Size"), Ui.Segments([("compact", L.T("Compact")), ("regular", L.T("Regular")), ("large", L.T("Large"))], Prefs.Text("popupSize"), size => { Prefs.Set("popupSize", size); App.Popups.LayoutChanged(); Refresh(); })), on),
+                Ui.Bar(null, Ui.Caption(App.PopupStatus, wrap: true), Ui.Button(L.T("Show a Sample"), () => App.Preview()))));
+    }
+
+    /// <summary>One of the two ways reminders can behave.</summary>
+    Control Way(bool report, string title, string detail)
+    {
+        var on = App.KeepsReport == report;
+        var mark = new Border { Width = 18, Height = 18, CornerRadius = new(9), BorderThickness = new(on ? 5.5 : 1.5), BorderBrush = on ? Ui.AccentFill : Ui.Tertiary };
+        var tap = Ui.Tap(Ui.Col(8, Ui.Row(9, mark, Ui.Text(title, 15, FontWeight.SemiBold)), Ui.Text(detail, 13, color: Ui.Secondary, wrap: true)), () => { Prefs.Set("keepReport", report); App.Plan(); Refresh(); }, name: title);
+        (tap.Padding, tap.CornerRadius, tap.VerticalContentAlignment, tap.VerticalAlignment, tap.Background, tap.BorderBrush, tap.BorderThickness) = (new(16, 14), new(12), VerticalAlignment.Top, VerticalAlignment.Stretch, on ? Ui.Fill(Ui.Accent, 0.1) : Ui.CardFill, on ? Ui.AccentFill : Ui.CardLine, new(on ? 2 : 1));
+        Avalonia.Automation.AutomationProperties.SetItemStatus(tap, on ? L.T("Chosen") : "");
+        return tap;
     }
 
     Control QuietHours()
@@ -58,7 +71,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
     Control SmartTiming()
     {
         var timing = Prefs.SmartTiming;
-        return Form.Group(L.T("Smart Timing"), L.T("Away means locked, asleep, or no keyboard or mouse input. Working in an ordinary full-screen window doesn't hold reminders. Eye care and movement reminders that come due during a break count as done. While you type, a popup waits for a gap of 3 seconds, up to a minute."),
+        return Form.Group(L.T("Smart Timing"), L.T("Away means locked, asleep, or no keyboard or mouse input. Working in an ordinary full-screen window doesn't hold reminders. Eye and stretch reminders that come due during a break don't come afterwards. While you type, a popup waits for a gap of 3 seconds, up to a minute."),
             Presence.Line(App), Toggle(L.T("Hold reminders while I'm away"), "holdWhenAway", rebuild: true),
             Enabled(Choose(L.T("Away after"), "awayMinutes", Minutes(SmartTimingSettings.AwayOptions, "%lld minutes without input"), timing.AwayMinutes), timing.HoldWhenAway),
             Toggle(L.T("Hold during full-screen video, calls and presentations"), "holdInFullScreen"),
@@ -71,7 +84,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
     {
         static string Length(int seconds) => seconds < 60 ? L.T("%lld seconds", seconds) : Fmt.Duration(seconds / 60);
         var on = Prefs.Flag("guidedBreaks");
-        return Form.Group(L.T("Guided Breaks"), L.T("Eye care, stretching and breathing popups get a Start button. It fills the screen with a countdown, then marks the reminder done. Press Esc to leave early."),
+        return Form.Group(L.T("Guided Breaks"), L.T("Eye, stretch and breathing cards get a Start button. It fills the screen with a quiet landscape and a countdown. Press Esc to leave early."),
             Toggle(L.T("Offer a guided break"), "guidedBreaks", rebuild: true), Enabled(Choose(L.T("Eye breaks"), "eyeBreakSeconds", [.. BreakGuide.EyeOptions.Select(s => (s, Length(s)))], Prefs.Number("eyeBreakSeconds")), on),
             Enabled(Choose(L.T("Stretch breaks"), "movementBreakSeconds", [.. BreakGuide.MovementOptions.Select(s => (s, Length(s)))], Prefs.Number("movementBreakSeconds")), on), Ui.Bar(null, new Panel(), Ui.Button(L.T("Try It"), App.PreviewBreak)));
     }
@@ -79,7 +92,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
     Control Weekly()
     {
         var on = Prefs.Flag("weeklySummary");
-        return Form.Group(L.T("Weekly Summary"), L.T("Once a week: what you got done, how it compares with the week before, your best streak and what you missed most. It's also at the top of Insights."),
+        return Form.Group(L.T("Weekly Summary"), L.T("Once a week: what you got done, how it compares with the week before, your best streak and what you left blank most. It's also at the top of Report."),
             Toggle(L.T("Sum up my week"), "weeklySummary", App.Plan, rebuild: true), Enabled(Choose(L.T("Day"), "weeklySummaryDay", [.. Cal.OrderedWeekdays(Fmt.FirstWeekday).Select(d => (d, Fmt.WeekdayName(d, brief: false)))], Prefs.WeeklySchedule.Weekday, App.Plan), on),
             Enabled(Form.Row(L.T("Time"), Ui.Clock(Prefs.WeeklySchedule.MinuteOfDay, minute => { Prefs.Set("weeklySummaryTime", minute); App.Plan(); }, L.T("Time"))), on), Ui.Bar(null, new Panel(), Ui.Button(L.T("Show It Now"), App.ShowWeeklyNow)));
     }
@@ -100,10 +113,10 @@ public sealed class SettingsPage(AppState app) : Page(app)
     Control Defaults()
     {
         var on = Prefs.Flag("animationsEnabled");
-        return Ui.Col(26, Form.Group(L.T("Animation"), Form.Detail(App.DefaultAnimation), Toggle(L.T("Animate popups"), "animationsEnabled", rebuild: true),
+        return Ui.Col(26, Form.Group(L.T("Animation"), Form.Detail(App.DefaultAnimation), Toggle(L.T("Animate cards and pictures"), "animationsEnabled", rebuild: true),
                 Enabled(Form.Row(L.T("Default style"), Ui.Row(8, Ui.Button(L.T("Preview"), () => App.Preview(quietly: true)), Ui.Pick(Form.Animations(App.DefaultAnimation), App.DefaultAnimation, a => { Prefs.Set("defaultAnimation", a.Raw()); Refresh(); }, L.T("Default style")))), on)),
-            Form.Group(L.T("Reminder Defaults"), null, Choose(L.T("Default category"), "defaultCategory", [.. Enum.GetValues<ReminderCategory>().Select(c => (c, c.Title()))], Kinds.Parse(Prefs.Text("defaultCategory"), ReminderCategory.Hydration)),
-                Choose(L.T("Snooze duration"), "defaultSnoozeMinutes", Form.Durations(ReminderDraft.SnoozeOptions, Prefs.Number("defaultSnoozeMinutes")), Prefs.Number("defaultSnoozeMinutes"))));
+            Form.Group(L.T("Reminder Defaults"), null, Choose(L.T("A new reminder is for"), "defaultCategory", [.. Friends.All.Select(f => (f.Category(), f.Title()))], Friends.Of(Kinds.Parse(Prefs.Text("defaultCategory"), ReminderCategory.Hydration)).Category()),
+                Choose(L.T("Later means after"), "defaultSnoozeMinutes", Form.Durations(ReminderDraft.SnoozeOptions, Prefs.Number("defaultSnoozeMinutes")), Prefs.Number("defaultSnoozeMinutes"))));
     }
 
     Control Tray()
@@ -129,7 +142,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
             App.ApplyShortcut();
             Refresh();
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        return Form.Group(L.T("Tray and Shortcut"), L.T("DailyOS lives in the tray, next to the clock. Its ring fills as your day gets done. Windows puts new icons behind the arrow there."),
+        return Form.Group(L.T("Tray and Shortcut"), L.T("DailyOS lives in the tray, next to the clock. Its icon is whoever comes next. Windows puts new icons behind the arrow there."),
             Form.Row(L.T("Always show it next to the clock"), Ui.Button(L.T("Taskbar Settings…"), () => Platform.Current.Open("ms-settings:taskbar")), L.T("Turn on DailyOS under “Other system tray icons”, or drag it out from behind the arrow.")),
             Form.Row(L.T("Global shortcut"), Ui.Switch(on, value => { Prefs.Set("windowsShortcutOff", value ? "" : "off"); App.ApplyShortcut(); Refresh(); }, L.T("Global shortcut")), on ? L.T("Press %@ in any app to open the DailyOS panel.", App.ShortcutText) : null),
             Enabled(Form.Row(L.T("Shortcut"), recorder), on), on && App.ShortcutTaken ? Ui.Text(L.T("Another app is already using this shortcut. Record a different one."), 12, color: Ui.Orange, wrap: true) : null);
@@ -233,7 +246,12 @@ public sealed partial class AppState
         Popups.Queue.Clear();
         snoozesWithdrawn = true;
         Store.Restore(plan);
-        if (plan.Preferences.Count > 0) { Prefs.Apply(plan.Preferences); App.ApplyTheme(Prefs.Text("appearance")); }
+        if (plan.Preferences.Count > 0)
+        {
+            Prefs.Apply(plan.Preferences);
+            // A backup from before reports could be turned off, with answers in it, was from someone who kept one.
+            if (!plan.Preferences.ContainsKey("keepReport") && plan.Logs.Count > 0) Prefs.Set("keepReport", true);
+            App.ApplyTheme(Prefs.Text("appearance")); }
         Plan();
         Window?.CloseSheet();
         Window?.Rebuild();
@@ -315,7 +333,7 @@ public sealed class WelcomeSheet : UserControl
         static Control Feature(Symbol icon, IBrush tint, string title, string detail) { var i = Ui.Icon(icon, 24, tint); i.VerticalAlignment = VerticalAlignment.Top; return Ui.Bar(i, Ui.Col(2, Ui.Head(title), Ui.Text(detail, 13, color: Ui.Secondary, wrap: true)), null, 14); }
         return Ui.Col(24, Ui.Bar(App.Logo(68), Ui.Col(3, Ui.Text(L.T("Welcome to DailyOS"), 25, FontWeight.Bold), Ui.Text(L.T("Small, regular breaks for a healthier day at your PC."), 14, color: Ui.Secondary, wrap: true)), null, 18),
             Ui.Col(16, Feature(Symbol.Alert, Ui.Fill(0x007AFF), L.T("Reminders that fit your day"), L.T("Water, movement, eye breaks, meals and rest. They hold while you're away or presenting, then catch up gently.")),
-                Feature(Symbol.CheckmarkCircle, Ui.Green, L.T("Habits and history"), L.T("Check in from the window or the tray, and see how your week went.")), Feature(Symbol.LockClosed, Ui.Orange, L.T("Private by design"), L.T("No account and no tracking. Everything stays on this PC, with daily backups."))),
+                Feature(Symbol.CheckmarkCircle, Ui.Green, L.T("Nothing to tick"), L.T("Reminders come and go by themselves. Habits, streaks and a weekly report are there if you want them.")), Feature(Symbol.LockClosed, Ui.Orange, L.T("Private by design"), L.T("No account and no tracking. Everything stays on this PC, with daily backups."))),
             Ui.Col(7, Ui.Head(L.T("What should DailyOS call you?")), Form.Field(app.Prefs.Text("userName"), L.T("First name (optional)"), text => app.Prefs.Set("userName", text)).Sized(280).AtLeft()));
     }
 
@@ -324,11 +342,11 @@ public sealed class WelcomeSheet : UserControl
         var list = Ui.Col(0);
         foreach (var template in Core.Template.Recommended)
         {
-            var box = new CheckBox { IsChecked = chosen.Contains(template.TitleKey), Content = Ui.Row(12, Ui.Tile(template.Category, 28), Ui.Col(1, Ui.Head(template.Title), Ui.Caption($"{template.Category.Title()} · {template.Schedule.Summary()}"))), Padding = new(10, 6), HorizontalAlignment = HorizontalAlignment.Stretch };
+            var box = new CheckBox { IsChecked = chosen.Contains(template.TitleKey), Content = Ui.Row(12, new Border { Width = 28, Child = Pictures.Icon(Friends.Of(template.Category)) }, Ui.Col(1, Ui.Head(template.Title), Ui.Caption(template.Schedule.Summary()))), Padding = new(10, 6), HorizontalAlignment = HorizontalAlignment.Stretch };
             box.IsCheckedChanged += (_, _) => { if (box.IsChecked == true) chosen.Add(template.TitleKey); else chosen.Remove(template.TitleKey); Build(); };
             list.Children.Add(box);
         }
-        return Ui.Col(16, Ui.Col(4, Ui.Text(L.T("Pick your starting reminders"), 22, FontWeight.Bold), Ui.Text(L.T("A gentle set to begin with. You can change the times, or add more from each category, at any time."), 13.5, color: Ui.Secondary, wrap: true)),
+        return Ui.Col(16, Ui.Col(4, Ui.Text(L.T("Pick your starting reminders"), 22, FontWeight.Bold), Ui.Text(L.T("A gentle set to begin with. You can change the times, or add more, at any time."), 13.5, color: Ui.Secondary, wrap: true)),
             new Border { Background = Ui.Subtle, CornerRadius = new(10), Padding = new(12, 6), Child = list },
             Ui.Row(4, Ui.Button(L.T("Select All"), () => { chosen.UnionWith(Core.Template.Recommended.Select(t => t.TitleKey)); Build(); }, Ui.Kind.Quiet), Ui.Button(L.T("Select None"), () => { chosen.Clear(); Build(); }, Ui.Kind.Quiet)));
     }
@@ -337,8 +355,8 @@ public sealed class WelcomeSheet : UserControl
     {
         var login = new CheckBox { Content = Ui.Text(L.T("Open DailyOS when you sign in, so reminders keep coming after a restart"), 13, wrap: true), IsChecked = opensAtLogin };
         login.IsCheckedChanged += (_, _) => opensAtLogin = login.IsChecked == true;
-        return Ui.Col(20, Ui.Col(4, Ui.Text(L.T("Reminders pop up on their own"), 22, FontWeight.Bold), Ui.Text(L.T("When one is due, a card floats in the corner of your screen, over any app, and waits for your answer. There's no permission to set up."), 13.5, color: Ui.Secondary, wrap: true)),
-            Glow.Card(Glow.For(ReminderCategory.Hydration), Ui.Col(18, Ui.Bar(Ui.Tile(ReminderCategory.Hydration, 48), Ui.Col(2, Ui.Text(L.T("Drink a glass of water"), 17, FontWeight.SemiBold), Ui.Text(L.T("Done, snooze it for later, or skip."), 13, color: Ui.Secondary)), null, 14), PopupWindow.Ink(L.T("Show Me"), Symbol.Play, 40, () => app.Preview())), 22, 18),
+        return Ui.Col(20, Ui.Col(4, Ui.Text(L.T("Reminders come, and leave by themselves"), 22, FontWeight.Bold), Ui.Text(L.T("When one is due, a card comes up in the corner of your screen, over any app, and goes after 5 seconds. You don't have to press anything. If you'd like ticks and streaks, choose “Keep a report” in Settings."), 13.5, color: Ui.Secondary, wrap: true)),
+            Ui.Card(Ui.Bar(Pictures.Scene(Friend.Water, 92, 12), Ui.Col(3, Ui.Text(L.T("Drink a glass of water"), 17, FontWeight.SemiBold), Ui.Text(L.T("Point at a card and it waits, with Done and Later."), 13, color: Ui.Secondary, wrap: true)), PopupWindow.Ink(L.T("Show Me"), Symbol.Play, 38, () => app.Preview()), 16), 14),
             Ui.Col(6, login, Ui.Caption(L.T("DailyOS keeps reminding you with its window closed, but not after you quit it. Find it in the tray, next to the clock."), wrap: true)));
     }
 }

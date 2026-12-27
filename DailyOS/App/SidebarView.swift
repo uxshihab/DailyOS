@@ -5,53 +5,31 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var app
     @Query(sort: \Reminder.createdAt) private var reminders: [Reminder]
     @Query(sort: [SortDescriptor(\Habit.sortOrder)]) private var habits: [Habit]
-    @AppStorage(Prefs.showSidebarCounts) private var showCounts = true
+    @AppStorage(Prefs.showSidebarCounts) private var showCounts = false
+    @AppStorage(Prefs.keepReport) private var keepsReport = false
 
     var body: some View {
-        @Bindable var app = app
-        let enabled = reminders.filter(\.isEnabled)
-
-        List(selection: $app.selection) {
-            Section {
-                ForEach(SidebarItem.primary) { item in
-                    SidebarLabel(item: item)
-                        .badge(showCounts ? badge(for: item, enabled: enabled) : 0)
-                        .tag(item)
-                }
-            }
-
-            Section("Reminders") {
-                SidebarLabel(item: .allReminders)
-                    .badge(showCounts ? reminders.count : 0)
-                    .tag(SidebarItem.allReminders)
-                ForEach(ReminderCategory.allCases) { category in
-                    SidebarLabel(item: .category(category))
-                        .badge(showCounts ? enabled.filter { $0.category == category }.count : 0)
-                        .tag(SidebarItem.category(category))
-                }
+        List(selection: selection) {
+            ForEach(SidebarItem.primary(withReport: keepsReport)) { item in
+                SidebarLabel(item: item)
+                    .badge(showCounts ? badge(for: item) : 0)
+                    .tag(item)
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) {
-            Button { app.newReminder() } label: {
-                Label("New Reminder", systemImage: "plus.circle.fill")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.borderless)
-            .padding(.horizontal, DS.Spacing.l)
-            .padding(.vertical, DS.Spacing.m)
-        }
     }
 
-    private func badge(for item: SidebarItem, enabled: [Reminder]) -> Int {
+    /// One friend's reminders are still Reminders.
+    private var selection: Binding<SidebarItem?> {
+        Binding(get: { if case .friend = app.selection { return .reminders } else { return app.selection } },
+                set: { app.selection = $0 })
+    }
+
+    private func badge(for item: SidebarItem) -> Int {
         switch item {
-        case .today:
-            let engine = RecurrenceEngine()
-            return enabled.reduce(0) { $0 + engine.occurrences(of: $1.schedule, on: Date()).count }
-        case .habits:
-            return habits.filter { !$0.isArchived }.count
-        default:
-            return 0
+        case .reminders: reminders.filter(\.isEnabled).count
+        case .habits: habits.filter { !$0.isArchived }.count
+        default: 0
         }
     }
 }
@@ -82,12 +60,11 @@ private extension SidebarItem {
     var tint: Color {
         switch self {
         case .today: .orange
-        case .habits: .green
+        case .reminders, .friend: .blue
         case .schedule: .red
-        case .insights: .blue
+        case .habits: .green
+        case .insights: .purple
         case .settings: .gray
-        case .allReminders: .dsBrand
-        case .category(let category): category.color
         }
     }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 struct MenuBarSettingsSection: View {
     @Environment(AppModel.self) private var app
     @AppStorage(Prefs.showMenuBarItem) private var showMenuBarItem = true
+    @AppStorage(Prefs.keepReport) private var keepsReport = false
     @AppStorage(Prefs.menuBarLabel) private var menuBarLabel = MenuBarLabelStyle.nextReminder.rawValue
     @AppStorage(Prefs.showInDock) private var showInDock = true
     @AppStorage(Prefs.globalShortcutEnabled) private var shortcutEnabled = true
@@ -13,7 +14,7 @@ struct MenuBarSettingsSection: View {
         Section {
             Toggle("Show DailyOS in the menu bar", isOn: $showMenuBarItem)
             Picker("Menu bar shows", selection: $menuBarLabel) {
-                ForEach(MenuBarLabelStyle.allCases) { Text($0.title).tag($0.rawValue) }
+                ForEach(MenuBarLabelStyle.allCases.filter { keepsReport || !$0.needsReport || $0.rawValue == menuBarLabel }) { Text($0.title).tag($0.rawValue) }
             }
             .disabled(!showMenuBarItem)
             Toggle("Show Dock icon", isOn: $showInDock)

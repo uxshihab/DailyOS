@@ -69,21 +69,58 @@ public sealed class PopupCenter(AppState app)
 
     // Cards
 
+    sealed class Stay { public DateTimeOffset Since; public double Left, Whole; public bool IsLeaving; }
+    readonly Dictionary<Guid, Stay> stays = [];
+    readonly DispatcherTimer staying = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    readonly System.Diagnostics.Stopwatch sinceTick = new();
+
     /// <summary>Shows a card, and returns whether it's new on screen.</summary>
     public bool Present(PopupCard card)
     {
         if (!PopupCard.Present(Cards, card)) return false;
+        var seconds = CardStay.Seconds(app.Prefs.Number("cardSeconds"));
+        stays[card.Id] = new() { Since = app.Now, Left = seconds, Whole = seconds };
         if (Window is null) { Window = new PopupWindow(app, this); UpdateVisibility(); }
         Window.Refresh(card);
+        if (!staying.IsEnabled)
+        {
+            staying.Tick -= Tick;
+            staying.Tick += Tick;
+            sinceTick.Restart();
+            staying.Start();
+        }
         return true;
     }
+
+    void Tick(object? sender, EventArgs e) { var passed = sinceTick.Elapsed.TotalSeconds; sinceTick.Restart(); Pass(Math.Min(passed, 0.5)); }
+
+    /// <summary>Uses up the time of the cards on screen, and lets go of those that have none left.
+    /// Time stands still while you point at a card, use its menu, or can't see it.</summary>
+    public void Pass(double seconds)
+    {
+        if (Window is not { IsVisible: true } window || window.IsHeld) return;
+        foreach (var card in Cards.Take(PopupCard.MaxVisible).ToList())
+        {
+            if (!card.LeavesByItself() || stays.GetValueOrDefault(card.Id) is not { IsLeaving: false } stay) continue;
+            stay.Left -= seconds;
+            if (stay.Left > 0) { window.ShowTimeLeft(card, stay.Left / stay.Whole); continue; }
+            stay.IsLeaving = true;
+            window.Leave(card, () => Dismiss(card));
+        }
+    }
+
+    /// <summary>Seconds a card has been up, which is how far its friend is with acting it out.</summary>
+    public double Shown(PopupCard card) => stays.GetValueOrDefault(card.Id) is { } stay ? (app.Now - stay.Since).TotalSeconds : 0;
+    public double TimeLeft(PopupCard card) => stays.GetValueOrDefault(card.Id) is { } stay ? Math.Max(0, stay.Left / stay.Whole) : 1;
 
     public void Dismiss(PopupCard card) => Dismiss(c => c.Id == card.Id);
     public void DismissAll() => Dismiss(_ => true);
     public void Dismiss(Func<PopupCard, bool> matches)
     {
         if (Cards.RemoveAll(c => matches(c)) == 0) return;
+        foreach (var gone in stays.Keys.Where(id => !Cards.Exists(c => c.Id == id)).ToList()) stays.Remove(gone);
         if (Cards.Count > 0) { Window?.Refresh(null); return; }
+        staying.Stop();
         Window?.Close();
         Window = null;
     }
@@ -99,11 +136,11 @@ public sealed class PopupCenter(AppState app)
     public void LayoutChanged() { if (Cards.Count == 0) app.Preview(quietly: true); else Window?.Refresh(null); }
 }
 
-public sealed record PopupMetrics(double Width, double Tile, double Title, double Body, double Control, double Padding, double Radius, double Gap)
+public sealed record PopupMetrics(double Width, double Picture, double Title, double Body, double Control, double Padding, double Radius)
 {
     public static PopupMetrics For(string size) => size switch
     {
-        "compact" => new(330, 38, 14, 12, 32, 13, 18, 11), "large" => new(470, 62, 19, 15, 46, 20, 26, 18), _ => new(396, 50, 16, 13, 40, 17, 22, 15),
+        "compact" => new(330, 90, 14, 12, 32, 13, 16), "large" => new(470, 156, 19.5, 16, 46, 20, 24), _ => new(400, 120, 17, 14, 38, 16, 20),
     };
 }
 
@@ -147,10 +184,13 @@ public sealed class PopupWindow : Window
     public void Refresh(PopupCard? arrived)
     {
         stack.Children.Clear();
+        views.Clear();
+        if (arrived is not null) pointerWhenShown = Platform.Current.Pointer;
         var metrics = PopupMetrics.For(app.Prefs.Text("popupSize"));
         foreach (var card in center.Cards.Take(PopupCard.MaxVisible))
         {
-            var view = card.Weekly is { } week ? WeeklyView(card, week, metrics) : CardView(app, card, metrics);
+            var made = card.Weekly is { } week ? (View: WeeklyView(card, week, metrics), Dots: null) : CardView(card, metrics);
+            var view = (views[card.Id] = made).View;
             stack.Children.Add(view);
             if (card != arrived || card.Animation == AlertAnimation.None) continue;
             double side = IsRight ? 1 : -1, up = IsTop ? -1 : 1;
@@ -166,77 +206,140 @@ public sealed class PopupWindow : Window
         Place();
     }
 
-    /// <summary>Main button on a glow: near black in light mode, white in dark mode.</summary>
+    // Time on screen
+
+    bool menuIsOpen;
+    (int X, int Y)? pointerWhenShown = Platform.Current.Pointer;
+    /// <summary>Someone is pointing at a card or using its menu. A pointer that was resting there when the card came doesn't count.</summary>
+    public bool IsHeld
+    {
+        get
+        {
+            if (pointerWhenShown is { } resting && resting != Platform.Current.Pointer) pointerWhenShown = null;
+            return menuIsOpen || pointerWhenShown is null && stack.Children.Any(c => c.IsPointerOver);
+        }
+    }
+
+    readonly Dictionary<Guid, (Control View, StackPanel? Dots)> views = [];
+    public void ShowTimeLeft(PopupCard card, double share) { if (views.GetValueOrDefault(card.Id).Dots is { } dots) FillDots(dots, card, share); }
+
+    static StackPanel Dots(PopupCard card, double share) { var dots = Ui.Row(5); for (var i = 0; i < 5; i++) dots.Children.Add(new Border { Width = 8, Height = 8 }); FillDots(dots, card, share); return dots; }
+    static void FillDots(StackPanel dots, PopupCard card, double share)
+    { for (var i = 0; i < 5; i++) ((Border)dots.Children[i]).Background = i < Math.Ceiling(share * 5) ? Ui.Fill((uint)Sprites.Color(Friends.Of(card.Category))) : Ui.Dark ? Ui.Fill(0xFFFFFF, 0.16) : Ui.Fill(0x000000, 0.13); }
+
+    /// <summary>The card slips away, and then it's gone.</summary>
+    public void Leave(PopupCard card, Action then)
+    {
+        if (views.GetValueOrDefault(card.Id).View is not { } view || card.Animation == AlertAnimation.None) { then(); return; }
+        Ui.Leave(view, new(0, IsTop ? -26 : 26), 0.28, then);
+    }
+
+    // Buttons
+
+    /// <summary>The main button: near black in light mode, white in dark mode.</summary>
     public static Button Ink(string text, Symbol icon, double height, Action action, bool fill = true)
     {
         var button = Ui.Button(text, action, Ui.Kind.Primary, icon, height, fill);
-        button.Background = Ui.Dark ? Brushes.White : Ui.Fill(0x171717);
+        button.Background = Ui.Dark ? Brushes.White : Ui.Fill(0x131316);
         var color = Ui.Dark ? Ui.Fill(0x0D0D0D) : Brushes.White;
         foreach (var child in ((StackPanel)button.Content!).Children) if (child is TextBlock text1) text1.Foreground = color; else if (child is FluentIcons.Avalonia.SymbolIcon symbol) symbol.Foreground = color;
         return button;
     }
 
-    public static IBrush Frosted => Ui.Dark ? Ui.Fill(0x141414, 0.72) : Ui.Fill(0xFFFFFF, 0.82);
-    public static Button Soft(string text, double height, Action action, bool fill = false) { var button = Ui.Button(text, action, height: height, fill: fill); button.Background = Frosted; return button; }
+    public static IBrush Quiet => Ui.Dark ? Ui.Fill(0xFFFFFF, 0.13) : Ui.Fill(0xECECF0);
+    public static Button Soft(string text, double height, Action action, bool fill = false) { var button = Ui.Button(text, action, height: height, fill: fill); button.Background = Quiet; return button; }
 
-    static Border Raised(Control card, double radius) { var border = (Border)card; border.BoxShadow = BoxShadows.Parse(Ui.Dark ? "0 8 22 0 #80000000" : "0 8 22 0 #38000000"); return border; }
+    static Border Raised(Control content, double radius) => new()
+    {
+        CornerRadius = new(radius), Background = Ui.Dark ? Ui.Fill(0x242428) : Brushes.White, BorderBrush = Ui.CardLine, BorderThickness = new(Ui.Dark ? 1 : 0),
+        BoxShadow = BoxShadows.Parse(Ui.Dark ? "0 8 22 0 #80000000" : "0 8 22 0 #38000000"), Child = new Border { CornerRadius = new(radius), ClipToBounds = true, Child = content },
+    };
 
     Control WeeklyView(PopupCard card, WeeklySummary week, PopupMetrics metrics)
     {
         var close = Ui.IconButton(Symbol.Dismiss, L.T("Close"), () => center.Dismiss(card));
         close.VerticalAlignment = VerticalAlignment.Top;
-        var body = Ui.Col(metrics.Gap,
-            Ui.Bar(Ui.Tile(Symbol.CalendarCheckmark, Ui.Hex(0x1D7D8F), metrics.Tile), Ui.Col(3, Ui.Head(card.Title, metrics.Title), Ui.Text($"{Fmt.DayMonth(week.Days[0].Day)} – {Fmt.DayMonth(week.Days[^1].Day)}", metrics.Body, color: Ui.Secondary)), close, 14),
+        var body = Ui.Col(metrics.Padding - 2,
+            Ui.Bar(Ui.Tile(Symbol.CalendarCheckmark, Ui.Hex(0x1D7D8F), 44), Ui.Col(3, Ui.Head(card.Title, metrics.Title), Ui.Text($"{Fmt.DayMonth(week.Days[0].Day)} – {Fmt.DayMonth(week.Days[^1].Day)}", metrics.Body, color: Ui.Secondary)), close, 14),
             WeekView.Content(week),
-            Ink(L.T("Open Insights"), Symbol.DataBarVertical, metrics.Control, () => { center.Dismiss(card); app.ShowWindow("insights"); }));
-        return Raised(Glow.Card(Glow.Brand(0.75), body, metrics.Radius, metrics.Padding), metrics.Radius).Sized(Math.Max(metrics.Width, 396));
+            Ink(L.T("Open Report"), Symbol.DataBarVertical, metrics.Control, () => { center.Dismiss(card); app.ShowWindow("insights"); }));
+        return Raised(new Border { Padding = new(metrics.Padding), Child = body }, metrics.Radius).Sized(Math.Max(metrics.Width, 396));
     }
 
-    public static Control CardView(AppState app, PopupCard card, PopupMetrics metrics)
+    (Control View, StackPanel? Dots) CardView(PopupCard card, PopupMetrics metrics)
     {
-        var compact = metrics.Tile < 45;
-        var when = card.IsPreview ? L.T("Preview") : Fmt.Time(card.Occurrence);
+        var compact = metrics.Picture < 100;
+        var friend = Friends.Of(card.Category);
         var isSummary = card.Reminder is null && !card.IsPreview;
-        var close = Ui.IconButton(Symbol.Dismiss, L.T("Close. It stays due on Today."), () => app.Popups.Dismiss(card));
-        close.VerticalAlignment = VerticalAlignment.Top;
-        var text = Ui.Col(3, Ui.Text(card.Title, metrics.Title, FontWeight.SemiBold, wrap: true, lines: compact ? 1 : 2),
-            Ui.Text(compact && !isSummary ? $"{when} · {card.Body}" : card.Body, metrics.Body, color: Ui.Secondary, wrap: true, lines: compact ? 1 : 4),
-            isSummary || compact ? null : Ui.Text($"{when} · {card.Category.Title()}", metrics.Body - 1, color: Ui.Secondary));
+        var asks = card.WaitsForAnswer || app.KeepsReport || isSummary;
+        // One that was held for a while says when it was due.
+        var late = !card.IsPreview && !isSummary && app.Now - card.Occurrence > TimeSpan.FromMinutes(5) ? Ui.Caption(Fmt.Time(card.Occurrence)) : null;
+
+        var picture = new PixelView(t => FriendScene.Draw(friend, card.Animation == AlertAnimation.None ? null : t), () => center.Shown(card)) { Plays = card.Animation != AlertAnimation.None, Width = metrics.Picture };
+        var text = Ui.Col(3, Ui.Text(card.Title, metrics.Title, FontWeight.SemiBold, wrap: true, lines: compact ? 1 : 2), Ui.Text(card.Body, metrics.Body, color: Ui.Secondary, wrap: true, lines: compact ? 1 : 3));
         text.VerticalAlignment = VerticalAlignment.Center;
-        var tile = Ui.Tile(card.Category, metrics.Tile);
-        tile.VerticalAlignment = VerticalAlignment.Top;
-        Control actions = isSummary
-            ? Ink(L.T("Show Today"), Symbol.CalendarToday, metrics.Control, () => { app.Popups.Dismiss(card); app.ShowWindow("today"); })
-            : Actions(app, card.SnoozeMinutes, metrics.Control, app.GuideFor(card) is { } guide ? () => app.StartBreak(card, guide) : null,
-                () => app.Answer(card, LogStatus.Completed), minutes => app.Answer(card, LogStatus.Snoozed, minutes), () => app.Answer(card, LogStatus.Skipped));
-        return Raised(Glow.Card(Glow.For(card.Category), Ui.Col(metrics.Gap, Ui.Bar(tile, text, close, 14), actions), metrics.Radius, metrics.Padding), metrics.Radius).Sized(metrics.Width);
+
+        var dots = card.LeavesByItself() ? Dots(card, center.TimeLeft(card)) : null;
+        var time = dots is null && late is null ? null : Ui.Row(10, dots, late);
+        Control actions = isSummary ? Ink(L.T("Show Today"), Symbol.CalendarToday, metrics.Control, () => { center.Dismiss(card); app.ShowWindow("today"); }) : Actions(card, metrics.Control);
+        Control bottom;
+        Action<bool>? reveal = null;
+        if (asks) bottom = Ui.Col(compact ? 6 : 10, time, actions);
+        else
+        {
+            // The buttons are there for whoever points at the card, in the dots' place, so nothing moves.
+            var resting = new Border { Height = metrics.Control, Child = time };
+            (actions.IsVisible, bottom) = (false, new Panel { Children = { resting, actions } });
+            reveal = on => (resting.IsVisible, actions.IsVisible) = (!on, on);
+        }
+        var side = new DockPanel { MinHeight = compact ? 84 : metrics.Picture * 0.9, Children = { bottom, text } };
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        bottom.Margin = new(0, compact ? 6 : 10, 0, 0);
+
+        var close = Ui.IconButton(Symbol.Dismiss, card.LeavesByItself() ? L.T("Close") : L.T("Close. It isn't marked as done."), () => center.Dismiss(card), 24);
+        (close.VerticalAlignment, close.HorizontalAlignment, close.Margin, close.Opacity) = (VerticalAlignment.Top, HorizontalAlignment.Right, new(0, 7, 7, 0), 0);
+        if (!compact) text.Margin = new(0, 0, 14, 0);
+        var grid = new Grid { ColumnDefinitions = new("Auto,*") };
+        var right = new Border { Padding = new(metrics.Padding, metrics.Padding - 2, metrics.Padding, metrics.Padding - 2), Child = side };
+        Grid.SetColumn(right, 1);
+        Grid.SetColumnSpan(close, 2);
+        grid.Children.AddRange([picture, right, close]);
+        var view = Raised(grid, metrics.Radius).Sized(metrics.Width);
+        view.PointerEntered += (_, _) => { close.Opacity = 1; reveal?.Invoke(true); };
+        view.PointerExited += (_, _) => { close.Opacity = 0; reveal?.Invoke(menuIsOpen); };
+        return (view, dots);
     }
 
-    /// <summary>Done, Snooze with other durations behind the arrow, and Skip. With a guided break, Start takes Done's place.</summary>
-    public static Control Actions(AppState app, int snoozeMinutes, double height, Action? start, Action done, Action<int?> snooze, Action skip)
+    /// <summary>Done and Later, with other times and Skip behind the arrow. With a guided break, Start takes Done's place.</summary>
+    Control Actions(PopupCard card, double height)
     {
+        void Answer(LogStatus status, int? minutes = null) => app.Answer(card, status, minutes);
+        var guide = app.GuideFor(card);
         IEnumerable<Ui.MenuEntry> More()
         {
-            if (start is not null) { yield return new(L.T("Mark as Done"), done, Symbol.Checkmark); yield return Ui.MenuEntry.Divider; }
-            foreach (var minutes in ReminderDraft.SnoozeOptions) yield return new(L.T("Snooze for %@", Fmt.Duration(minutes)), () => snooze(minutes), Symbol.Snooze);
+            if (guide is not null) { yield return new(L.T("Mark as Done"), () => Answer(LogStatus.Completed), Symbol.Checkmark); yield return Ui.MenuEntry.Divider; }
+            foreach (var minutes in ReminderDraft.SnoozeOptions) yield return new(L.T("Again in %@", Fmt.Duration(minutes)), () => Answer(LogStatus.Snoozed, minutes), Symbol.Clock);
             yield return Ui.MenuEntry.Divider;
+            yield return new(L.T("Skip"), () => Answer(LogStatus.Skipped), Symbol.FastForward);
             foreach (var entry in app.PauseEntries()) yield return entry;
         }
-        var main = start is null ? Ink(L.T("Done"), Symbol.Checkmark, height, done) : Ink(L.T("Start"), Symbol.Play, height, start);
-        var later = Ui.Button(L.T("Snooze"), () => snooze(null), height: height);
-        (later.Background, later.CornerRadius, later.Padding) = (Brushes.Transparent, new(height / 2, 0, 0, height / 2), new(15, 0, 6, 0));
-        ToolTip.SetTip(later, L.T("Snooze for %@", Fmt.Duration(snoozeMinutes)));
+        var main = guide is { } kind ? Ink(L.T("Start"), Symbol.Play, height, () => app.StartBreak(card, kind)) : Ink(L.T("Done"), Symbol.Checkmark, height, () => Answer(LogStatus.Completed));
+        main.CornerRadius = new(11);
+        main.Padding = new(12, 0);
+        var later = Ui.Button(L.T("Later"), () => Answer(LogStatus.Snoozed), height: height);
+        (later.Background, later.CornerRadius, later.Padding) = (Brushes.Transparent, new(11, 0, 0, 11), new(13, 0, 5, 0));
+        ToolTip.SetTip(later, L.T("Again in %@", Fmt.Duration(card.SnoozeMinutes)));
         Button more = null!;
-        more = Ui.IconButton(Symbol.ChevronDown, L.T("Other snooze times, and pause"), () =>
+        more = Ui.IconButton(Symbol.ChevronDown, L.T("Other times, skip and pause"), () =>
         {
             // Active for as long as the menu is open, so a click anywhere else closes it.
-            var window = TopLevel.GetTopLevel(more) as Window;
-            if (window is TrayPanel panel) { panel.OpenMenu(more, More()); return; }
-            window?.Activate();
-            Ui.Menu(More()).ShowAt(more);
-        }, Math.Min(height, 30));
-        var split = new Border { Background = Frosted, CornerRadius = new(height / 2), Height = height, Padding = new(0, 0, 4, 0), Child = Ui.Row(0, later, more) };
-        return Ui.Bar(null, main, Ui.Row(8, split, Soft(L.T("Skip"), height, skip)), 8);
+            Activate();
+            var menu = Ui.Menu(More());
+            menuIsOpen = true;
+            menu.Closed += (_, _) => menuIsOpen = false;
+            menu.ShowAt(more);
+        }, Math.Min(height, 28));
+        return Ui.Bar(null, main, new Border { Background = Quiet, CornerRadius = new(11), Height = height, Padding = new(0, 0, 4, 0), Child = Ui.Row(0, later, more) }, 7);
     }
 }
 
@@ -287,6 +390,7 @@ public sealed partial class AppState
         if (Break is not { IsFinished: false } session) return;
         session.IsFinished = true;
         if (!session.Card.IsPreview && session.Card.Reminder is { } id && Store.Reminder(id) is { } reminder) Complete(reminder, session.Card.Occurrence);
+        CountBreak();
         Play(DefaultSound);
         foreach (var window in breakWindows) window.ShowFinished();
         await Task.Delay(1600);
@@ -313,50 +417,58 @@ public sealed partial class AppState
     public void PreviewBreak() => StartBreak(new() { Occurrence = Now, Title = L.T("20-20-20 eye break"), Category = ReminderCategory.EyeCare, IsPreview = true }, BreakKind.Eyes);
 }
 
-/// <summary>A guided break over a whole screen: the countdown where the pointer is, a plain glow elsewhere.</summary>
+/// <summary>A guided break over a whole screen: a quiet landscape, with a friend and the countdown where the pointer is.</summary>
 public sealed class BreakWindow : Window
 {
     readonly AppState app;
-    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     readonly ContentControl middle = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     bool leaving;
+    static readonly IBrush faint = Ui.Fill(0xFFFFFF, 0.3), soft = Ui.Fill(0xFFFFFF, 0.8);
 
     public BreakWindow(AppState app, bool main)
     {
         this.app = app;
         var session = app.Break!;
-        (Title, ShowInTaskbar, Topmost, CanResize, WindowDecorations, ShowActivated) = (L.T("DailyOS break"), false, true, false, WindowDecorations.None, main);
+        (Title, ShowInTaskbar, Topmost, CanResize, WindowDecorations, ShowActivated, Background) = (L.T("DailyOS break"), false, true, false, WindowDecorations.None, main, Ui.Fill(0x10203A));
         (Width, Height) = (900, 600);
-        Content = new Panel { Children = { Glow.For(session.Card.Category, 0.9), middle } };
-        Ui.Enter((Control)Content, default, 0.6);
+        var place = Cal.Local(app.Now).Hour is >= 20 or < 5 ? DayView.Night : session.Kind switch { BreakKind.Eyes => DayView.Lake, BreakKind.Movement => DayView.Kite, _ => DayView.Clouds };
+        // As much open sky above the landscape as this screen has room for.
+        var view = new PixelView(t => Views.Draw(place, t, Math.Clamp((int)(Height / Width * Views.Width) - Views.Height, 0, 400)), Pictures.Clock) { Plays = app.CanAnimate };
+        Content = new Panel { Children = { view, new Border { Background = Ui.Fill(place == DayView.Night ? 0x070B26u : 0x0B2C3Du, 0.66) }, middle } };
+        if (app.CanAnimate) Ui.Enter((Control)Content, default, 0.6);
         // Alt+F4 leaves the break like Esc does.
         Closing += (_, e) => { if (!leaving) { e.Cancel = true; app.CancelBreak(); } };
         if (!main) return;
 
-        var number = Ui.Text("", 76, FontWeight.Light);
-        var step = Ui.Text("", 24, FontWeight.Medium);
-        var ring = new Panel { Width = 260, Height = 260 };
-        var finish = PopupWindow.Ink(L.T("I'm Done"), Symbol.Checkmark, 42, app.FinishBreak, fill: false);
-        var leave = PopupWindow.Soft(L.T("Not Now"), 42, app.CancelBreak);
-        ToolTip.SetTip(leave, L.T("Close this break. The reminder stays due."));
-        var column = Ui.Col(26, Ui.Text(session.Card.Title, 18, color: Ui.Secondary), ring, step, Ui.Row(12, finish, leave));
+        var friend = Friends.Of(session.Card.Category);
+        var figure = new PixelView(t => { var art = new PixelArt(14, 16); art.Who(friend, 1, 15 - (app.CanAnimate && Math.Sin(t * 1.6) > 0.4 ? 1 : 0), t); return art; }, Pictures.Clock) { Plays = app.CanAnimate, Width = 140, Height = 160 };
+        var stage = new Panel { Height = session.Kind == BreakKind.Breathing ? 230 : 160, Children = { figure } };
+        (figure.HorizontalAlignment, figure.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Bottom);
+        var number = new ContentControl();
+        var step = Ui.Text("", 23, FontWeight.SemiBold, Brushes.White);
+        const int squares = 20;
+        var bar = Ui.Row(5, [.. Enumerable.Range(0, squares).Select(_ => (Control)new Border { Width = 11, Height = 11 })]);
+        var finish = Ui.Button(L.T("I'm Done"), app.FinishBreak, height: 40);
+        var leave = Ui.Button(L.T("Not Now"), app.CancelBreak, height: 40);
+        foreach (var button in new[] { finish, leave }) { button.Background = Ui.Fill(0xFFFFFF, 0.16); ((TextBlock)button.Content!).Foreground = Brushes.White; }
+        ToolTip.SetTip(leave, app.KeepsReport ? L.T("Close this break. It isn't marked as done.") : L.T("Close this break."));
+        var column = Ui.Col(24, stage, number, step, bar, Ui.Row(10, finish, leave), Ui.Text(L.T("Press Esc to stop"), 13, color: soft));
         foreach (var child in column.Children) child.HorizontalAlignment = HorizontalAlignment.Center;
         middle.Content = column;
+        string? shown = null;
         void Draw()
         {
             var elapsed = (app.Now - session.Start).TotalSeconds;
             if (elapsed >= session.Seconds) { app.FinishBreak(); return; }
-            (number.Text, step.Text) = (BreakGuide.Remaining(elapsed, session.Seconds), BreakGuide.Step(session.Kind, elapsed, session.Seconds));
-            var children = new Controls { new Ring { Progress = 1 - elapsed / session.Seconds, Thickness = 9, Tint = Ui.Of(session.Card.Category) } };
-            if (session.Kind == BreakKind.Breathing)
-            {
-                var size = 90 + 120 * BreakGuide.Breath(elapsed);
-                children.Add(new Border { Width = size, Height = size, CornerRadius = new(size / 2), Background = Ui.Fill(Ui.Of(session.Card.Category), 0.22), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
-            }
-            ring.Children.Clear();
-            ring.Children.AddRange(children);
-            number.HorizontalAlignment = HorizontalAlignment.Center;
-            ring.Children.Add(number);
+            var seconds = (int)Math.Ceiling(session.Seconds - Math.Max(elapsed, 0));
+            var text = $"{seconds / 60}:{seconds % 60:00}";
+            if (text != shown) { shown = text; number.Content = L.Language == "bn" ? Ui.Text(L.Digits(text), 84, FontWeight.Bold, Brushes.White) : Pictures.Digits(text, 12, Brushes.White); }
+            step.Text = BreakGuide.Step(session.Kind, elapsed, session.Seconds);
+            var left = Math.Ceiling((1 - elapsed / session.Seconds) * squares);
+            for (var i = 0; i < squares; i++) ((Border)bar.Children[i]).Background = i < left ? Brushes.White : faint;
+            // They grow as you breathe in.
+            if (session.Kind == BreakKind.Breathing) (figure.Width, figure.Height) = (112 + 84 * BreakGuide.Breath(elapsed), 128 + 96 * BreakGuide.Breath(elapsed));
         }
         Draw();
         timer.Tick += (_, _) => { if (!session.IsFinished) Draw(); };
@@ -374,7 +486,7 @@ public sealed class BreakWindow : Window
     {
         timer.Stop();
         if (middle.Content is null) return;
-        var done = Ui.Col(18, Ui.Icon(Symbol.CheckmarkCircle, 92, Ui.Primary, true), Ui.Text(L.T("Well done"), 30, FontWeight.SemiBold));
+        var done = Ui.Col(22, Pictures.Icon(Friends.Of(app.Break!.Card.Category), 10), Ui.Text(L.T("Well done"), 32, FontWeight.SemiBold, Brushes.White));
         foreach (var child in done.Children) child.HorizontalAlignment = HorizontalAlignment.Center;
         middle.Content = done;
     }

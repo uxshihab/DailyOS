@@ -13,6 +13,13 @@ extension AppModel {
         guard !reminderStore.allReminders().isEmpty else {
             return String(localized: "You don't have any reminders yet. Open DailyOS to add some.")
         }
+        // Without a report there's nothing to count up, only who comes next.
+        guard keepsReport else {
+            guard let next = upcoming(1, now: now).first, Calendar.current.isDate(next.dueDate, inSameDayAs: now) else {
+                return String(localized: "That's everyone for today.")
+            }
+            return String(localized: "Next: \(next.reminder.title + ", " + Formatters.time(next.dueDate))")
+        }
         return WidgetSnapshot.summary(of: todayForIntents(now: now), now: now, timeFormatter: { Formatters.time($0) })
     }
 

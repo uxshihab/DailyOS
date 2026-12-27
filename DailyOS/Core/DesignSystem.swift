@@ -46,6 +46,10 @@ extension Color {
     static let dsCard = dynamic(light: .white, dark: NSColor(white: 1, alpha: 0.055))
     static let dsCardBorder = dynamic(light: NSColor(white: 0, alpha: 0.07), dark: NSColor(white: 1, alpha: 0.08))
     static let dsSubtleFill = dynamic(light: NSColor(white: 0, alpha: 0.04), dark: NSColor(white: 1, alpha: 0.06))
+    /// Switched on, and done.
+    static let dsOn = Color(red: 0.184, green: 0.62, blue: 0.341)
+    /// The line at the present moment.
+    static let dsNow = Color(red: 1, green: 0.353, blue: 0.239)
     static let dsCanvas = Color(nsColor: .windowBackgroundColor)
 }
 
@@ -111,7 +115,7 @@ struct IconButtonStyle: ButtonStyle {
         let configuration: ButtonStyleConfiguration
         let size: CGFloat
         let isGlass: Bool
-        @Environment(\.isOnGlow) private var isOnGlow
+        @Environment(\.isOnCard) private var isOnCard
         @State private var isHovering = false
 
         var body: some View {
@@ -121,7 +125,7 @@ struct IconButtonStyle: ButtonStyle {
                 .frame(width: size, height: size)
             Group {
                 if isGlass {
-                    label.glassControl(in: Circle(), isOnGlow: isOnGlow, fill: fill)
+                    label.glassControl(in: Circle(), isOnCard: isOnCard, fill: fill)
                 } else {
                     label.background(Circle().fill(fill))
                 }

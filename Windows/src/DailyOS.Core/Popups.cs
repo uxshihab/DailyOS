@@ -55,6 +55,7 @@ public sealed record PopupCard
     public int SnoozeMinutes { get; init; } = 10;
     public AlertAnimation Animation { get; init; } = AlertAnimation.Gentle;
     public bool IsPreview { get; init; }
+    public bool WaitsForAnswer { get; init; }
     public WeeklySummary? Weekly { get; init; }
 
     public const int MaxVisible = 3;
@@ -140,24 +141,10 @@ public static class BreakGuide
     }
 }
 
-/// <summary>Today at a glance, for the tray icon and its panel.</summary>
-public sealed record DayStatus(int Total, int Completed, int Remaining, DateTimeOffset? NextDue)
+/// <summary>Today at a glance, for the tray icon.</summary>
+public static class DayStatus
 {
-    public static DayStatus Of(IReadOnlyCollection<Occurrence> today, QuietHours quiet, DateTimeOffset now)
-    {
-        var open = today.Where(o => !o.IsResolved).ToList();
-        var ahead = open.Where(o => !o.IsSilenced(quiet) && o.DueDate > now).Select(o => (DateTimeOffset?)o.DueDate);
-        return new(today.Count, today.Count(o => o.IsDone), open.Count, ahead.Min());
-    }
-
-    public double Progress => Total == 0 ? 0 : (double)Completed / Total;
-    public bool IsAllDone => Total > 0 && Remaining == 0;
-
     /// <summary>What the tray icon says when pointed at.</summary>
-    public string Tip(DateTimeOffset now)
-    {
-        if (Total == 0) return L.T("DailyOS, nothing scheduled today");
-        var text = L.T("DailyOS, %lld of %lld done", Completed, Total);
-        return NextDue is { } due ? text + ", " + L.T("next one %@", Fmt.Countdown(now, due)) : text;
-    }
+    public static string Tip(Occurrence? next, DateTimeOffset now) => next is null || Cal.Day(next.DueDate) != Cal.Day(now) ? L.T("DailyOS, nothing more today")
+        : L.T("DailyOS, next: %@ %@", next.Reminder.Title, Fmt.Countdown(now, next.DueDate));
 }

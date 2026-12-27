@@ -35,6 +35,8 @@ enum LaunchOptions {
         if menuBarOnly { overrides[Prefs.showInDock] = false }
         // Nobody touches the Mac that runs the checks, which would count as being away.
         if isCheck { overrides[Prefs.awayMinutes] = 24 * 60 }
+        // Cards wait for their picture to be taken.
+        if takesSnapshots { overrides[Prefs.cardSeconds] = 60 }
         UserDefaults.standard.setVolatileDomain(overrides, forName: UserDefaults.argumentDomain)
     }
 }
@@ -95,6 +97,14 @@ struct LaunchCheck {
         try? await Task.sleep(for: .seconds(1.5))
         print("LAUNCH-CHECK popup-answered cards=\(app.popups.cards.count) visible=\(panel?.isVisible ?? false)")
         app.undo(reminder, occurrence: occurrence)
+
+        // Left alone, a card goes after its five seconds. One that waits for an answer doesn't.
+        app.showNow(reminder)
+        app.popups.present(PopupCard(reminderID: UUID(), occurrence: Date(), title: "Waits", body: "", category: .personalCare, waitsForAnswer: true))
+        try? await Task.sleep(for: .seconds(7))
+        print("LAUNCH-CHECK leaves cards=\(app.popups.cards.map(\.title).joined(separator: ","))")
+        app.popups.dismissAll()
+        try? await Task.sleep(for: .seconds(1))
         await cornerCheck()
         await pauseAndBreakCheck(reminder)
     }
@@ -224,9 +234,9 @@ struct SnapshotRunner {
         print("LANGUAGE-CHECK localization=\(language) locale=\(Locale.current.identifier) number=\(Formatters.number(27)) time=\(Formatters.time(Date()))")
 
         let screens: [(String, SidebarItem)] = [
-            ("today", .today), ("habits", .habits), ("schedule", .schedule), ("insights", .insights),
-            ("reminders", .allReminders), ("hydration", .category(.hydration)), ("settings", .settings),
+            ("today", .today), ("reminders", .reminders), ("water", .friend(.water)), ("schedule", .schedule), ("habits", .habits), ("settings", .settings),
         ]
+        let store = UserDefaults.standard
         for (mode, appearance) in modes {
             NSApp.appearance = NSAppearance(named: appearance)
             for (name, item) in screens {
@@ -234,6 +244,23 @@ struct SnapshotRunner {
                 await pause(1.5)
                 if let window = app.mainWindow { save(window, as: "\(mode)-\(name)") }
             }
+            // The same with a report.
+            store.set(true, forKey: Prefs.keepReport)
+            let withReport: [(String, SidebarItem)] = [("today-report", .today), ("report", .insights)]
+            for (name, item) in withReport {
+                app.showMainWindow(selecting: item)
+                await pause(1.5)
+                if let window = app.mainWindow { save(window, as: "\(mode)-\(name)") }
+            }
+            app.menuBar?.showPanel()
+            await pause(1.5)
+            if let panel = app.menuBar?.panelWindow { save(panel, as: "\(mode)-menubar-report") }
+            app.menuBar?.closePanel()
+            store.removeObject(forKey: Prefs.keepReport)
+            app.menuBar?.showPanel()
+            await pause(1.5)
+            if let panel = app.menuBar?.panelWindow { save(panel, as: "\(mode)-menubar") }
+            app.menuBar?.closePanel()
 
             app.showMainWindow(selecting: .today)
             app.newReminder(category: .hydration)
@@ -308,7 +335,7 @@ struct SnapshotRunner {
 
             app.menuBar?.showPanel()
             await pause(1.5)
-            if let panel = app.menuBar?.panelWindow { save(panel, as: "\(mode)-menubar-panel") }
+            if let panel = app.menuBar?.panelWindow { save(panel, as: "\(mode)-menubar-paused") }
             app.menuBar?.closePanel()
             app.resumeReminders()
             await pause(1)
@@ -319,9 +346,12 @@ struct SnapshotRunner {
         NSApp.appearance = NSAppearance(named: .aqua)
         if let window = app.mainWindow {
             window.setContentSize(NSSize(width: 920, height: 620))
-            app.showMainWindow(selecting: .today)
-            await pause(1.5)
-            save(window, as: "\(modes[0].0)-today-narrow")
+            let narrow: [(String, SidebarItem)] = [("today", .today), ("reminders", .reminders), ("schedule", .schedule)]
+            for (name, item) in narrow {
+                app.showMainWindow(selecting: item)
+                await pause(1.5)
+                save(window, as: "\(modes[0].0)-\(name)-narrow")
+            }
         }
 
         // Widgets, drawn from the same snapshot the widget extension reads.

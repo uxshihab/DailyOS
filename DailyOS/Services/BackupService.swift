@@ -29,7 +29,8 @@ final class BackupService {
                                windowStartMinutes: reminder.windowStartMinutes, windowEndMinutes: reminder.windowEndMinutes,
                                isEnabled: reminder.isEnabled, snoozeMinutes: reminder.snoozeMinutes,
                                sound: reminder.soundRaw, animation: reminder.animationRaw,
-                               createdAt: reminder.createdAt, updatedAt: reminder.updatedAt)
+                               createdAt: reminder.createdAt, updatedAt: reminder.updatedAt,
+                               waitsForAnswer: reminder.waitsForAnswer)
             }
         let logs = fetch(ReminderLog.self)
             .sorted { $0.occurrenceDate == $1.occurrenceDate ? $0.uuid.uuidString < $1.uuid.uuidString : $0.occurrenceDate < $1.occurrenceDate }
@@ -96,6 +97,7 @@ final class BackupService {
             reminder.snoozeMinutes = max(record.snoozeMinutes, 1)
             reminder.soundRaw = record.sound
             reminder.animationRaw = record.animation
+            reminder.waitsForAnswer = record.waitsForAnswer ?? false
             reminder.createdAt = record.createdAt
             reminder.updatedAt = record.updatedAt
             context.insert(reminder)

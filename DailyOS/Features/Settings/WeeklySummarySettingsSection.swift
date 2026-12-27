@@ -26,7 +26,7 @@ struct WeeklySummarySettingsSection: View {
         } header: {
             Text("Weekly Summary")
         } footer: {
-            Text("Once a week: what you got done, how it compares with the week before, your best streak and what you missed most. It's also at the top of Insights.")
+            Text("Once a week: what you got done, how it compares with the week before, your best streak and what you left blank most. It's also at the top of Report.")
         }
         .onChange(of: [isOn ? 1 : 0, weekday, minute]) { _, _ in app.scheduleNotificationRefresh() }
     }

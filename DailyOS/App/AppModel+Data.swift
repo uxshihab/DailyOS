@@ -120,6 +120,10 @@ extension AppModel {
         }
         if !plan.preferences.isEmpty {
             Prefs.apply(plan.preferences)
+            // A backup from before reports could be turned off, with answers in it, is from someone who kept one.
+            if plan.preferences[Prefs.keepReport] == nil, !plan.logs.isEmpty {
+                UserDefaults.standard.set(true, forKey: Prefs.keepReport)
+            }
             applyAppearance()
             applyMenuBarSettings()
             applyShortcut()

@@ -19,10 +19,12 @@ final class Reminder {
     var snoozeMinutes: Int = 10
     var soundRaw: String = "glass"
     var animationRaw: String = "gentle"
+    /// Its card stays on screen until it's answered, for what mustn't be missed.
+    var waitsForAnswer: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
 
-    /// History is kept when a reminder is deleted so Insights stay accurate.
+    /// History is kept when a reminder is deleted so the report stays accurate.
     @Relationship(deleteRule: .nullify, inverse: \ReminderLog.reminder)
     var logs: [ReminderLog]? = []
 
@@ -44,6 +46,7 @@ final class Reminder {
         self.snoozeMinutes = draft.snoozeMinutes
         self.soundRaw = draft.sound.rawValue
         self.animationRaw = draft.alertAnimation.rawValue
+        self.waitsForAnswer = draft.waitsForAnswer
         self.updatedAt = Date()
     }
 
@@ -56,6 +59,7 @@ final class Reminder {
         snoozeMinutes = draft.snoozeMinutes
         sound = draft.sound
         animation = draft.alertAnimation
+        waitsForAnswer = draft.waitsForAnswer
         updatedAt = Date()
     }
 
@@ -103,6 +107,7 @@ final class Reminder {
         draft.snoozeMinutes = snoozeMinutes
         draft.sound = sound
         draft.alertAnimation = animation
+        draft.waitsForAnswer = waitsForAnswer
         return draft
     }
 

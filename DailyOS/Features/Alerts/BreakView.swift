@@ -1,90 +1,108 @@
 import SwiftUI
 
-/// The guided break: a ring counting down, one instruction at a time, over a slow glow.
+/// The guided break: a quiet landscape, a friend, the time left and one instruction at a time.
 struct BreakView: View {
     let showsCountdown: Bool
 
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var glow = 0.55
     /// Kept while the screen fades out, after the app has moved on.
     @State private var session: BreakSession?
 
+    private static let squares = 20
+
+    private var place: DayView {
+        let hour = Calendar.current.component(.hour, from: Date())
+        if hour >= 20 || hour < 5 { return .night }
+        return switch (app.breakSession ?? session)?.guide {
+        case .movement: .kite
+        case .breathing: .clouds
+        case .eyes, nil: .lake
+        }
+    }
+
     var body: some View {
-        let current = app.breakSession ?? session
         ZStack {
-            GlowBackground(colors: current?.card.category.glow ?? .brand, intensity: glow)
-                .ignoresSafeArea()
-            if showsCountdown, let current { content(current) }
+            GeometryReader { space in
+                // As much open sky above the landscape as this screen has room for.
+                let rows = space.size.width > 0 ? Int(space.size.height / space.size.width * CGFloat(DayView.width)) : DayView.height
+                DayViewPicture(view: place, sky: min(max(rows - DayView.height, 0), 400), restsInBackground: false)
+            }
+            Color(pixel: place == .night ? 0x070B26 : 0x0B2C3D).opacity(0.66)
+            if showsCountdown, let current = app.breakSession ?? session { content(current) }
         }
-        .environment(\.isOnGlow, true)
-        .onAppear {
-            session = app.breakSession
-            guard !reduceMotion else { return glow = 0.85 }
-            withAnimation(.easeInOut(duration: 4).repeatForever(autoreverses: true)) { glow = 1 }
-        }
+        .ignoresSafeArea()
+        .environment(\.colorScheme, .dark)
+        .onAppear { session = app.breakSession }
         .onChange(of: app.breakSession) { _, new in if let new { session = new } }
     }
 
     private func content(_ session: BreakSession) -> some View {
-        VStack(spacing: 36) {
-            Text(session.card.title)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.secondary)
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: session.isFinished)) { context in
-                VStack(spacing: 36) {
-                    ring(session, now: context.date)
-                    Text(session.isFinished ? String(localized: "Well done") : session.guide.step(at: session.elapsed(at: context.date), of: session.duration))
-                        .font(.system(size: 30, weight: .semibold))
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: session.isFinished)) { context in
+            let elapsed = session.elapsed(at: context.date)
+            VStack(spacing: 24) {
+                figure(session, elapsed: elapsed)
+                if session.isFinished {
+                    Text("Well done").font(.system(size: 34, weight: .semibold))
+                } else {
+                    countdown(session, now: context.date)
+                    Text(session.guide.step(at: elapsed, of: session.duration))
+                        .font(.system(size: 24, weight: .semibold))
                         .multilineTextAlignment(.center)
-                        .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.5), value: session.guide.step(at: session.elapsed(at: context.date), of: session.duration))
-                        .frame(maxWidth: 640, minHeight: 80, alignment: .top)
+                        .frame(maxWidth: 640)
+                    bar(left: 1 - elapsed / max(session.duration, 1))
                 }
+                HStack(spacing: DS.Spacing.m) {
+                    Button("I'm Done") { app.finishBreak() }
+                        .buttonStyle(.popup(.primary, height: 40))
+                        .keyboardShortcut(.defaultAction)
+                    Button("Not Now") { app.cancelBreak() }
+                        .buttonStyle(.popup(.secondary, height: 40))
+                        .keyboardShortcut(.cancelAction)
+                        .help("Close this break.")
+                }
+                .environment(\.isOnCard, true)
+                .opacity(session.isFinished ? 0 : 1)
+                .disabled(session.isFinished)
+                Text("Press Esc to stop")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .opacity(session.isFinished ? 0 : 1)
             }
-            HStack(spacing: DS.Spacing.m) {
-                Button("I'm Done") { app.finishBreak() }
-                    .buttonStyle(.popup(.primary, height: 40))
-                    .keyboardShortcut(.defaultAction)
-                Button("Not Now") { app.cancelBreak() }
-                    .buttonStyle(.popup(.secondary, height: 40))
-                    .keyboardShortcut(.cancelAction)
-                    .help("Close this break. The reminder stays due.")
-            }
-            .opacity(session.isFinished ? 0 : 1)
-            .disabled(session.isFinished)
         }
+        .foregroundStyle(.white)
         .padding(40)
     }
 
-    private func ring(_ session: BreakSession, now: Date) -> some View {
-        let elapsed = session.elapsed(at: now)
-        let left = session.isFinished ? 1 : 1 - elapsed / max(session.duration, 1)
-        let color = session.card.category.color
-        return ZStack {
-            if session.guide == .breathing && !session.isFinished {
-                Circle()
-                    .fill(color.opacity(0.25))
-                    .scaleEffect(reduceMotion ? 0.8 : 0.45 + 0.5 * BreakGuide.breath(at: elapsed))
-            }
-            Circle().stroke(Color.primary.opacity(0.1), lineWidth: 12)
-            Circle()
-                .trim(from: 0, to: left)
-                .stroke(color, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            if session.isFinished {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 84, weight: .bold))
-                    .foregroundStyle(color)
-                    .transition(.scale(scale: 0.5).combined(with: .opacity))
+    /// They grow as you breathe in.
+    private func figure(_ session: BreakSession, elapsed: TimeInterval) -> some View {
+        let breathes = session.guide == .breathing && !session.isFinished && !reduceMotion
+        let size = breathes ? 0.8 + 0.6 * BreakGuide.breath(at: elapsed) : 1
+        return FriendIcon(friend: Friend(session.card.category), cell: 10)
+            .scaleEffect(size, anchor: .bottom)
+            .frame(height: session.guide == .breathing ? 200 : 140, alignment: .bottom)
+    }
+
+    private func countdown(_ session: BreakSession, now: Date) -> some View {
+        let text = session.remainingText(at: now)
+        return Group {
+            if PixelDigits.canDraw(text) {
+                PixelDigits(text: text)
             } else {
-                Text(session.remainingText(at: now))
-                    .font(.system(size: 84, weight: .bold))
-                    .monospacedDigit()
+                Text(text).font(.system(size: 88, weight: .bold)).monospacedDigit()
             }
         }
-        .frame(width: 260, height: 260)
         .accessibilityElement()
-        .accessibilityLabel(session.isFinished ? String(localized: "Break finished") : String(localized: "\(session.remainingText(at: now)) left"))
+        .accessibilityLabel("\(text) left")
+    }
+
+    private func bar(left: Double) -> some View {
+        let full = Int((left * Double(Self.squares)).rounded(.up))
+        return HStack(spacing: 5) {
+            ForEach(0..<Self.squares, id: \.self) { index in
+                Rectangle().fill(.white.opacity(index < full ? 1 : 0.3)).frame(width: 11, height: 11)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

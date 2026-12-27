@@ -178,7 +178,7 @@ enum DailyOSSection: String, AppEnum {
         .today: DisplayRepresentation(title: "Today", image: .init(systemName: "sun.max")),
         .habits: DisplayRepresentation(title: "Habits", image: .init(systemName: "checkmark.circle")),
         .schedule: DisplayRepresentation(title: "Schedule", image: .init(systemName: "calendar")),
-        .insights: DisplayRepresentation(title: "Insights", image: .init(systemName: "chart.bar")),
+        .insights: DisplayRepresentation(title: "Report", image: .init(systemName: "chart.bar")),
         .settings: DisplayRepresentation(title: "Settings", image: .init(systemName: "gearshape")),
     ]
 

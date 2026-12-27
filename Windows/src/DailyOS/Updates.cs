@@ -122,10 +122,10 @@ public sealed class UpdateWindow : Window
             ReleaseNotes.Kind.Bullet => Ui.Bar(Top(Ui.Icon(Symbol.Checkmark, 14, Ui.AccentFill)), Ui.Text(line.Text, 13, wrap: true), null, 9),
             _ => Ui.Text(line.Text, 13, wrap: true),
         })]);
-        var column = Ui.Col(14, App.Logo(68), title, detail, notes.Children.Count == 0 ? null : new Border { Background = PopupWindow.Frosted, CornerRadius = new(12), Padding = new(16), Child = new ScrollViewer { MaxHeight = 260, Content = notes } }, actions);
+        var column = Ui.Col(14, App.Logo(68), title, detail, notes.Children.Count == 0 ? null : new Border { Background = Ui.Subtle, CornerRadius = new(12), Padding = new(16), Child = new ScrollViewer { MaxHeight = 260, Content = notes } }, actions);
         foreach (var child in column.Children.Take(3)) child.HorizontalAlignment = HorizontalAlignment.Center;
         detail.TextAlignment = TextAlignment.Center;
-        Content = new Panel { Children = { Glow.Brand(), new Border { Padding = new(26, 44, 26, 26), Child = column } } };
+        Content = new Border { Background = Ui.Page, Padding = new(26, 44, 26, 26), Child = column };
         Ask();
     }
     static Control Top(Control control) { control.VerticalAlignment = VerticalAlignment.Top; control.Margin = new(0, 2, 0, 0); return control; }

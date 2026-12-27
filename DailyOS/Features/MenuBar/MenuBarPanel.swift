@@ -1,17 +1,17 @@
 import SwiftUI
 import SwiftData
 
-/// The companion panel that opens from the menu bar: today's progress, how long until the
-/// next reminder, the rest of the day, and quick habit check-ins.
+/// The panel that opens from the menu bar: who comes next and when, who has the day off,
+/// what's coming up, and quiet for a while.
 struct MenuBarPanel: View {
-    static let width: CGFloat = 360
+    static let width: CGFloat = 340
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             MenuBarPanelContent(now: context.date)
         }
         .frame(width: Self.width)
-        // On a short screen the middle scrolls, so the header and footer always show.
+        // On a short screen the middle scrolls, so the view and the footer always show.
         .frame(maxHeight: (NSScreen.main?.visibleFrame.height ?? 800) - 30)
     }
 }
@@ -22,12 +22,10 @@ private struct MenuBarPanelContent: View {
     @Environment(AppModel.self) private var app
     @Query(sort: \Reminder.createdAt) private var reminders: [Reminder]
     @Query private var logs: [ReminderLog]
-    @Query(sort: [SortDescriptor(\Habit.sortOrder), SortDescriptor(\Habit.createdAt)]) private var habits: [Habit]
-
+    @AppStorage(Prefs.offToday) private var offNote = ""
+    @AppStorage(Prefs.keepReport) private var keepsReport = false
+    @AppStorage(Prefs.notificationsEnabled) private var remindersOn = true
     private var quietHours = QuietHoursSetting()
-
-    private let maxLaterRows = 3
-    private let maxHabits = 4
 
     init(now: Date) {
         self.now = now
@@ -36,176 +34,186 @@ private struct MenuBarPanelContent: View {
         _logs = Query(filter: #Predicate<ReminderLog> { $0.occurrenceDate >= start && $0.occurrenceDate < end })
     }
 
+    private var isQuiet: Bool { app.isPaused || quietHours.value.end(after: now) != nil }
+
     var body: some View {
         let all = OccurrenceBuilder.occurrences(on: now, reminders: reminders, logs: logs)
-        let status = MenuBarStatus(states: all.map(\.state), now: now)
-        let queue = all.filter { !$0.isResolved && $0.state.dueDate > now }.sorted { $0.state.dueDate < $1.state.dueDate }
-        // The next one to pop up; those in quiet hours are only listed.
-        let next = queue.first { !$0.isSilenced(by: quietHours.value) } ?? queue.first
-        let later = queue.filter { $0.id != next?.id }
-        let todaysHabits = habits.filter { !$0.isArchived && $0.progress().isScheduled(on: now) }
-
-        let sections = VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-            PausedCard(now: now)
-            NotificationHealthCard(notifications: app.notifications, style: .compact, blockingOnly: true)
-            if reminders.isEmpty {
-                welcome
-            } else if let next {
-                NextCard(occurrence: next, now: now, isSilenced: next.isSilenced(by: quietHours.value))
-            } else {
-                allClear(status)
-            }
-            if !later.isEmpty { laterSection(later) }
-            if !todaysHabits.isEmpty { habitsSection(todaysHabits) }
-        }
-        .padding(.horizontal, DS.Spacing.l)
-        .padding(.top, DS.Spacing.xxs)
-        .padding(.bottom, DS.Spacing.l)
-        .animation(.snappy, value: queue.map(\.id))
-
+        let coming = app.upcoming(150, now: now)
+        let middle = sections(all: all, coming: coming)
         VStack(spacing: 0) {
-            header(status)
+            DayViewPicture(view: app.isPaused ? .rain : DayView.at(now)).frame(height: 104).clipped()
             ViewThatFits(in: .vertical) {
-                sections
-                ScrollView { sections }
+                middle
+                ScrollView { middle }
             }
             footer
         }
     }
 
-    // MARK: Sections
+    private func sections(all: [ReminderOccurrence], coming: [ReminderOccurrence]) -> some View {
+        let next = nextText(coming.first)
+        // For those who keep a report: the last few, to answer after they've left.
+        let asked = keepsReport ? Array(all.filter { $0.date <= now && !$0.isSilenced(by: quietHours.value) && !$0.isSkipped }.reversed().prefix(3)) : []
+        let later = others(coming)
+        return VStack(alignment: .leading, spacing: 13) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(next.title).font(.system(size: 17, weight: .semibold)).lineLimit(2)
+                Text(next.detail).font(.system(size: 12.5)).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 4)
+            .accessibilityElement(children: .combine)
 
-    private func header(_ status: MenuBarStatus) -> some View {
-        HStack(spacing: DS.Spacing.m) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(summary(status))
-                    .font(.system(size: 20, weight: .bold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                Text(now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                // The paused card below says it instead.
-                if !app.isPaused {
-                    PresenceStatusLine()
-                        .fixedSize(horizontal: false, vertical: true)
+            NotificationHealthCard(notifications: app.notifications, style: .compact, blockingOnly: true)
+            if reminders.isEmpty {
+                welcome
+            } else {
+                mainButton
+                friends(FriendDay.all(reminders: reminders, today: all, off: DayNote.off(offNote, on: now)))
+                if !asked.isEmpty {
+                    box(String(localized: "Did you do these?")) {
+                        ForEach(asked) { occurrence in
+                            PanelRow(occurrence: occurrence, time: Formatters.time(occurrence.date)) {
+                                CompletionButton(isDone: occurrence.isDone, tint: .dsOn) { withAnimation(.snappy) { app.toggleCompletion(occurrence) } }
+                            }
+                        }
+                    }
                 }
+                if !later.isEmpty {
+                    box(isQuiet ? String(localized: "After that") : String(localized: "Coming up")) {
+                        ForEach(later.prefix(asked.isEmpty ? 3 : 2)) { occurrence in
+                            PanelRow(occurrence: occurrence, time: day(of: occurrence.dueDate)) { EmptyView() }
+                        }
+                    }
+                }
+                if !app.isPaused, remindersOn { quietChoices }
             }
-            Spacer(minLength: 0)
-            ZStack {
-                ProgressRing(progress: status.progress, lineWidth: 5, tint: .dsBrand)
-                Text(Formatters.percent(status.progress))
-                    .font(.system(size: 11, weight: .bold))
-                    .monospacedDigit()
-            }
-            .frame(width: 48, height: 48)
-            .opacity(status.total == 0 ? 0.4 : 1)
         }
-        .padding(.horizontal, DS.Spacing.xl)
-        .padding(.top, 18)
-        .padding(.bottom, 14)
-        .accessibilityElement(children: .combine)
+        .padding(14)
     }
+
+    /// After the next one, whoever else is coming. With only one reminder, its next times.
+    private func others(_ coming: [ReminderOccurrence]) -> [ReminderOccurrence] {
+        let rest = isQuiet ? coming[...] : coming.dropFirst()
+        var seen: Set<UUID> = isQuiet ? [] : Set(coming.first.map { [$0.reminder.uuid] } ?? [])
+        let distinct = rest.filter { seen.insert($0.reminder.uuid).inserted }
+        return distinct.count < 2 ? Array(rest) : distinct
+    }
+
+    private func nextText(_ next: ReminderOccurrence?) -> (title: String, detail: String) {
+        if reminders.isEmpty {
+            return (String(localized: "Welcome to DailyOS"), String(localized: "Add a starter set of reminders for water, breaks, posture and rest, or create your own."))
+        }
+        if !remindersOn { return (String(localized: "Reminders are off"), String(localized: "No popups for now")) }
+        if let text = app.quietUntilText { return (text, String(localized: "Nothing pops up before then.")) }
+        if let hold = app.holdReason { return (String(localized: "Reminders on hold \(hold.phrase)"), String(localized: "They come when you're free.")) }
+        if let text = app.quietText { return (text, String(localized: "Nothing pops up before then.")) }
+        guard let next else { return (String(localized: "That's everyone for today"), String(localized: "Nothing coming up")) }
+        guard Calendar.current.isDate(next.dueDate, inSameDayAs: now) else {
+            return (String(localized: "That's everyone for today"), String(localized: "Next: \(day(of: next.dueDate))"))
+        }
+        return (next.reminder.title, String(localized: "in \(Formatters.until(next.dueDate, from: now)), at \(Formatters.time(next.dueDate))"))
+    }
+
+    private func day(of date: Date) -> String {
+        let time = Formatters.time(date), calendar = Calendar.current
+        if calendar.isDate(date, inSameDayAs: now) { return time }
+        return calendar.isDate(date, inSameDayAs: calendar.endOfDay(for: now)) ? String(localized: "Tomorrow, \(time)") : "\(Formatters.shortDate(date)), \(time)"
+    }
+
+    // MARK: Pieces
 
     private var welcome: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Text("Welcome to DailyOS").font(.headline)
-            Text("Add a starter set of reminders for water, breaks, posture and rest, or create your own.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Button { app.addRecommendedReminders() } label: {
-                    Label("Add Recommended", systemImage: "sparkles")
-                }
+        HStack {
+            Button { app.addRecommendedReminders() } label: { Label("Add Recommended", systemImage: "sparkles") }
                 .buttonStyle(.popup(.primary))
-                Button("Create Your Own") {
-                    app.showMainWindow()
-                    app.newReminder()
-                }
-                .buttonStyle(.popup(.quiet))
+            Button("Create Your Own") {
+                app.showMainWindow()
+                app.newReminder()
             }
-            .padding(.top, DS.Spacing.xs)
+            .buttonStyle(.popup(.quiet))
         }
     }
 
-    /// Nothing more to come: a free day, everything done, or a day that ended with some missed.
-    private func allClear(_ status: MenuBarStatus) -> some View {
-        HStack(spacing: DS.Spacing.m) {
-            Image(systemName: status.total == 0 ? "calendar" : (status.isAllDone ? "checkmark.seal.fill" : "moon.stars.fill"))
-                .font(.system(size: 26))
-                .foregroundStyle(status.isAllDone ? Color.green : Color.secondary)
-                .symbolRenderingMode(.hierarchical)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(status.total == 0 ? String(localized: "Nothing scheduled today")
-                     : (status.isAllDone ? String(localized: "All done for today") : String(localized: "No more reminders today")))
-                    .font(.headline)
-                Text(status.total == 0 ? String(localized: "Enjoy the free day.") : String(localized: "\(status.completed) of \(status.total) reminders completed."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    /// Ends whatever keeps it quiet.
+    @ViewBuilder private var mainButton: some View {
+        if !remindersOn {
+            Button("Turn On") {
+                remindersOn = true
+                app.scheduleNotificationRefresh()
             }
+            .buttonStyle(.popup(.primary, fillsWidth: true, height: 38))
+        } else if app.isPaused {
+            Button("Resume now") { app.resumeReminders() }.buttonStyle(.popup(.primary, fillsWidth: true, height: 38))
+        } else if isQuiet {
+            Button("Turn off quiet hours") { app.turnOffQuietHours() }.buttonStyle(.popup(.primary, fillsWidth: true, height: 38))
+        }
+    }
+
+    /// A friend's picture gives them the day off, or calls them back.
+    private func friends(_ days: [FriendDay]) -> some View {
+        HStack(spacing: 4) {
+            ForEach(days) { day in
+                Button {
+                    if day.active.isEmpty { app.showMainWindow(selecting: .friend(day.friend)) } else { app.setOff(!day.isOff, for: day.friend) }
+                } label: {
+                    VStack(spacing: 5) {
+                        FriendTile(friend: day.friend, size: 40, radius: 11)
+                            .opacity(day.active.isEmpty || day.isOff || app.isPaused ? 0.42 : 1)
+                        Text(day.friend.title)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .strikethrough(day.isOff)
+                            .foregroundStyle(day.isOff ? .secondary : .primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(day.active.isEmpty ? String(localized: "No reminders") : (day.isOff ? String(localized: "Off for today. Click to bring them back.") : String(localized: "Click to give them the day off.")))
+                .accessibilityLabel(day.friend.title)
+                .accessibilityValue(day.isOff ? String(localized: "Off for today") : "")
+            }
+        }
+    }
+
+    private func box<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+            rows()
+        }
+        .padding(.horizontal, 13)
+        .padding(.top, 10)
+        .padding(.bottom, 7)
+        .background(Color.dsCard, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.dsCardBorder))
+    }
+
+    private var quietChoices: some View {
+        HStack(spacing: 7) {
+            Text("Quiet for").font(.system(size: 13)).fixedSize()
+            Button("30 min") { app.pauseReminders(.halfHour) }
+            Button("1 hour") { app.pauseReminders(.hour) }
+            Button("Rest of today") { app.pauseReminders(.untilTomorrow) }
             Spacer(minLength: 0)
         }
-        .padding(DS.Spacing.l)
-        .padding(.bottom, DS.Spacing.s)
-        .glowCard(status.isAllDone ? .success : .brand)
-    }
-
-    private func laterSection(_ later: [ReminderOccurrence]) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            PanelSectionTitle(title: String(localized: "Later today"))
-            VStack(spacing: 0) {
-                ForEach(later.prefix(maxLaterRows)) { occurrence in
-                    LaterRow(occurrence: occurrence, now: now)
-                }
-            }
-            // Lines the icons up with the title; the hover highlight extends past them.
-            .padding(.horizontal, -DS.Spacing.xs)
-            if later.count > maxLaterRows {
-                Button("\(later.count - maxLaterRows) more today") { app.showMainWindow(selecting: .today) }
-                    .buttonStyle(MoreButtonStyle())
-            }
-        }
-    }
-
-    private func habitsSection(_ todays: [Habit]) -> some View {
-        let done = todays.filter { $0.progress().isComplete(on: now) }.count
-        return VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            PanelSectionTitle(title: String(localized: "Habits"), detail: String(localized: "\(done) of \(todays.count)"))
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.Spacing.s), GridItem(.flexible())], spacing: DS.Spacing.s) {
-                ForEach(todays.prefix(maxHabits)) { habit in
-                    HabitChip(habit: habit, day: now)
-                }
-            }
-            if todays.count > maxHabits {
-                Button("\(todays.count - maxHabits) more habits") { app.showMainWindow(selecting: .habits) }
-                    .buttonStyle(MoreButtonStyle())
-            }
-        }
+        .buttonStyle(QuietButtonStyle())
+        .padding(.horizontal, 4)
     }
 
     private var footer: some View {
         HStack(spacing: DS.Spacing.xs) {
+            Button("Open DailyOS") { app.showMainWindow() }
+                .buttonStyle(.popup(.quiet, height: 28))
+            Spacer()
             Button {
                 app.showMainWindow()
                 app.newReminder()
-            } label: {
-                Label("New Reminder", systemImage: "plus")
-            }
-            .buttonStyle(.popup(.quiet, height: 28))
-            Spacer()
-            Button("Open DailyOS") { app.showMainWindow() }
-                .buttonStyle(.popup(.quiet, height: 28))
-            Menu { PauseMenuItems() } label: {
-                Image(systemName: app.isPaused ? "play.circle" : "pause.circle")
-            }
-            .menuStyle(.button)
-            .buttonStyle(.glassIcon)
-            .foregroundStyle(app.isPaused ? Color.dsBrand : Color.secondary)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help(app.isPaused ? String(localized: "Reminders are paused") : String(localized: "Pause reminders"))
-            .accessibilityLabel(app.isPaused ? String(localized: "Reminders are paused") : String(localized: "Pause reminders"))
+            } label: { Image(systemName: "plus") }
+                .buttonStyle(.glassIcon)
+                .help("New Reminder")
+                .accessibilityLabel("New Reminder")
             Menu {
                 Button("Settings…") { app.showMainWindow(selecting: .settings) }
                 Divider()
@@ -215,7 +223,6 @@ private struct MenuBarPanelContent: View {
             }
             .menuStyle(.button)
             .buttonStyle(.glassIcon)
-            .foregroundStyle(.secondary)
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Settings and Quit")
@@ -223,211 +230,39 @@ private struct MenuBarPanelContent: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, DS.Spacing.s)
-        .background(Color.primary.opacity(0.03))
-    }
-
-    private func summary(_ status: MenuBarStatus) -> String {
-        if status.total == 0 { return String(localized: "No reminders today") }
-        if status.isAllDone { return String(localized: "All \(status.total) done") }
-        return String(localized: "\(status.completed) of \(status.total) done")
+        .background(Color.primary.opacity(0.04))
     }
 }
 
-private struct PanelSectionTitle: View {
-    let title: String
-    var detail: String?
-
-    var body: some View {
-        HStack {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let detail {
-                Text(detail).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit()
-            }
-        }
-    }
-}
-
-/// "20 more today": quiet text that brightens on hover.
-private struct MoreButtonStyle: ButtonStyle {
+/// A small rounded button, three of which fit beside "Quiet for".
+private struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(Color.dsBrand)
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .padding(.vertical, 2)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 11)
+            .frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(configuration.isPressed ? 0.16 : 0.075)))
             .contentShape(Rectangle())
     }
 }
 
-/// The next reminder and how long until it. Done, Snooze and Skip come with its popup, when
-/// it's due; only one that was due before and is snoozed has them here.
-private struct NextCard: View {
+private struct PanelRow<Trailing: View>: View {
     let occurrence: ReminderOccurrence
-    let now: Date
-    let isSilenced: Bool
-    @Environment(AppModel.self) private var app
+    let time: String
+    @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
-        let reminder = occurrence.reminder
-
-        VStack(alignment: .leading, spacing: 14) {
-            // Side by side when there's room; a long title or time goes one above the other.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: DS.Spacing.m) {
-                    CategoryIcon(category: reminder.category, size: 44)
-                    HStack(spacing: DS.Spacing.xs) {
-                        title(lines: 1)
-                        Spacer(minLength: 0)
-                        countdown
-                    }
-                }
-                HStack(spacing: DS.Spacing.m) {
-                    CategoryIcon(category: reminder.category, size: 44)
-                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        title(lines: 2)
-                        countdown
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-            if occurrence.canAct(at: now) {
-                ReminderActionRow(snoozeMinutes: reminder.snoozeMinutes, doneIsDefault: true) {
-                    withAnimation(.snappy) { app.complete(reminder, occurrence: occurrence.date) }
-                } onSnooze: { minutes in
-                    app.snooze(reminder, occurrence: occurrence.date, minutes: minutes)
-                } onSkip: {
-                    withAnimation(.snappy) { app.skip(reminder, occurrence: occurrence.date) }
-                }
-            }
-        }
-        .padding(14)
-        // Softer without buttons at the bottom, where the text would sit in the brightest part.
-        .glowCard(reminder.category.glow, intensity: occurrence.canAct(at: now) ? 1 : 0.5)
-        .contextMenu { OccurrenceMenuItems(occurrence: occurrence, now: now) }
-    }
-
-    private func title(lines: Int) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(occurrence.reminder.title)
-                .font(.system(size: 15, weight: .semibold))
-                .lineLimit(lines)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(timing)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-    }
-
-    @ViewBuilder private var countdown: some View {
-        if isSilenced {
-            Label("Quiet hours", systemImage: "moon.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .fixedSize()
-        } else {
-            Text(Formatters.countdown(from: now, to: occurrence.state.dueDate))
-                .font(.system(size: 17, weight: .bold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .fixedSize()
-        }
-    }
-
-    private var timing: String {
-        let time = Formatters.time(occurrence.state.dueDate)
-        return occurrence.snoozedUntil == nil ? String(localized: "Up next · \(time)") : String(localized: "Snoozed until \(time)")
-    }
-}
-
-private struct LaterRow: View {
-    let occurrence: ReminderOccurrence
-    let now: Date
-    @State private var isHovering = false
-
-    var body: some View {
-        let reminder = occurrence.reminder
-
-        HStack(spacing: DS.Spacing.s) {
-            CategoryIcon(category: reminder.category, size: 28)
-            Text(reminder.title)
-                .font(.system(size: 13))
-                .lineLimit(1)
+        HStack(spacing: 9) {
+            FriendIcon(friend: occurrence.reminder.friend, cell: 1.75).frame(width: 26)
+            Text(occurrence.reminder.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
             Spacer(minLength: DS.Spacing.s)
-            QuietMark(occurrence: occurrence)
-            Text(Formatters.time(occurrence.state.dueDate))
-                .font(.system(size: 12).monospacedDigit())
-                .foregroundStyle(.secondary)
+            Text(time).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit().fixedSize()
+            trailing()
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, DS.Spacing.xs)
-        .background(isHovering ? Color.dsSubtleFill : Color.clear,
-                    in: RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
-        .onHover { isHovering = $0 }
-        .contextMenu { OccurrenceMenuItems(occurrence: occurrence, now: now) }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A habit check-in: click to add one (counted habits) or to toggle done.
-private struct HabitChip: View {
-    let habit: Habit
-    let day: Date
-    @Environment(AppModel.self) private var app
-    @State private var isHovering = false
-
-    var body: some View {
-        let progress = habit.progress()
-        let count = progress.count(on: day)
-        let isComplete = progress.isComplete(on: day)
-        let tint = habit.color.color
-
-        Button {
-            withAnimation(.snappy) {
-                if habit.targetCount > 1 && !isComplete {
-                    app.habitStore.increment(habit, on: day)
-                } else {
-                    app.habitStore.toggle(habit, on: day)
-                }
-            }
-        } label: {
-            HStack(spacing: DS.Spacing.s) {
-                Image(systemName: habit.symbolName)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(isComplete ? Color.white : tint)
-                    .frame(width: 22, height: 22)
-                    .background(isComplete ? tint : tint.opacity(0.15), in: Circle())
-                Text(habit.name)
-                    .font(.system(size: 12, weight: .medium))
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if isComplete {
-                    Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(tint)
-                } else if habit.targetCount > 1 {
-                    Text("\(count)/\(habit.targetCount)").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
-            .background(isHovering ? Color.primary.opacity(0.06) : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .background(Color.dsCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.dsCardBorder))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .help(habit.targetCount > 1 && !isComplete ? String(localized: "Add one \(habit.unitLabel)") : (isComplete ? String(localized: "Mark as not done") : String(localized: "Mark as done")))
-        .contextMenu {
-            if count > 0 {
-                Button("Remove One") { app.habitStore.decrement(habit, on: day) }
-            }
-            Button("Open Habits") { app.showMainWindow(selecting: .habits) }
-        }
-        .accessibilityLabel("\(habit.name), \(isComplete ? String(localized: "done") : String(localized: "\(count) of \(habit.targetCount)"))")
+        .frame(height: 34)
+        .accessibilityElement(children: .contain)
     }
 }
 

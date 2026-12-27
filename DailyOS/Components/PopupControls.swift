@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Shared look of DailyOS's popups: the menu bar panel, the reminder alert and the update window.
+// Shared look of DailyOS's popups: the menu bar panel, the reminder cards and the update window.
 
 extension Color {
     /// The DailyOS teal, whatever accent colour macOS is set to.
@@ -9,16 +9,20 @@ extension Color {
     static let dsOnBrand = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 0.05, alpha: 1) : .white
     })
-    /// Main button on a glow card: near-black in light mode, white in dark mode.
+    /// Main button on a card: near-black in light mode, white in dark mode.
     static let dsInk = Color(nsColor: NSColor(name: nil) { appearance in
         NSColor(white: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 1 : 0.09, alpha: 1)
     })
     static let dsOnInk = Color(nsColor: NSColor(name: nil) { appearance in
         NSColor(white: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 0.05 : 1, alpha: 1)
     })
-    /// Other buttons on a glow card.
-    static let dsGlowControl = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 0.08, alpha: 0.75) : .white
+    /// Other buttons on a card.
+    static let dsCardControl = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.13) : NSColor(srgbRed: 0.925, green: 0.925, blue: 0.94, alpha: 1)
+    })
+    /// The surface of a floating card.
+    static let dsPopup = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(srgbRed: 0.14, green: 0.14, blue: 0.157, alpha: 1) : .white
     })
     /// Orange that stays readable as small text on a light background.
     static let dsWarningText = Color(nsColor: NSColor(name: nil) { appearance in
@@ -29,13 +33,12 @@ extension Color {
 
 extension View {
     /// A control on Liquid Glass where macOS has it (26 and later), and on `fill` before that.
-    /// On a glow card the glass is lightly tinted: enough to read its text over any colour,
-    /// and little enough for the glow to come through.
+    /// On a card the glass is lightly tinted, so it stands out from the plain surface.
     @ViewBuilder
-    func glassControl<S: Shape>(in shape: S, isOnGlow: Bool, fill: Color) -> some View {
+    func glassControl<S: Shape>(in shape: S, isOnCard: Bool, fill: Color) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
-            glassEffect(.regular.tint(isOnGlow ? Color.dsGlowControl.opacity(0.18) : nil).interactive(), in: shape)
+            glassEffect(.regular.tint(isOnCard ? Color.dsCardControl.opacity(0.18) : nil).interactive(), in: shape)
         } else {
             background(shape.fill(fill))
         }
@@ -62,7 +65,7 @@ struct PopupButtonStyle: ButtonStyle {
         let style: PopupButtonStyle
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.isFocused) private var isFocused
-        @Environment(\.isOnGlow) private var isOnGlow
+        @Environment(\.isOnCard) private var isOnCard
         @State private var isHovering = false
 
         var body: some View {
@@ -73,7 +76,7 @@ struct PopupButtonStyle: ButtonStyle {
                 .padding(.horizontal, style.kind == .quiet ? 10 : 16)
                 .frame(maxWidth: style.fillsWidth ? .infinity : nil)
                 .frame(height: style.height)
-                .modifier(Backing(isSolid: style.kind == .primary, isOnGlow: isOnGlow, fill: background))
+                .modifier(Backing(isSolid: style.kind == .primary, isOnCard: isOnCard, fill: background))
                 .overlay(Capsule().strokeBorder(Color.dsBrand, lineWidth: 2).padding(-3).opacity(isFocused ? 1 : 0))
                 .contentShape(Capsule())
                 .opacity(isEnabled ? 1 : 0.45)
@@ -83,23 +86,23 @@ struct PopupButtonStyle: ButtonStyle {
 
         private var foreground: Color {
             switch style.kind {
-            case .primary: isOnGlow ? .dsOnInk : .dsOnBrand
+            case .primary: isOnCard ? .dsOnInk : .dsOnBrand
             case .secondary: .primary
-            case .quiet: isHovering || isOnGlow || Self.hasGlass ? .primary : .secondary
+            case .quiet: isHovering || isOnCard || Self.hasGlass ? .primary : .secondary
             }
         }
 
         /// The main action stays solid, so it stands out from the glass around it.
         private struct Backing: ViewModifier {
             let isSolid: Bool
-            let isOnGlow: Bool
+            let isOnCard: Bool
             let fill: Color
 
             func body(content: Content) -> some View {
                 if isSolid {
                     content.background(Capsule().fill(fill))
                 } else {
-                    content.glassControl(in: Capsule(), isOnGlow: isOnGlow, fill: fill)
+                    content.glassControl(in: Capsule(), isOnCard: isOnCard, fill: fill)
                 }
             }
         }
@@ -111,9 +114,9 @@ struct PopupButtonStyle: ButtonStyle {
 
         private var background: Color {
             let pressed = configuration.isPressed
-            if isOnGlow {
+            if isOnCard {
                 if style.kind == .primary { return .dsInk.opacity(pressed ? 0.7 : (isHovering ? 0.85 : 1)) }
-                return .dsGlowControl.opacity(pressed ? 0.7 : (isHovering ? 1 : 0.85))
+                return .dsCardControl.opacity(pressed ? 0.7 : (isHovering ? 1 : 0.85))
             }
             switch style.kind {
             case .primary: return .dsBrand.opacity(pressed ? 0.75 : (isHovering ? 0.88 : 1))
@@ -130,19 +133,17 @@ extension ButtonStyle where Self == PopupButtonStyle {
     }
 }
 
-/// Done, Snooze (with other durations behind the arrow) and Skip, in one row. With `onStart`,
+/// Done and Later in one row, with other times and Skip behind the arrow. With `onStart`,
 /// Start takes Done's place and Done moves behind the arrow.
 struct ReminderActionRow: View {
-    let snoozeMinutes: Int
-    /// Return marks the reminder done. Only where nothing else could be typing.
-    var doneIsDefault = false
+    let laterMinutes: Int
     var height: CGFloat = 32
     var onStart: (() -> Void)?
     let onDone: () -> Void
-    /// `nil` means the reminder's own snooze time.
-    let onSnooze: (Int?) -> Void
+    /// `nil` means the reminder's own time for Later.
+    let onLater: (Int?) -> Void
     let onSkip: () -> Void
-    @Environment(\.isOnGlow) private var isOnGlow
+    @Environment(\.isOnCard) private var isOnCard
 
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
@@ -150,31 +151,29 @@ struct ReminderActionRow: View {
                 Label(onStart == nil ? String(localized: "Done") : String(localized: "Start"), systemImage: onStart == nil ? "checkmark" : "play.fill")
             }
             .buttonStyle(.popup(.primary, fillsWidth: true, height: height))
-            .keyboardShortcut(doneIsDefault ? .defaultAction : nil)
             .help(onStart == nil ? String(localized: "Mark as done") : String(localized: "Start a guided break"))
 
             HStack(spacing: 0) {
-                Button { onSnooze(nil) } label: {
-                    Text("Snooze").padding(.leading, 14).padding(.trailing, 8).frame(height: height).contentShape(Rectangle())
+                Button { onLater(nil) } label: {
+                    Text("Later").padding(.leading, 14).padding(.trailing, 6).frame(height: height).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Snooze for \(Formatters.duration(minutes: snoozeMinutes))")
-                .accessibilityLabel("Snooze for \(Formatters.duration(minutes: snoozeMinutes))")
+                .help("Again in \(Formatters.duration(minutes: laterMinutes))")
                 Menu {
                     if onStart != nil {
                         Button("Mark as Done", action: onDone)
                         Divider()
                     }
-                    Section("Snooze For") {
-                        ForEach(ReminderDraft.snoozeOptions, id: \.self) { minutes in
-                            Button(Formatters.duration(minutes: minutes)) { onSnooze(minutes) }
-                        }
+                    ForEach(ReminderDraft.snoozeOptions, id: \.self) { minutes in
+                        Button("Again in \(Formatters.duration(minutes: minutes))") { onLater(minutes) }
                     }
+                    Divider()
+                    Button("Skip", action: onSkip)
                     PauseMenuItems()
                 } label: {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(isOnGlow ? .primary : .secondary)
+                        .foregroundStyle(isOnCard ? .primary : .secondary)
                         .frame(width: 26, height: height)
                         .contentShape(Rectangle())
                 }
@@ -182,16 +181,13 @@ struct ReminderActionRow: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("Other snooze times, and pause")
-                .accessibilityLabel("More choices")
+                .help("Other times, skip and pause")
+                .accessibilityLabel("Other times, skip and pause")
             }
             .font(.system(size: height >= 40 ? 15 : 13, weight: .medium))
-            .glassControl(in: Capsule(), isOnGlow: isOnGlow,
-                          fill: isOnGlow ? Color.dsGlowControl.opacity(0.85) : Color.primary.opacity(0.075))
+            .glassControl(in: Capsule(), isOnCard: isOnCard, fill: isOnCard ? Color.dsCardControl : Color.primary.opacity(0.075))
             .hoverHighlight(cornerRadius: height / 2)
-
-            Button("Skip", action: onSkip)
-                .buttonStyle(.popup(.secondary, height: height))
+            .fixedSize()
         }
     }
 }

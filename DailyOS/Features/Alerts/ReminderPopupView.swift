@@ -35,90 +35,117 @@ struct ReminderPopupStack: View {
     }
 }
 
-/// One reminder, waiting on screen until it's answered. It arrives with its glow rising
-/// from the bottom, which then breathes slowly a few times.
+/// One reminder. Its friend jumps up and acts it out, and after a few seconds the card leaves
+/// by itself. Pointing at it makes it wait, and shows Done and Later.
 struct ReminderPopupCard: View {
     let card: PopupCard
     var size = PopupSize.regular
 
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var bounce = 0
-    @State private var glow = 0.0
+    @AppStorage(Prefs.keepReport) private var keepsReport = false
 
     private var isStill: Bool { reduceMotion || card.animation == .none }
     private var isSummary: Bool { card.reminderID == nil && !card.isPreview }
-
-    private var when: String { card.isPreview ? String(localized: "Preview") : Formatters.time(card.occurrence) }
+    /// With a report, or when the reminder waits for an answer, the buttons are there from the start.
+    private var asks: Bool { card.waitsForAnswer || keepsReport || isSummary }
+    /// One that was held for a while says when it was due.
+    private var lateText: String? {
+        guard !card.isPreview, !isSummary, Date().timeIntervalSince(card.occurrence) > 300 else { return nil }
+        return Formatters.time(card.occurrence)
+    }
 
     var body: some View {
         let metrics = size.metrics
-        VStack(alignment: .leading, spacing: metrics.spacing) {
-            HStack(alignment: .top, spacing: size == .compact ? 10 : 14) {
-                CategoryIcon(category: card.category, size: metrics.tile)
-                    .symbolEffect(.pulse, options: .repeating, isActive: card.animation == .pulse && !reduceMotion)
-                    .symbolEffect(.bounce, value: bounce)
+        HStack(spacing: 0) {
+            FriendPicture(friend: Friend(card.category), start: isStill ? nil : app.popups.since(card))
+                .frame(width: metrics.picture)
+            VStack(alignment: .leading, spacing: size == .compact ? 6 : 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(card.title)
                         .font(.system(size: metrics.title, weight: .semibold))
                         .lineLimit(size == .compact ? 1 : 2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    // Compact fits the time and the note on one line.
-                    Text(size == .compact && !isSummary ? "\(when) · \(card.body)" : card.body)
+                    Text(card.body)
                         .font(.system(size: metrics.body))
                         .foregroundStyle(.secondary)
-                        .lineLimit(size == .compact && !isSummary ? 1 : 4)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !isSummary && size != .compact {
-                        Text("\(when) · \(card.category.title)")
-                            .font(.system(size: metrics.body - 1))
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 2)
-                    }
+                        .lineLimit(size == .compact ? 1 : 3)
                 }
-                Spacer(minLength: 0)
-                Button { app.popups.dismiss(card) } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.glassIcon)
-                    .foregroundStyle(.secondary)
-                    .help("Close. It stays due on Today.")
-                    .accessibilityLabel("Close")
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.trailing, size == .compact ? 0 : 14)
+                bottom(metrics)
             }
-            if isSummary {
-                Button("Show Today") {
-                    app.popups.dismiss(card)
-                    app.showMainWindow(selecting: .today)
-                }
-                .buttonStyle(.popup(.primary, fillsWidth: true, height: metrics.control))
-            } else {
-                ReminderActionRow(snoozeMinutes: card.snoozeMinutes, height: metrics.control,
-                                  onStart: app.breakGuide(for: card).map { guide in { app.startBreak(card, guide: guide) } }) {
-                    app.answer(card, .done)
-                } onSnooze: { minutes in
-                    app.answer(card, .snooze(minutes))
-                } onSkip: {
-                    app.answer(card, .skip)
-                }
-            }
+            .padding(metrics.padding)
         }
-        .padding(metrics.padding)
         .frame(width: metrics.width)
-        .glowCard(card.category.glow, cornerRadius: metrics.radius, intensity: isStill ? 1 : glow)
+        .frame(minHeight: metrics.picture * 1.08)
+        .fixedSize(horizontal: false, vertical: true)
+        .overlay(alignment: .topTrailing) {
+            Button { app.popups.dismiss(card) } label: { Image(systemName: "xmark") }
+                .buttonStyle(.icon)
+                .foregroundStyle(.secondary)
+                .padding(6)
+                .opacity(app.popups.isHeld ? 1 : 0)
+                .help(card.leavesByItself ? String(localized: "Close") : String(localized: "Close. It isn't marked as done."))
+                .accessibilityLabel("Close")
+        }
+        .popupSurface(cornerRadius: metrics.radius)
         .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
-        .task(id: card.id) { await animateIn() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Reminder: \(card.title)")
     }
 
-    private func animateIn() async {
-        guard !isStill else { return }
-        bounce += 1
-        withAnimation(.easeOut(duration: 1.1)) { glow = 1 }
-        try? await Task.sleep(for: .seconds(1.4))
-        guard !Task.isCancelled else { return }
-        withAnimation(.easeInOut(duration: 2.2).repeatCount(9, autoreverses: true)) { glow = 0.55 }
-        try? await Task.sleep(for: .seconds(2.2 * 9))
-        guard !Task.isCancelled else { return }
-        withAnimation(.easeInOut(duration: 2.2)) { glow = 1 }
+    @ViewBuilder
+    private func bottom(_ metrics: PopupSize.Metrics) -> some View {
+        if asks {
+            timeLeft
+            actions(metrics)
+        } else {
+            // The buttons come in the dots' place, so nothing moves under the pointer.
+            ZStack(alignment: .leading) {
+                timeLeft.opacity(app.popups.isHeld ? 0 : 1)
+                actions(metrics).opacity(app.popups.isHeld ? 1 : 0).allowsHitTesting(app.popups.isHeld)
+            }
+        }
+    }
+
+    @ViewBuilder private var timeLeft: some View {
+        if card.leavesByItself || lateText != nil {
+            HStack(spacing: 10) {
+                if card.leavesByItself {
+                    let left = app.popups.dots[card.id] ?? 5
+                    HStack(spacing: 5) {
+                        ForEach(0..<5, id: \.self) { index in
+                            Rectangle()
+                                .fill(index < left ? Color(pixel: Sprite.of(Friend(card.category)).body) : Color.primary.opacity(0.14))
+                                .frame(width: 8, height: 8)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                }
+                if let lateText { Text(lateText).font(.system(size: 12)).foregroundStyle(.secondary) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func actions(_ metrics: PopupSize.Metrics) -> some View {
+        if isSummary {
+            Button("Show Today") {
+                app.popups.dismiss(card)
+                app.showMainWindow(selecting: .today)
+            }
+            .buttonStyle(.popup(.primary, fillsWidth: true, height: metrics.control))
+        } else {
+            ReminderActionRow(laterMinutes: card.snoozeMinutes, height: metrics.control,
+                              onStart: app.breakGuide(for: card).map { guide in { app.startBreak(card, guide: guide) } }) {
+                app.answer(card, .done)
+            } onLater: { minutes in
+                app.answer(card, .snooze(minutes))
+            } onSkip: {
+                app.answer(card, .skip)
+            }
+        }
     }
 }
 

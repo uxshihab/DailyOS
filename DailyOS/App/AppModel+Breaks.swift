@@ -15,7 +15,14 @@ extension AppModel {
         return isMidnight ? String(localized: "until tomorrow") : String(localized: "until \(Formatters.time(pausedUntil))")
     }
 
-    /// Nothing pops up until the pause ends. Reminders due meanwhile stay on Today.
+    /// "Quiet until 3:30 PM", while it lasts.
+    var quietUntilText: String? {
+        guard isPaused, let pausedUntil else { return nil }
+        return pausedUntil == Calendar.current.startOfDay(for: pausedUntil) ? String(localized: "Quiet until tomorrow")
+            : String(localized: "Quiet until \(Formatters.time(pausedUntil))")
+    }
+
+    /// Nothing pops up until the pause ends.
     func pauseReminders(_ option: PauseOption) {
         pauseReminders(until: option.end(from: Date()))
     }
@@ -25,7 +32,7 @@ extension AppModel {
         pausedUntil = end
         popups.dismissAll()
         pauseChanged()
-        showToast(String(localized: "Reminders paused \(pauseText ?? "")"))
+        showToast(quietUntilText ?? "")
     }
 
     func resumeReminders() {
@@ -120,6 +127,7 @@ extension AppModel {
         if !card.isPreview, let id = card.reminderID, let reminder = reminderStore.reminder(with: id) {
             complete(reminder, occurrence: card.occurrence)
         }
+        countBreak()
         playDefaultSound()
         announce(String(localized: "Break finished"))
         breakTask = Task { [weak self] in

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AppCommands: Commands {
     let app: AppModel
+    @AppStorage(Prefs.keepReport) private var keepsReport = false
 
     private var currentRange: ExportRange {
         ExportRange(rawValue: UserDefaults.standard.string(forKey: Prefs.exportRange) ?? "") ?? .month
@@ -42,13 +43,10 @@ struct AppCommands: Commands {
             }
         }
         CommandMenu("Go") {
-            ForEach(Array(SidebarItem.primary.enumerated()), id: \.element) { index, item in
+            ForEach(Array(SidebarItem.primary(withReport: keepsReport).enumerated()), id: \.element) { index, item in
                 Button(item.title) { app.selection = item }
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
             }
-            Divider()
-            Button("All Reminders") { app.selection = .allReminders }
-                .keyboardShortcut("0", modifiers: .command)
         }
     }
 }

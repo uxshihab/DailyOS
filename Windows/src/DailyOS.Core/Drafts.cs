@@ -53,7 +53,7 @@ public sealed class ReminderDraft
     public string Title = "", Notes = "";
     public ReminderCategory Category = ReminderCategory.Hydration;
     public Schedule Schedule = new();
-    public bool IsEnabled = true;
+    public bool IsEnabled = true, WaitsForAnswer;
     public int SnoozeMinutes = 10;
     public ReminderSound Sound = ReminderSound.Glass;
     public AlertAnimation Animation = AlertAnimation.Gentle;
@@ -67,6 +67,7 @@ public sealed class ReminderDraft
     public ReminderDraft(Reminder reminder)
     {
         (Title, Notes, Category, Schedule) = (reminder.Title, reminder.Notes, reminder.Kind, reminder.Schedule);
+        WaitsForAnswer = reminder.WaitsForAnswer;
         (IsEnabled, SnoozeMinutes, Sound, Animation) = (reminder.IsEnabled, reminder.SnoozeMinutes, reminder.SoundKind, reminder.AnimationKind);
     }
 
@@ -77,6 +78,7 @@ public sealed class ReminderDraft
     {
         (reminder.Title, reminder.Notes, reminder.Category, reminder.Schedule) = (Title.Trim(), Notes.Trim(), Category.Raw(), Schedule);
         (reminder.IsEnabled, reminder.SnoozeMinutes, reminder.Sound, reminder.Animation) = (IsEnabled, SnoozeMinutes, Sound.Raw(), Animation.Raw());
+        reminder.WaitsForAnswer = WaitsForAnswer;
         reminder.UpdatedAt = DateTimeOffset.Now;
     }
 

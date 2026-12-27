@@ -46,7 +46,7 @@ struct ReminderEditorView: View {
                 dismiss()
             }
         } message: {
-            Text("It won't remind you again. Past activity stays in Insights.")
+            Text("It won't remind you again.")
         }
     }
 
@@ -54,7 +54,7 @@ struct ReminderEditorView: View {
 
     private var header: some View {
         HStack(spacing: DS.Spacing.m) {
-            CategoryIcon(category: draft.category, size: 34)
+            FriendTile(friend: Friend(draft.category), size: 38)
             VStack(alignment: .leading, spacing: 1) {
                 Text(isNew ? String(localized: "New Reminder") : String(localized: "Edit Reminder")).font(.dsTitle)
                 Text(draft.schedule.summary()).font(.caption).foregroundStyle(.secondary)
@@ -97,13 +97,13 @@ struct ReminderEditorView: View {
     }
 
     private var categorySection: some View {
-        Section("Category") {
-            CategoryPickerGrid(selection: $draft.category)
+        Section("What is it for?") {
+            FriendPicker(category: $draft.category)
             VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                Text("Suggestions").font(.caption).foregroundStyle(.secondary)
+                Text("Ideas").font(.caption).foregroundStyle(.secondary)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: DS.Spacing.s) {
-                        ForEach(draft.category.templates) { template in
+                        ForEach(Friend(draft.category).ideas) { template in
                             Button {
                                 withAnimation(.snappy) {
                                     draft.apply(template)
@@ -114,7 +114,7 @@ struct ReminderEditorView: View {
                                     .font(.caption)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(Capsule().fill(draft.category.color.opacity(0.12)))
+                                    .background(Capsule().fill(Color.primary.opacity(0.07)))
                             }
                             .buttonStyle(.plain)
                             .help(template.schedule.summary())
@@ -165,7 +165,11 @@ struct ReminderEditorView: View {
     private var alertSection: some View {
         Section("Alert") {
             Toggle("Enabled", isOn: $draft.isEnabled)
-            Picker("Snooze for", selection: $draft.snoozeMinutes) {
+            Toggle(isOn: $draft.waitsForAnswer) {
+                Text("Wait until I answer")
+                Text("For medicine and the like. This card stays on screen.")
+            }
+            Picker("Later means after", selection: $draft.snoozeMinutes) {
                 ForEach(snoozeChoices, id: \.self) { Text(Formatters.duration(minutes: $0)).tag($0) }
             }
             HStack {
@@ -243,37 +247,31 @@ extension IssueList where Issue == HabitDraft.Issue {
     }
 }
 
-struct CategoryPickerGrid: View {
-    @Binding var selection: ReminderCategory
+/// Who brings it. Changing nothing keeps the category it had: two of them share Other.
+struct FriendPicker: View {
+    @Binding var category: ReminderCategory
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.s), count: 4), spacing: DS.Spacing.s) {
-            ForEach(ReminderCategory.allCases) { category in
-                let isSelected = category == selection
-                Button { withAnimation(.snappy) { selection = category } } label: {
+        HStack(spacing: DS.Spacing.s) {
+            ForEach(Friend.allCases) { friend in
+                let isSelected = friend == Friend(category)
+                let shape = RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                Button { if !isSelected { withAnimation(.snappy) { category = friend.category } } } label: {
                     VStack(spacing: DS.Spacing.xs) {
-                        CategoryIcon(category: category, size: 28)
-                        Text(category.title)
-                            .font(.system(size: 11, weight: .medium))
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2)
+                        FriendTile(friend: friend)
+                        Text(friend.title)
+                            .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .foregroundStyle(isSelected ? .primary : .secondary)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 72)
-                    .padding(DS.Spacing.xs)
-                    .background(
-                        RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                            .fill(isSelected ? category.color.opacity(0.12) : Color.dsSubtleFill)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                            .strokeBorder(isSelected ? category.color : .clear, lineWidth: 1.5)
-                    )
+                    .frame(maxWidth: .infinity, minHeight: 76)
+                    .background(shape.fill(isSelected ? Color.dsBrand.opacity(0.1) : Color.dsSubtleFill))
+                    .overlay(shape.strokeBorder(isSelected ? Color.dsBrand : .clear, lineWidth: 2))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(category.summary)
-                .accessibilityLabel(category.title)
+                .accessibilityLabel(friend.title)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }

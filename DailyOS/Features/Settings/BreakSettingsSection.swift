@@ -26,7 +26,7 @@ struct BreakSettingsSection: View {
         } header: {
             Text("Guided Breaks")
         } footer: {
-            Text("Eye care, stretching and breathing popups get a Start button. It fills the screen with a countdown, then marks the reminder done. Press Esc to leave early.")
+            Text("Eye, stretch and breathing cards get a Start button. It fills the screen with a quiet landscape and a countdown. Press Esc to leave early.")
         }
     }
 

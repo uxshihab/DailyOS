@@ -2,11 +2,13 @@ import AppKit
 import SwiftUI
 import SwiftData
 
-/// Owns the DailyOS status item: its progress icon, optional label, the companion panel
+/// Owns the DailyOS status item: who comes next and the minutes left, the companion panel
 /// (a popover hosting `MenuBarPanel`) and the right-click menu.
 @MainActor
 final class MenuBarController: NSObject, NSPopoverDelegate {
     private(set) var status = MenuBarStatus.empty
+    /// Who comes next today.
+    private var next: Friend?
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
     private unowned let app: AppModel
@@ -63,21 +65,24 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let start = calendar.startOfDay(for: now)
         let occurrences = OccurrenceBuilder.occurrences(on: now, reminders: app.reminderStore.allReminders(),
                                                         logs: app.reminderStore.logs(from: start, to: calendar.endOfDay(for: start)))
-        let quietHours = Prefs.quietHours()
+        let quietHours = Prefs.quietHours(), off = app.offToday
         status = MenuBarStatus(states: occurrences.map { occurrence in
             var state = occurrence.state
-            state.isSilenced = occurrence.isSilenced(by: quietHours)
+            // Nobody who has the day off is counted down to.
+            state.isSilenced = occurrence.isSilenced(by: quietHours) || off.contains(occurrence.reminder.friend)
             return state
         }, now: now)
+        next = app.upcoming(1, now: now).first.flatMap { calendar.isDate($0.dueDate, inSameDayAs: now) ? $0.reminder.friend : nil }
         redraw(now: now)
     }
 
     func redraw(now: Date = Date()) {
         guard let button = statusItem.button else { return }
         let style = MenuBarLabelStyle(rawValue: UserDefaults.standard.string(forKey: Prefs.menuBarLabel) ?? "") ?? .nextReminder
-        button.image = StatusIcon.image(progress: status.progress, isAllDone: status.isAllDone,
-                                        isHeld: app.holdReason != nil || app.isPaused || app.quietText != nil)
-        if let label = status.label(style: style, now: now) {
+        // While nothing pops up, or when that's all for today, Sleep is there on their own.
+        let isHeld = app.holdReason != nil || app.isPaused || app.quietText != nil
+        button.image = StatusIcon.image(isHeld ? .sleep : next ?? .sleep, isHeld: isHeld)
+        if let label = isHeld ? heldLabel(style, now: now) : status.label(style: style, now: now) {
             button.title = label
             button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         } else {
@@ -87,6 +92,12 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             ?? app.holdReason.map { String(localized: ", reminders on hold \($0.phrase)") }
             ?? app.quietText.map { ", \($0)" } ?? ""
         button.setAccessibilityLabel(status.accessibilityDescription(now: now) + held)
+    }
+
+    /// How long it stays quiet, instead of how long until the next one.
+    private func heldLabel(_ style: MenuBarLabelStyle, now: Date) -> String? {
+        guard style == .nextReminder else { return status.label(style: style, now: now) }
+        return (app.isPaused ? app.pausedUntil : Prefs.quietHours().end(after: now)).map { Formatters.short(from: now, to: $0) }
     }
 
     /// Fires just after each minute boundary so the countdown stays current.
@@ -182,52 +193,20 @@ extension ReminderOccurrence {
     }
 }
 
-/// Draws the menu bar icon: a progress ring that fills through the day, a check when
-/// everything is done and pause bars while reminders are held, paused or in quiet hours. It's a template image, so
-/// macOS tints it for light, dark and highlighted menu bars.
+/// The menu bar icon: a friend in their own colours, a little faint while it's quiet.
 enum StatusIcon {
-    static func image(progress: Double, isAllDone: Bool, isHeld: Bool = false) -> NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
-            let lineWidth: CGFloat = 2
-            let ring = rect.insetBy(dx: 2 + lineWidth / 2, dy: 2 + lineWidth / 2)
-            let center = NSPoint(x: ring.midX, y: ring.midY)
-            let radius = ring.width / 2
-
-            let track = NSBezierPath(ovalIn: ring)
-            track.lineWidth = lineWidth
-            NSColor.black.withAlphaComponent(0.3).setStroke()
-            track.stroke()
-
-            let fraction = min(max(progress, 0), 1)
-            if fraction > 0 {
-                let arc = NSBezierPath()
-                arc.appendArc(withCenter: center, radius: radius, startAngle: 90,
-                              endAngle: 90 - 360 * fraction, clockwise: true)
-                arc.lineWidth = lineWidth
-                arc.lineCapStyle = .round
-                NSColor.black.setStroke()
-                arc.stroke()
-            }
-
-            NSColor.black.set()
-            if isAllDone {
-                let check = NSBezierPath()
-                check.move(to: NSPoint(x: center.x - 2.6, y: center.y + 0.1))
-                check.line(to: NSPoint(x: center.x - 0.6, y: center.y - 2))
-                check.line(to: NSPoint(x: center.x + 2.8, y: center.y + 2.2))
-                check.lineWidth = 1.6
-                check.lineCapStyle = .round
-                check.lineJoinStyle = .round
-                check.stroke()
-            } else if isHeld {
-                NSBezierPath(roundedRect: NSRect(x: center.x - 2.4, y: center.y - 2.5, width: 1.7, height: 5),
-                             xRadius: 0.6, yRadius: 0.6).fill()
-                NSBezierPath(roundedRect: NSRect(x: center.x + 0.7, y: center.y - 2.5, width: 1.7, height: 5),
-                             xRadius: 0.6, yRadius: 0.6).fill()
-            }
+    static func image(_ friend: Friend, isHeld: Bool = false) -> NSImage {
+        let picture = FriendScene.icon(friend).image
+        // A point and a half for each of their pixels is three whole ones on a Retina display.
+        let size = NSSize(width: 18, height: CGFloat(Sprite.of(friend).height) * 1.5)
+        let image = NSImage(size: size, flipped: false) { rect in
+            guard let picture, let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.interpolationQuality = .none
+            context.setAlpha(isHeld ? 0.75 : 1)
+            context.draw(picture, in: rect)
             return true
         }
-        image.isTemplate = true
+        image.isTemplate = false
         return image
     }
 }

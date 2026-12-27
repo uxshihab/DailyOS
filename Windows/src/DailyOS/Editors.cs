@@ -78,7 +78,7 @@ public sealed class ReminderEditor : UserControl
         FillCategory();
         FillSchedule();
         body.Children.AddRange([details, category, schedule, Alert()]);
-        var delete = editing is null ? null : Ui.Button(L.T("Delete…"), () => app.Window!.Confirm(L.T("Delete “%@”?", editing.Title), L.T("It won't remind you again. Past activity stays in Insights."), L.T("Delete Reminder"), () => app.Delete(editing)), Ui.Kind.Danger);
+        var delete = editing is null ? null : Ui.Button(L.T("Delete…"), () => app.Window!.Confirm(L.T("Delete “%@”?", editing.Title), L.T("It won't remind you again."), L.T("Delete Reminder"), () => app.Delete(editing)), Ui.Kind.Danger);
         Content = MainWindow.SheetLayout(heading, body, Ui.Bar(delete, new Panel(), Ui.Row(8, Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet()), save)));
         KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Save(); } };
         Check();
@@ -95,29 +95,28 @@ public sealed class ReminderEditor : UserControl
     void FillCategory()
     {
         heading.Content = null;
-        var tiles = Ui.Tiled(110, 8, Enum.GetValues<ReminderCategory>().Select(c =>
+        var tiles = Ui.Columns(8, [.. Friends.All.Select(f =>
         {
-            var on = c == draft.Category;
-            var name = Ui.Text(c.Title(), 11.5, FontWeight.Medium, on ? Ui.Primary : Ui.Secondary, wrap: true, lines: 2);
-            name.TextAlignment = TextAlignment.Center;
-            var tile = Ui.Tile(c, 28);
-            tile.HorizontalAlignment = HorizontalAlignment.Center;
-            var button = Ui.Tap(Ui.Col(6, tile, name), () => { draft.Category = c; FillCategory(); }, c.Summary(), c.Title());
-            (button.Height, button.CornerRadius, button.Padding, button.BorderThickness, button.BorderBrush, button.Background) = (76, new(8), new(5), new(1.5), on ? Ui.Fill(Ui.Of(c)) : Brushes.Transparent, on ? Ui.Fill(Ui.Of(c), 0.12) : Ui.Subtle);
+            var on = f == Friends.Of(draft.Category);
+            var name = Ui.Text(f.Title(), 12, on ? FontWeight.SemiBold : FontWeight.Medium, on ? Ui.Primary : Ui.Secondary);
+            var picture = Pictures.Scene(f, 40, 9);
+            name.HorizontalAlignment = picture.HorizontalAlignment = HorizontalAlignment.Center;
+            var button = Ui.Tap(Ui.Col(6, picture, name), () => { if (Friends.Of(draft.Category) != f) draft.Category = f.Category(); FillCategory(); }, name: f.Title());
+            (button.Height, button.CornerRadius, button.Padding, button.BorderThickness, button.BorderBrush, button.Background) = (80, new(10), new(2), new(2), on ? Ui.AccentFill : Brushes.Transparent, on ? Ui.Fill(Ui.Accent, 0.1) : Ui.Subtle);
             return (Control)button;
-        }));
+        })]);
         var suggestions = new WrapPanel { ItemSpacing = 7, LineSpacing = 7 };
-        foreach (var template in Core.Template.For(draft.Category))
+        foreach (var template in Friends.Of(draft.Category).Ideas())
         {
             var chip = Ui.Tap(Ui.Text(template.Title, 12), () => { draft.Apply(template); titleTouched = true; FillDetails(); FillSchedule(); Check(); }, template.Schedule.Summary(), template.Title);
-            (chip.Height, chip.CornerRadius, chip.Padding, chip.Background) = (26, new(13), new(11, 0), Ui.Fill(Ui.Of(draft.Category), 0.13));
+            (chip.Height, chip.CornerRadius, chip.Padding, chip.Background) = (28, new(14), new(12, 0), Ui.Subtle);
             suggestions.Children.Add(chip);
         }
-        category.Content = Ui.Col(10, Ui.Head(L.T("Category"), 14), tiles, Ui.Caption(L.T("Suggestions")), suggestions);
+        category.Content = Ui.Col(10, Ui.Head(L.T("What is it for?"), 14), tiles, Ui.Caption(L.T("Ideas")), suggestions);
         FillHeading();
     }
 
-    void FillHeading() => heading.Content = Ui.Bar(Ui.Tile(draft.Category, 34), Ui.Col(1, Ui.Text(editing is null ? L.T("New Reminder") : L.T("Edit Reminder"), 17, FontWeight.SemiBold), Ui.Caption(draft.Schedule.Summary())), null);
+    void FillHeading() => heading.Content = Ui.Bar(Pictures.Scene(Friends.Of(draft.Category), 38, 9), Ui.Col(1, Ui.Text(editing is null ? L.T("New Reminder") : L.T("Edit Reminder"), 17, FontWeight.SemiBold), Ui.Caption(draft.Schedule.Summary())), null);
 
     void Change(Func<Schedule, Schedule> change) { draft.Schedule = change(draft.Schedule); Check(); }
 
@@ -142,7 +141,8 @@ public sealed class ReminderEditor : UserControl
     {
         var detail = Ui.Caption(Form.Detail(draft.Animation), wrap: true);
         return Form.Group(L.T("Alert"), null, Form.Row(L.T("Enabled"), Ui.Switch(draft.IsEnabled, on => { draft.IsEnabled = on; Check(); }, L.T("Enabled"))),
-            Form.Row(L.T("Snooze for"), Ui.Pick(Form.Durations(ReminderDraft.SnoozeOptions, draft.SnoozeMinutes), draft.SnoozeMinutes, m => draft.SnoozeMinutes = m, L.T("Snooze for"))),
+            Form.Row(L.T("Wait until I answer"), Ui.Switch(draft.WaitsForAnswer, on => draft.WaitsForAnswer = on, L.T("Wait until I answer")), L.T("For medicine and the like. This card stays on screen.")),
+            Form.Row(L.T("Later means after"), Ui.Pick(Form.Durations(ReminderDraft.SnoozeOptions, draft.SnoozeMinutes), draft.SnoozeMinutes, m => draft.SnoozeMinutes = m, L.T("Later means after"))),
             Form.Row(L.T("Sound"), Ui.Row(4, Ui.IconButton(Symbol.PlayCircle, L.T("Preview sound"), () => Chimes.Play(draft.Sound, app.Prefs.Amount("soundVolume"))), Ui.Pick(Form.Sounds, draft.Sound, s => draft.Sound = s, L.T("Sound")))),
             Ui.Col(6, Form.Row(L.T("Animation"), Ui.Pick(Form.Animations(draft.Animation), draft.Animation, a => { draft.Animation = a; detail.Text = Form.Detail(a); }, L.T("Animation"))), detail));
     }
