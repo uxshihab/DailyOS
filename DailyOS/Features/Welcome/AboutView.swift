@@ -44,6 +44,7 @@ struct AboutView: View {
                     app.showMainWindow(selecting: .settings)
                 }
             }
+            .buttonStyle(.app())
 
             Text("© 2026 DailyOS. Not a medical device: DailyOS doesn't diagnose or treat any condition.")
                 .font(.caption)

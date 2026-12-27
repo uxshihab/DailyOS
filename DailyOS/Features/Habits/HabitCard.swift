@@ -83,11 +83,15 @@ struct HabitCard: View {
                 Button {
                     withAnimation(.snappy) { app.habitStore.toggle(habit, on: today) }
                 } label: {
-                    Label(isComplete ? String(localized: "Done") : String(localized: "Complete"), systemImage: isComplete ? "checkmark.circle.fill" : "circle")
-                        .contentTransition(.symbolEffect(.replace))
+                    Label {
+                        Text(isComplete ? String(localized: "Done") : String(localized: "Complete"))
+                    } icon: {
+                        Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(isComplete ? Color.dsOn : Color.dsInk)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
                 }
-                .buttonStyle(.bordered)
-                .tint(isComplete ? habit.color.color : nil)
+                .buttonStyle(.app(height: 30))
             }
         }
         .cardStyle()

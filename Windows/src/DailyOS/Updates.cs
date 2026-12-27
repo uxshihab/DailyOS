@@ -119,7 +119,7 @@ public sealed class UpdateWindow : Window
         var notes = Ui.Col(9, [.. ReleaseNotes.Lines(release.Body).Take(14).Select(line => line.Kind switch
         {
             ReleaseNotes.Kind.Heading => (Control)Ui.Head(line.Text, 13),
-            ReleaseNotes.Kind.Bullet => Ui.Bar(Top(Ui.Icon(Symbol.Checkmark, 14, Ui.AccentFill)), Ui.Text(line.Text, 13, wrap: true), null, 9),
+            ReleaseNotes.Kind.Bullet => Ui.Bar(Top(Ui.Icon(Symbol.Checkmark, 14, Ui.Link)), Ui.Text(line.Text, 13, wrap: true), null, 9),
             _ => Ui.Text(line.Text, 13, wrap: true),
         })]);
         var column = Ui.Col(14, App.Logo(68), title, detail, notes.Children.Count == 0 ? null : new Border { Background = Ui.Subtle, CornerRadius = new(12), Padding = new(16), Child = new ScrollViewer { MaxHeight = 260, Content = notes } }, actions);
@@ -132,26 +132,26 @@ public sealed class UpdateWindow : Window
 
     void Set(params Control[] controls) { actions.Children.Clear(); actions.Children.AddRange(controls); }
 
-    void Ask() => Set(PopupWindow.Ink(L.T("Download Update"), Symbol.ArrowDownload, 40, Start),
-        Ui.Columns(8, [PopupWindow.Soft(L.T("Skip This Version"), 34, () => { app.Prefs.Set("skippedUpdateVersion", release.Tag); Close(); }, fill: true), PopupWindow.Soft(L.T("Remind Me Later"), 34, Close, fill: true)]));
+    void Ask() => Set(Ui.Button(L.T("Download Update"), Start, Ui.Kind.Primary, Symbol.ArrowDownload, 40, fill: true),
+        Ui.Columns(8, [Ui.Button(L.T("Skip This Version"), () => { app.Prefs.Set("skippedUpdateVersion", release.Tag); Close(); }, height: 34, fill: true), Ui.Button(L.T("Remind Me Later"), Close, height: 34, fill: true)]));
 
     async void Start()
     {
-        var bar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 8, CornerRadius = new(4), Foreground = Ui.Primary };
+        var bar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 8, CornerRadius = new(4), Foreground = Ui.ChartFill };
         Set(Ui.Text(L.T("Downloading…"), 13), bar);
         try
         {
             var path = await AppState.Download(release, value => Dispatcher.UIThread.Post(() => bar.Value = value));
             (title.Text, detail.Text) = (L.T("Ready to install"), L.T("Your reminders, habits, history and settings are kept."));
             // The installer waits for DailyOS to close, replaces it and opens it again.
-            Set(PopupWindow.Ink(L.T("Quit and Install"), Symbol.ArrowSync, 40, () =>
+            Set(Ui.Button(L.T("Quit and Install"), () =>
             {
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path, "/S /RESTART") { UseShellExecute = true }); app.Quit(); }
                 catch (System.ComponentModel.Win32Exception) { Fail(L.T("Windows didn't start the installer.")); }
-            }), PopupWindow.Soft(L.T("Later"), 34, Close, fill: true));
+            }, Ui.Kind.Primary, Symbol.ArrowSync, 40, fill: true), Ui.Button(L.T("Later"), Close, height: 34, fill: true));
         }
         catch (Exception error) when (error is HttpRequestException or IOException or TaskCanceledException or InvalidDataException) { Fail(error is InvalidDataException ? error.Message : L.T("The download didn't finish. Check your connection and try again.")); }
     }
 
-    void Fail(string message) => Set(Ui.Text(message, 13, color: Ui.Orange, wrap: true), PopupWindow.Ink(L.T("Try Again"), Symbol.ArrowClockwise, 40, Start), PopupWindow.Soft(L.T("Later"), 34, Close, fill: true));
+    void Fail(string message) => Set(Ui.Text(message, 13, color: Ui.Orange, wrap: true), Ui.Button(L.T("Try Again"), Start, Ui.Kind.Primary, Symbol.ArrowClockwise, 40, fill: true), Ui.Button(L.T("Later"), Close, height: 34, fill: true));
 }

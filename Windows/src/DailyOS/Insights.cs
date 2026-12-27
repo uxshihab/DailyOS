@@ -14,15 +14,15 @@ public static class WeekView
     {
         var change = week.Change ?? 0;
         var trend = change == 0 ? Symbol.ArrowRight : change > 0 ? Symbol.ArrowTrending : Symbol.ArrowTrendingDown;
-        var trendColor = change < 0 ? Ui.Orange : Ui.AccentFill;
+        var trendColor = change < 0 ? Ui.Orange : Ui.Link;
         var text = Ui.Col(3, Ui.Text(week.Headline, 17, FontWeight.SemiBold), week.Total == 0 ? null : Ui.Text(week.DoneText, 13, color: Ui.Secondary),
             week.Comparison is { } comparison ? Ui.Row(6, Ui.Icon(trend, 14, trendColor), Ui.Text(comparison, 12, FontWeight.Medium, trendColor)) : null);
-        var column = Ui.Col(14, Ui.Bar(week.Total == 0 ? null : Ring.With(week.Rate, 68, 8, Ui.Accent, Ui.Text(Fmt.Percent(week.Rate), 16, FontWeight.Bold)), text, null, 16));
+        var column = Ui.Col(14, Ui.Bar(week.Total == 0 ? null : Ring.With(week.Rate, 68, 8, Ui.Chart, Ui.Text(Fmt.Percent(week.Rate), 16, FontWeight.Bold)), text, null, 16));
         text.VerticalAlignment = VerticalAlignment.Center;
         if (week.Total > 0)
             column.Children.Add(Ui.Columns(8, [.. week.Days.Select(day =>
             {
-                var bar = new Panel { Height = 44, Children = { new Border { CornerRadius = new(4), Background = Ui.Fill(Ui.Dark ? 0xFFFFFFu : 0u, 0.08) }, new Border { CornerRadius = new(4), Background = Ui.AccentFill, Height = 44 * (day.Rate ?? 0), VerticalAlignment = VerticalAlignment.Bottom } } };
+                var bar = new Panel { Height = 44, Children = { new Border { CornerRadius = new(4), Background = Ui.Fill(Ui.Dark ? 0xFFFFFFu : 0u, 0.08) }, new Border { CornerRadius = new(4), Background = Ui.ChartFill, Height = 44 * (day.Rate ?? 0), VerticalAlignment = VerticalAlignment.Bottom } } };
                 var name = Ui.Text(Fmt.WeekdayName(Cal.Weekday(day.Day)), 11, FontWeight.Medium, Ui.Secondary);
                 name.HorizontalAlignment = HorizontalAlignment.Center;
                 var item = Ui.Col(4, bar, name);
@@ -51,9 +51,9 @@ public sealed class PercentChart : Grid
             var (path, area) = (new StreamGeometry(), new StreamGeometry());
             using (var stroke = path.Open()) { stroke.BeginFigure(points[0], false); foreach (var point in points.Skip(1)) stroke.LineTo(point); stroke.EndFigure(false); }
             using (var fill = area.Open()) { fill.BeginFigure(new(points[0].X, height), true); foreach (var point in points) fill.LineTo(point); fill.LineTo(new(points[^1].X, height)); fill.EndFigure(true); }
-            context.DrawGeometry(Ui.Fill(Ui.Accent, 0.1), null, area);
-            context.DrawGeometry(null, new Pen(Ui.AccentFill, 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), path);
-            foreach (var point in points) context.DrawEllipse(Ui.AccentFill, new Pen(Ui.CardFill, 2), point, 5, 5);
+            context.DrawGeometry(Ui.Fill(Ui.Chart, 0.1), null, area);
+            context.DrawGeometry(null, new Pen(Ui.ChartFill, 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), path);
+            foreach (var point in points) context.DrawEllipse(Ui.ChartFill, new Pen(Ui.CardFill, 2), point, 5, 5);
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class PercentChart : Grid
             columns.ColumnDefinitions.Add(new(GridLength.Star));
             labels.ColumnDefinitions.Add(new(GridLength.Star));
             // The whole band answers the pointer, not only the mark.
-            var band = new Border { Background = Brushes.Transparent, Padding = new(data.Count > 14 ? 3 : 6, 0), Child = line ? null : new Border { MaxWidth = 24, HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new(4, 4, 0, 0), Background = Ui.AccentFill, Height = Math.Round(value * height), VerticalAlignment = VerticalAlignment.Bottom } };
+            var band = new Border { Background = Brushes.Transparent, Padding = new(data.Count > 14 ? 3 : 6, 0), Child = line ? null : new Border { MaxWidth = 24, HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new(4, 4, 0, 0), Background = Ui.ChartFill, Height = Math.Round(value * height), VerticalAlignment = VerticalAlignment.Bottom } };
             band.PointerEntered += (_, _) => band.Background = Ui.Subtle;
             band.PointerExited += (_, _) => band.Background = Brushes.Transparent;
             ToolTip.SetTip(band, $"{tip}\n{L.T("%@ completed", Fmt.Percent(value))}");
@@ -144,7 +144,7 @@ public sealed class InsightsPage(AppState app) : Page(app)
         var best = progress.Select(p => p.Progress.CurrentStreak(Today)).DefaultIfEmpty(0).Max();
         column.Children.Add(Ui.Tiled(160, 12,
         [
-            Parts.Stat(L.T("Avg. completion"), Fmt.Percent(average), L.T("Last %lld days", days), Symbol.TopSpeed, Ui.AccentFill), Parts.Stat(L.T("Completed"), L.N(outcomes.Completed), L.T("Reminders done"), Symbol.CheckmarkCircle, Ui.Green),
+            Parts.Stat(L.T("Avg. completion"), Fmt.Percent(average), L.T("Last %lld days", days), Symbol.TopSpeed, Ui.ChartFill), Parts.Stat(L.T("Completed"), L.N(outcomes.Completed), L.T("Reminders done"), Symbol.CheckmarkCircle, Ui.Green),
             Parts.Stat(L.T("Skipped"), L.N(outcomes.Skipped), L.T("%lld left blank", outcomes.Missed), Symbol.FastForward, Ui.Orange), Parts.Stat(L.T("Best active streak"), L.N(best), best == 1 ? L.T("day") : L.T("days"), Symbol.Fire, Ui.Red),
         ]));
         if (App.Weekly() is { IsEmpty: false } week) column.Children.Add(Ui.Card(Ui.Col(12, Ui.Section(L.T("Your Week"), L.T("The last 7 days")), WeekView.Content(week))));
@@ -179,7 +179,7 @@ public sealed class InsightsPage(AppState app) : Page(app)
 
     static Control OutcomeCard(Outcomes outcomes)
     {
-        (string Name, int Value, IBrush Color)[] slices = [(L.T("Completed"), outcomes.Completed, Ui.AccentFill), (L.T("Skipped"), outcomes.Skipped, Ui.Fill(0xE08600)), (L.T("Left blank"), outcomes.Missed, Ui.Fill(0x8E8E93, 0.6))];
+        (string Name, int Value, IBrush Color)[] slices = [(L.T("Completed"), outcomes.Completed, Ui.ChartFill), (L.T("Skipped"), outcomes.Skipped, Ui.Fill(0xE08600)), (L.T("Left blank"), outcomes.Missed, Ui.Fill(0x8E8E93, 0.6))];
         var column = Ui.Col(12, Ui.Section(L.T("Answers"), L.T("Past reminders in this range")));
         if (outcomes.Total == 0) { column.Children.Add(Ui.Empty(Symbol.DataPie, L.T("No activity yet"))); return Ui.Card(column); }
         var label = Ui.Col(0, Ui.Text(Fmt.Percent((double)outcomes.Completed / outcomes.Total), 20, FontWeight.SemiBold), Ui.Caption(L.T("done")));

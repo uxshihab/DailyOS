@@ -37,7 +37,7 @@ struct OccurrenceMenuItems: View {
 
 struct CompletionButton: View {
     let isDone: Bool
-    var tint: Color = .accentColor
+    var tint: Color = .dsOn
     let action: () -> Void
 
     var body: some View {

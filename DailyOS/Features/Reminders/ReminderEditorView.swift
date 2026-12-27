@@ -35,6 +35,7 @@ struct ReminderEditorView: View {
                 alertSection
             }
             .formStyle(.grouped)
+            .toggleStyle(GreenToggleStyle())
             Divider()
             footer
         }
@@ -75,9 +76,10 @@ struct ReminderEditorView: View {
                 .keyboardShortcut(.cancelAction)
             Button(isNew ? String(localized: "Add Reminder") : String(localized: "Save")) { save() }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.app(.primary))
                 .disabled(!issues.isEmpty)
         }
+        .buttonStyle(.app())
         .padding(DS.Spacing.l)
     }
 
@@ -111,12 +113,8 @@ struct ReminderEditorView: View {
                                 }
                             } label: {
                                 Text(template.title)
-                                    .font(.caption)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Capsule().fill(Color.primary.opacity(0.07)))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.app(height: 26))
                             .help(template.schedule.summary())
                         }
                     }
@@ -266,8 +264,8 @@ struct FriendPicker: View {
                             .foregroundStyle(isSelected ? .primary : .secondary)
                     }
                     .frame(maxWidth: .infinity, minHeight: 76)
-                    .background(shape.fill(isSelected ? Color.dsBrand.opacity(0.1) : Color.dsSubtleFill))
-                    .overlay(shape.strokeBorder(isSelected ? Color.dsBrand : .clear, lineWidth: 2))
+                    .background(shape.fill(isSelected ? Color.dsSoft() : Color.dsSubtleFill))
+                    .overlay(shape.strokeBorder(isSelected ? Color.dsInk : .clear, lineWidth: 2))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

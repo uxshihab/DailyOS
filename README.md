@@ -344,7 +344,7 @@ DailyOS/
 │                 ShortcutRecorder, WindowAccessor, empty states; PopupSurface and
 │                 PopupControls (the look shared by the cards, the panel and the update window)
 ├── Intents/      Shortcuts and Siri actions (App Intents), their parameter types and phrases
-├── Resources/    Asset catalog (app icon, accent colour)
+├── Resources/    Asset catalog (app icon, made for both apps by `scripts/make-app-icon.py`; accent colour)
 └── Utilities/    Date and formatting helpers
 DailyOSShared/    Compiled into both the app and the widget extension: categories, habit
                   colours, WidgetSnapshot (what widgets show, plus the "what's next" rule),

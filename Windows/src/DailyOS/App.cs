@@ -18,7 +18,7 @@ public sealed class App : Application
 
     public override void Initialize()
     {
-        Styles.Add(new FluentTheme { Palettes = { [ThemeVariant.Light] = new() { Accent = Color.Parse("#1D7D8F") }, [ThemeVariant.Dark] = new() { Accent = Color.Parse("#3DB8CC") } } });
+        Styles.Add(new FluentTheme { Palettes = { [ThemeVariant.Light] = new() { Accent = Color.Parse("#1766DB") }, [ThemeVariant.Dark] = new() { Accent = Color.Parse("#2A78E8") } } });
         ApplyFont();
         Styles.Add(new Style(x => x.OfType<ToolTip>()) { Setters = { new Setter(Avalonia.Controls.Primitives.TemplatedControl.CornerRadiusProperty, new CornerRadius(7)) } });
         foreach (var (variant, line, hover) in new[] { (ThemeVariant.Light, "#24000000", "#40000000"), (ThemeVariant.Dark, "#2EFFFFFF", "#50FFFFFF") })

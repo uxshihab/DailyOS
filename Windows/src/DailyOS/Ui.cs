@@ -26,9 +26,16 @@ public static class Ui
     public static IBrush Fill(uint rgb, double alpha = 1) => new SolidColorBrush(Hex(rgb, alpha));
     public static IBrush Fill(Color color, double alpha = 1) => new SolidColorBrush(Color.FromArgb((byte)(color.A * alpha), color.R, color.G, color.B));
 
-    public static Color Accent => Dark ? Hex(0x3DB8CC) : Hex(0x1D7D8F);
-    public static IBrush AccentFill => Fill(Accent);
-    public static IBrush OnAccent => Dark ? Fill(0x0D0D0D) : Brushes.White;
+    /// <summary>The words on buttons, and what's chosen among a few: the logo's Ink, white in dark mode.</summary>
+    public static IBrush Ink => Dark ? Brushes.White : Fill(0x14203D);
+    public static IBrush OnInk => Dark ? Fill(0x14203D) : Brushes.White;
+    /// <summary>Links, and small signs that tell you something.</summary>
+    public static IBrush Link => Dark ? Fill(0x7DB8FF) : Fill(0x1766DB);
+    /// <summary>Rings, bars and lines that show how much.</summary>
+    public static Color Chart => Dark ? Hex(0x4F9BFF) : Hex(0x2F86FF);
+    public static IBrush ChartFill => Fill(Chart);
+    /// <summary>Behind what's soft: a button beside the main one, a chosen tile.</summary>
+    public static IBrush Soft => Back(Kind.Secondary, 0, Dark);
     public static IBrush Primary => Dark ? Fill(0xFFFFFF, 0.92) : Fill(0x000000, 0.88);
     public static IBrush Secondary => Dark ? Fill(0xFFFFFF, 0.6) : Fill(0x000000, 0.56);
     public static IBrush Tertiary => Dark ? Fill(0xFFFFFF, 0.36) : Fill(0x000000, 0.36);
@@ -167,11 +174,26 @@ public static class Ui
 
     // Buttons
 
+    /// <summary>One main action is filled, Ink in light mode and Sun in dark mode; the ones beside it are soft,
+    /// small and frequent ones are quiet, and what can't be taken back is red. The same as in the Mac app.</summary>
     public enum Kind { Primary, Secondary, Quiet, Danger }
 
-    /// <summary>A button without the theme's look: a rounded box that dims when pointed at or pressed.</summary>
-    static readonly ControlTheme plain = MakePlain();
-    static ControlTheme MakePlain()
+    /// <summary>`step`: 0 at rest, 1 pointed at, 2 pressed.</summary>
+    static IBrush Back(Kind kind, int step, bool dark) => kind switch
+    {
+        Kind.Primary => dark ? Fill(step switch { 0 => 0xFFC21Fu, 1 => 0xFFCF4Du, _ => 0xF2B200u }) : Fill(step switch { 0 => 0x14203Du, 1 => 0x2A3A66u, _ => 0x0A1228u }),
+        Kind.Danger => dark ? Fill(0xFF6B5E, step switch { 0 => 0.18, 1 => 0.26, _ => 0.34 }) : Fill(step switch { 0 => 0xFDE8E6u, 1 => 0xFAD7D3u, _ => 0xF5C2BDu }),
+        Kind.Quiet => Fill(dark ? 0xFFFFFFu : 0x14203Du, step switch { 0 => 0, 1 => 0.07, _ => 0.13 }),
+        _ => dark ? Fill(0xFFFFFF, step switch { 0 => 0.13, 1 => 0.19, _ => 0.26 }) : Fill(0x14203D, step switch { 0 => 0.08, 1 => 0.13, _ => 0.19 }),
+    };
+    static IBrush Words(Kind kind, bool dark) => kind switch
+    { Kind.Primary => dark ? Fill(0x14203D) : Brushes.White, Kind.Danger => dark ? Fill(0xFF9A91) : Fill(0xB3261E), _ => dark ? Brushes.White : Fill(0x14203D) };
+
+    public static double RadiusOf(double height) => Math.Min(height * 0.29, 14);
+
+    /// <summary>A button without the theme's look: a rounded box that dims when pointed at or pressed, or has its own colours for that.</summary>
+    static readonly ControlTheme plain = MakePlain(true), colored = MakePlain(false);
+    static ControlTheme MakePlain(bool dims)
     {
         Style State(string name, double opacity) => new(x => x.Nesting().Class(name)) { Setters = { new Setter(Visual.OpacityProperty, opacity) } };
         return new(typeof(Button))
@@ -179,6 +201,7 @@ public static class Ui
             Setters =
             {
                 new Setter(InputElement.CursorProperty, new Cursor(StandardCursorType.Hand)),
+                new Setter(Control.FocusAdornerProperty, new FuncTemplate<Control>(() => new Border { Margin = new(-3), CornerRadius = new(12), BorderThickness = new(3), BorderBrush = Link })),
                 new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<Button>((button, scope) => new Border
                 {
                     [!Border.BackgroundProperty] = button[!TemplatedControl.BackgroundProperty], [!Border.CornerRadiusProperty] = button[!TemplatedControl.CornerRadiusProperty],
@@ -190,7 +213,7 @@ public static class Ui
                     }.RegisterInNameScope(scope),
                 })),
             },
-            Children = { State(":pointerover", 0.86), State(":pressed", 0.65), State(":disabled", 0.4) },
+            Children = { State(":pointerover", dims ? 0.86 : 1), State(":pressed", dims ? 0.65 : 1), State(":disabled", 0.4) },
         };
     }
 
@@ -204,25 +227,34 @@ public static class Ui
         return button;
     }
 
-    public static Button Button(string text, Action action, Kind kind = Kind.Secondary, Symbol? icon = null, double height = 32, bool fill = false)
+    /// <summary>`dark` is for a button on a dark picture, whatever the app's own mode.</summary>
+    public static Button Button(string text, Action action, Kind kind = Kind.Secondary, Symbol? icon = null, double height = 32, bool fill = false, bool? dark = null)
     {
-        var color = kind switch { Kind.Primary => OnAccent, Kind.Danger => Red, _ => Primary };
+        var isDark = dark ?? Dark;
+        var color = Words(kind, isDark);
         var label = Text(text, height >= 40 ? 15 : 13, kind == Kind.Primary ? FontWeight.SemiBold : FontWeight.Medium, color);
         var button = Tap(icon is { } symbol ? Row(7, Icon(symbol, 15, color, kind == Kind.Primary), label) : label, action, name: text);
-        (button.Height, button.CornerRadius, button.Padding) = (height, new(height / 2), new(kind == Kind.Quiet ? 10 : 16, 0));
-        button.Background = kind switch { Kind.Primary => AccentFill, Kind.Quiet => Brushes.Transparent, _ => Subtle };
+        (button.Theme, button.Height, button.CornerRadius, button.Padding) = (colored, height, new(RadiusOf(height)), new(kind == Kind.Quiet ? 10 : height <= 30 ? 11 : 16, 0));
+        Shade(button, step => Back(kind, step, isDark));
         button.HorizontalContentAlignment = HorizontalAlignment.Center;
         button.HorizontalAlignment = fill ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         button.VerticalAlignment = VerticalAlignment.Center;
         return button;
     }
 
+    static void Shade(Button button, Func<int, IBrush> back)
+    {
+        button.Background = back(0);
+        button.PropertyChanged += (_, e) =>
+        { if (e.Property == InputElement.IsPointerOverProperty || e.Property == Avalonia.Controls.Button.IsPressedProperty) button.Background = back(button.IsPressed ? 2 : button.IsPointerOver ? 1 : 0); };
+    }
+
     public static Button IconButton(Symbol symbol, string tip, Action action, double size = 28, IBrush? color = null, bool filled = false)
     {
         var button = Tap(Icon(symbol, size * 0.57, color ?? Secondary, filled), action, tip);
-        (button.Width, button.Height, button.CornerRadius, button.HorizontalContentAlignment, button.VerticalAlignment) = (size, size, new(size / 2), HorizontalAlignment.Center, VerticalAlignment.Center);
-        button.PointerEntered += (_, _) => button.Background = Subtle;
-        button.PointerExited += (_, _) => button.Background = Brushes.Transparent;
+        (button.Theme, button.Width, button.Height, button.CornerRadius, button.HorizontalContentAlignment, button.VerticalAlignment) = (colored, size, size, new(RadiusOf(size)), HorizontalAlignment.Center, VerticalAlignment.Center);
+        var isDark = Dark;
+        Shade(button, step => Back(Kind.Quiet, step, isDark));
         return button;
     }
 
@@ -274,14 +306,6 @@ public static class Ui
         return new Border { Background = Subtle, CornerRadius = new(9), Padding = new(2), Child = row, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
     }
 
-    public static Control Chip(string title, int count, bool selected, Action action, Color? tint = null, Symbol? icon = null)
-    {
-        var color = selected ? OnAccent : Primary;
-        var button = Tap(Row(6, icon is { } symbol ? Icon(symbol, 13, selected ? color : Fill(tint ?? Accent), true) : null, Text(title, 13, FontWeight.Medium, color), Text(L.N(count), 13, color: selected ? color : Secondary)), action, name: title);
-        (button.Height, button.CornerRadius, button.Padding, button.Background) = (30, new(15), new(12, 0), selected ? AccentFill : Subtle);
-        return button;
-    }
-
     public static readonly IBrush On = Fill(0x2F9E57);
     public static ToggleSwitch Switch(bool on, Action<bool> changed, string? name = null)
     {
@@ -324,8 +348,8 @@ public static class Ui
             foreach (var day in Cal.OrderedWeekdays(Fmt.FirstWeekday))
             {
                 var on = days.Contains(day);
-                var button = Tap(Text(Fmt.WeekdayLetter(day), 12, FontWeight.SemiBold, on ? OnAccent : Primary), () => { if (!days.Remove(day)) days.Add(day); Fill(); changed(days); }, Fmt.WeekdayName(day, brief: false));
-                (button.Width, button.Height, button.CornerRadius, button.Background, button.HorizontalContentAlignment) = (30, 30, new(15), on ? AccentFill : Subtle, HorizontalAlignment.Center);
+                var button = Tap(Text(Fmt.WeekdayLetter(day), 12, FontWeight.SemiBold, on ? OnInk : Ink), () => { if (!days.Remove(day)) days.Add(day); Fill(); changed(days); }, Fmt.WeekdayName(day, brief: false));
+                (button.Width, button.Height, button.CornerRadius, button.Background, button.HorizontalContentAlignment) = (30, 30, new(15), on ? Ink : Soft, HorizontalAlignment.Center);
                 row.Children.Add(button);
             }
         }
@@ -405,7 +429,7 @@ public sealed class Ring : Control
 {
     public double Progress { get; init; }
     public double Thickness { get; init; } = 6;
-    public Color Tint { get; init; } = Ui.Accent;
+    public Color Tint { get; init; } = Ui.Chart;
 
     public static void Draw(DrawingContext context, Rect bounds, double progress, double thickness, IBrush track, IBrush fill)
     {

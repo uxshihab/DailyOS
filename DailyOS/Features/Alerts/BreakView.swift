@@ -54,14 +54,13 @@ struct BreakView: View {
                 }
                 HStack(spacing: DS.Spacing.m) {
                     Button("I'm Done") { app.finishBreak() }
-                        .buttonStyle(.popup(.primary, height: 40))
+                        .buttonStyle(.app(.primary, height: 40))
                         .keyboardShortcut(.defaultAction)
                     Button("Not Now") { app.cancelBreak() }
-                        .buttonStyle(.popup(.secondary, height: 40))
+                        .buttonStyle(.app(.secondary, height: 40))
                         .keyboardShortcut(.cancelAction)
                         .help("Close this break.")
                 }
-                .environment(\.isOnCard, true)
                 .opacity(session.isFinished ? 0 : 1)
                 .disabled(session.isFinished)
                 Text("Press Esc to stop")

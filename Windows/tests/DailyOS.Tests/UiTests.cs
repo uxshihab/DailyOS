@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DailyOS.Core;
@@ -63,6 +64,33 @@ public class UiTests
         Press(window, "Delete Reminder");
         Assert.Empty(app.Store.Reminders);
     }, samples: false);
+
+    /// <summary>Main buttons are Ink in light mode and Sun in dark mode or on a dark picture, and the words can be read on both.</summary>
+    [Fact] public Task ButtonsAreReadableInBothModes() => On(app =>
+    {
+        static double Light(Color c) { static double Part(byte v) { var x = v / 255.0; return x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); } return 0.2126 * Part(c.R) + 0.7152 * Part(c.G) + 0.0722 * Part(c.B); }
+        static Color Over(Color top, Color under) { byte Mix(byte a, byte b) => (byte)Math.Round(a * top.A / 255.0 + b * (1 - top.A / 255.0)); return Color.FromRgb(Mix(top.R, under.R), Mix(top.G, under.G), Mix(top.B, under.B)); }
+        static Color Of(IBrush? brush) => ((ISolidColorBrush)brush!).Color;
+        var was = Ui.Dark;
+        try
+        {
+            foreach (var dark in new[] { false, true })
+            {
+                Ui.Dark = dark;
+                Assert.Equal(Ui.Hex(dark ? 0xFFC21Fu : 0x14203Du), Of(Ui.Button("Save", () => { }, Ui.Kind.Primary).Background));
+                foreach (var kind in Enum.GetValues<Ui.Kind>())
+                    foreach (var page in dark ? new[] { 0x1E1E20u, 0x29292Bu } : [0xFFFFFFu, 0xF9F9FAu])
+                    {
+                        var button = Ui.Button("Save", () => { }, kind);
+                        var (words, back) = (Light(Of(((TextBlock)button.Content!).Foreground)), Light(Over(Of(button.Background), Ui.Hex(page))));
+                        Assert.True((Math.Max(words, back) + 0.05) / (Math.Min(words, back) + 0.05) >= 4.5, $"{kind}, dark: {dark}");
+                    }
+            }
+            Ui.Dark = false;
+            Assert.Equal(Ui.Hex(0xFFC21F), Of(Ui.Button("Add", () => { }, Ui.Kind.Primary, dark: true).Background));
+        }
+        finally { Ui.Dark = was; }
+    });
 
     [Fact] public Task EverySuggestionFillsTheEditor() => On(app =>
     {

@@ -51,9 +51,9 @@ public sealed class SettingsPage(AppState app) : Page(app)
     Control Way(bool report, string title, string detail)
     {
         var on = App.KeepsReport == report;
-        var mark = new Border { Width = 18, Height = 18, CornerRadius = new(9), BorderThickness = new(on ? 5.5 : 1.5), BorderBrush = on ? Ui.AccentFill : Ui.Tertiary };
+        var mark = new Border { Width = 18, Height = 18, CornerRadius = new(9), BorderThickness = new(on ? 5.5 : 1.5), BorderBrush = on ? Ui.Ink : Ui.Tertiary };
         var tap = Ui.Tap(Ui.Col(8, Ui.Row(9, mark, Ui.Text(title, 15, FontWeight.SemiBold)), Ui.Text(detail, 13, color: Ui.Secondary, wrap: true)), () => { Prefs.Set("keepReport", report); App.Plan(); Refresh(); }, name: title);
-        (tap.Padding, tap.CornerRadius, tap.VerticalContentAlignment, tap.VerticalAlignment, tap.Background, tap.BorderBrush, tap.BorderThickness) = (new(16, 14), new(12), VerticalAlignment.Top, VerticalAlignment.Stretch, on ? Ui.Fill(Ui.Accent, 0.1) : Ui.CardFill, on ? Ui.AccentFill : Ui.CardLine, new(on ? 2 : 1));
+        (tap.Padding, tap.CornerRadius, tap.VerticalContentAlignment, tap.VerticalAlignment, tap.Background, tap.BorderBrush, tap.BorderThickness) = (new(16, 14), new(12), VerticalAlignment.Top, VerticalAlignment.Stretch, on ? Ui.Soft : Ui.CardFill, on ? Ui.Ink : Ui.CardLine, new(on ? 2 : 1));
         Avalonia.Automation.AutomationProperties.SetItemStatus(tap, on ? L.T("Chosen") : "");
         return tap;
     }
@@ -289,11 +289,11 @@ public sealed class RestoreSheet : UserControl
             }, Ui.Kind.Primary);
             restore.IsEnabled = !plan.IsEmpty;
             var warn = options.Replace;
-            Content = MainWindow.SheetLayout(Ui.Bar(Ui.Tile(Symbol.History, Ui.Hex(0x1D7D8F), 38), Ui.Col(1, Ui.Text(L.T("Restore from Backup"), 17, FontWeight.SemiBold), Ui.Caption(source)), null),
+            Content = MainWindow.SheetLayout(Ui.Bar(Ui.Tile(Symbol.History, Ui.Hex(0x2F86FF), 38), Ui.Col(1, Ui.Text(L.T("Restore from Backup"), 17, FontWeight.SemiBold), Ui.Caption(source)), null),
                 Ui.Col(16, new Border { Background = Ui.Subtle, CornerRadius = new(10), Padding = new(14), Child = Ui.Col(6, Fact(L.T("Made"), $"{Fmt.ShortDate(Cal.Day(archive.Created))}, {Fmt.Time(archive.Created)}{L.T(" · DailyOS %@", archive.AppVersion)}"), Fact(L.T("Reminders"), L.N(archive.Reminders.Count)), Fact(L.T("Habits"), L.N(archive.Habits.Count)), Fact(L.T("History"), history)) },
                     Ui.Col(2, Mode(L.T("Add what's missing. Keeps everything you have now."), false), Mode(L.T("Replace all data with this backup."), true),
                         Option(L.T("Include history (%lld entries)", archive.HistoryCount), options.IncludeHistory, archive.HistoryCount > 0, (o, on) => o with { IncludeHistory = on }), Option(L.T("Include settings"), options.IncludeSettings, archive.Preferences.Count > 0, (o, on) => o with { IncludeSettings = on })),
-                    Ui.Bar(Ui.Icon(warn ? Symbol.Warning : Symbol.Info, 18, warn ? Ui.Orange : Ui.AccentFill, true), Ui.Col(4, Ui.Text(plan.Summary(existing), 13, wrap: true), warn && existing.Reminders.Count + existing.Habits.Count > 0 ? Ui.Caption(L.T("Your current data is saved as a backup first, so you can go back."), wrap: true) : null), null, 10)),
+                    Ui.Bar(Ui.Icon(warn ? Symbol.Warning : Symbol.Info, 18, warn ? Ui.Orange : Ui.Link, true), Ui.Col(4, Ui.Text(plan.Summary(existing), 13, wrap: true), warn && existing.Reminders.Count + existing.Habits.Count > 0 ? Ui.Caption(L.T("Your current data is saved as a backup first, so you can go back."), wrap: true) : null), null, 10)),
                 MainWindow.Right(Ui.Button(L.T("Cancel"), () => app.Window!.CloseSheet()), restore));
         }
         Build();
@@ -356,7 +356,7 @@ public sealed class WelcomeSheet : UserControl
         var login = new CheckBox { Content = Ui.Text(L.T("Open DailyOS when you sign in, so reminders keep coming after a restart"), 13, wrap: true), IsChecked = opensAtLogin };
         login.IsCheckedChanged += (_, _) => opensAtLogin = login.IsChecked == true;
         return Ui.Col(20, Ui.Col(4, Ui.Text(L.T("Reminders come, and leave by themselves"), 22, FontWeight.Bold), Ui.Text(L.T("When one is due, a card comes up in the corner of your screen, over any app, and goes after 5 seconds. You don't have to press anything. If you'd like ticks and streaks, choose “Keep a report” in Settings."), 13.5, color: Ui.Secondary, wrap: true)),
-            Ui.Card(Ui.Bar(Pictures.Scene(Friend.Water, 92, 12), Ui.Col(3, Ui.Text(L.T("Drink a glass of water"), 17, FontWeight.SemiBold), Ui.Text(L.T("Point at a card and it waits, with Done and Later."), 13, color: Ui.Secondary, wrap: true)), PopupWindow.Ink(L.T("Show Me"), Symbol.Play, 38, () => app.Preview()), 16), 14),
+            Ui.Card(Ui.Bar(Pictures.Scene(Friend.Water, 92, 12), Ui.Col(3, Ui.Text(L.T("Drink a glass of water"), 17, FontWeight.SemiBold), Ui.Text(L.T("Point at a card and it waits, with Done and Later."), 13, color: Ui.Secondary, wrap: true)), Ui.Button(L.T("Show Me"), () => app.Preview(), Ui.Kind.Primary, Symbol.Play, 38), 16), 14),
             Ui.Col(6, login, Ui.Caption(L.T("DailyOS keeps reminding you with its window closed, but not after you quit it. Find it in the tray, next to the clock."), wrap: true)));
     }
 }

@@ -20,9 +20,9 @@ struct RestoreSheet: View {
             HStack(spacing: DS.Spacing.m) {
                 Image(systemName: "clock.arrow.circlepath")
                     .font(.system(size: 26, weight: .medium))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.dsLink)
                     .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.accentColor.opacity(0.12)))
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.dsLink.opacity(0.12)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Restore from Backup")
                         .font(.title3.weight(.semibold))
@@ -66,7 +66,7 @@ struct RestoreSheet: View {
                 }
             } icon: {
                 Image(systemName: options.mode == .replace ? "exclamationmark.triangle.fill" : "info.circle.fill")
-                    .foregroundStyle(options.mode == .replace ? Color.orange : Color.accentColor)
+                    .foregroundStyle(options.mode == .replace ? Color.orange : Color.dsLink)
             }
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
@@ -83,8 +83,10 @@ struct RestoreSheet: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
+                .buttonStyle(.app(.primary))
                 .disabled(plan.isEmpty)
             }
+            .buttonStyle(.app())
         }
         .padding(DS.Spacing.xl)
         .frame(width: 480)

@@ -41,9 +41,9 @@ public sealed class RemindersPage(AppState app, Friend? friend) : Page(app)
         void Tab(Friend? who, string title)
         {
             var on = who == friend;
-            var label = Ui.Text(title, 13, FontWeight.SemiBold, on ? Ui.Dark ? Ui.Fill(0x0D0D0D) : Brushes.White : null);
+            var label = Ui.Text(title, 13, FontWeight.SemiBold, on ? Ui.OnInk : null);
             var tab = Ui.Tap(who is { } w ? Ui.Row(8, Pictures.Scene(w, 30, 7), label) : label, () => Window.Go(who?.Raw() ?? "reminders"), name: title);
-            (tab.Height, tab.CornerRadius, tab.Padding, tab.BorderThickness, tab.BorderBrush, tab.Background) = (42, new(12), who is null ? new(16, 0) : new(6, 0, 14, 0), new(1), Ui.CardLine, on ? Ui.Dark ? Brushes.White : Ui.Fill(0x131316) : Ui.CardFill);
+            (tab.Height, tab.CornerRadius, tab.Padding, tab.BorderThickness, tab.BorderBrush, tab.Background) = (42, new(12), who is null ? new(16, 0) : new(6, 0, 14, 0), new(1), Ui.CardLine, on ? Ui.Ink : Ui.CardFill);
             tabs.Children.Add(tab);
         }
         Tab(null, L.T("All"));
@@ -78,7 +78,7 @@ public sealed class RemindersPage(AppState app, Friend? friend) : Page(app)
         if (ideas.Count == 0) return null;
         return Ui.Col(10, Ui.Head(L.T("Ideas"), 15), Ui.Tiled(240, 10, ideas.Select(idea =>
         {
-            var tap = Ui.Tap(Ui.Bar(null, Ui.Col(3, Ui.Head(idea.Title), Ui.Caption(idea.Schedule.Summary())), new Border { Width = 30, Height = 30, CornerRadius = new(9), Background = Ui.Fill(Ui.Accent, 0.13), Child = Ui.Icon(Symbol.Add, 15, Ui.AccentFill) }),
+            var tap = Ui.Tap(Ui.Bar(null, Ui.Col(3, Ui.Head(idea.Title), Ui.Caption(idea.Schedule.Summary())), new Border { Width = 30, Height = 30, CornerRadius = new(9), Background = Ui.Soft, Child = Ui.Icon(Symbol.Add, 15, Ui.Ink) }),
                 () => { var draft = App.NewDraft(idea.Category); draft.Apply(idea); Window.EditReminder(null, draft); }, idea.Notes, idea.Title);
             (tap.Padding, tap.CornerRadius, tap.Background, tap.BorderBrush, tap.BorderThickness) = (new(16, 14), new(14), Ui.CardFill, Ui.CardLine, new(1));
             return (Control)tap;

@@ -104,14 +104,14 @@ public sealed class ReminderEditor : UserControl
             var picture = Pictures.Scene(f, 40, 9);
             name.HorizontalAlignment = picture.HorizontalAlignment = HorizontalAlignment.Center;
             var button = Ui.Tap(Ui.Col(6, picture, name), () => { if (Friends.Of(draft.Category) != f) { draft.Category = f.Category(); FillAlert(); } FillCategory(); }, name: f.Title());
-            (button.Height, button.CornerRadius, button.Padding, button.BorderThickness, button.BorderBrush, button.Background) = (80, new(10), new(2), new(2), on ? Ui.AccentFill : Brushes.Transparent, on ? Ui.Fill(Ui.Accent, 0.1) : Ui.Subtle);
+            (button.Height, button.CornerRadius, button.Padding, button.BorderThickness, button.BorderBrush, button.Background) = (80, new(10), new(2), new(2), on ? Ui.Ink : Brushes.Transparent, on ? Ui.Soft : Ui.Subtle);
             return (Control)button;
         })]);
         var suggestions = new WrapPanel { ItemSpacing = 7, LineSpacing = 7 };
         foreach (var template in Friends.Of(draft.Category).Ideas())
         {
-            var chip = Ui.Tap(Ui.Text(template.Title, 12), () => { draft.Apply(template); titleTouched = true; FillDetails(); FillSchedule(); Check(); }, template.Schedule.Summary(), template.Title);
-            (chip.Height, chip.CornerRadius, chip.Padding, chip.Background) = (28, new(14), new(12, 0), Ui.Subtle);
+            var chip = Ui.Button(template.Title, () => { draft.Apply(template); titleTouched = true; FillDetails(); FillSchedule(); Check(); }, height: 28);
+            ToolTip.SetTip(chip, template.Schedule.Summary());
             suggestions.Children.Add(chip);
         }
         category.Content = Ui.Col(10, Ui.Head(L.T("What is it for?"), 14), tiles, Ui.Caption(L.T("Ideas")), suggestions);

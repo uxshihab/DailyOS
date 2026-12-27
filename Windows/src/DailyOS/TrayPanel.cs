@@ -103,8 +103,8 @@ public sealed class TrayPanel : Window
 
     void New() { Go(null); app.Window!.EditReminder(null, app.NewDraft()); }
 
-    static Button Wide(string text, Action action) { var button = Ui.Button(text, action, Ui.Kind.Primary, height: 38, fill: true); button.CornerRadius = new(10); return button; }
-    Button Rest(string text, PauseOption option) { var button = Ui.Button(text, () => app.PauseFor(option), height: 30); (button.CornerRadius, button.Padding) = (new(9), new(11, 0)); return button; }
+    static Button Wide(string text, Action action) => Ui.Button(text, action, Ui.Kind.Primary, height: 38, fill: true);
+    Button Rest(string text, PauseOption option) => Ui.Button(text, () => app.PauseFor(option), height: 30);
 
     /// <summary>A friend's picture gives them the day off, or calls them back.</summary>
     Control Small(FriendDay day)

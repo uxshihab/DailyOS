@@ -6,6 +6,8 @@
 - **A new Today**, with a landscape that follows the day, six friends you can give the day off, and the whole day on one ribbon
 - **A new panel** in the menu bar or tray, showing who comes next, with quiet for 30 minutes, an hour or the rest of the day
 - **Reminders, Schedule and guided breaks** redrawn to match
+- **A new icon and new buttons.** The sun friend above the water, and one calm kind of button everywhere: dark blue in light mode, sun yellow in dark mode
+- **DailyOS is on Windows too**, with the same friends, reminders and settings as on the Mac
 
 ## Install
 **Mac** (macOS 14 Sonoma or later, Apple silicon or Intel)

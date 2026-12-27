@@ -98,9 +98,10 @@ struct HabitEditorView: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.app(.primary))
                 .disabled(!issues.isEmpty)
             }
+            .buttonStyle(.app())
             .padding(DS.Spacing.l)
         }
         .frame(minWidth: 500, idealWidth: 520, minHeight: 600, idealHeight: 640)

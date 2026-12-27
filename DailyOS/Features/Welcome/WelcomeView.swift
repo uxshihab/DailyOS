@@ -55,7 +55,9 @@ struct WelcomeView: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
+                .buttonStyle(.app(.primary))
             }
+            .buttonStyle(.app())
             .padding(.horizontal, DS.Spacing.xl)
             .padding(.vertical, DS.Spacing.m)
         }
@@ -92,7 +94,7 @@ private struct StepDots: View {
         HStack(spacing: 6) {
             ForEach(WelcomeStep.allCases, id: \.self) { step in
                 Circle()
-                    .fill(step == current ? Color.accentColor : Color.secondary.opacity(0.3))
+                    .fill(step == current ? Color.dsInk : Color.secondary.opacity(0.3))
                     .frame(width: 7, height: 7)
             }
         }
@@ -240,7 +242,7 @@ private struct PopupsStep: View {
                 }
                 Spacer(minLength: 0)
                 Button("Show Me") { app.previewPopup() }
-                    .buttonStyle(.popup(.primary, height: 36))
+                    .buttonStyle(.app(.primary, height: 36))
             }
             .padding(14)
             .popupSurface(cornerRadius: DS.Radius.l)

@@ -113,6 +113,7 @@ private struct TodayHeader: View {
     let sky: Int
 
     @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(Prefs.userName) private var userName = ""
     @AppStorage(Prefs.notificationsEnabled) private var remindersOn = true
 
@@ -134,9 +135,11 @@ private struct TodayHeader: View {
             .padding(.trailing, 190)
             .accessibilityElement(children: .combine)
             Button { app.newReminder() } label: {
-                Label("Add Reminder", systemImage: "plus").foregroundStyle(.white)
+                Label("Add Reminder", systemImage: "plus")
             }
-            .buttonStyle(AddButtonStyle())
+            .buttonStyle(.app(.primary, height: 34))
+            // Ink would be lost in a night sky.
+            .environment(\.colorScheme, view == .night ? .dark : colorScheme)
             .help("New Reminder (⌘N)")
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.top, 22)
@@ -172,19 +175,6 @@ private struct TodayHeader: View {
     }
 }
 
-/// A solid teal capsule that reads on any landscape.
-private struct AddButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .semibold))
-            .padding(.horizontal, 16)
-            .frame(height: 34)
-            .background(Capsule().fill(Color(pixel: 0x1D7D8F)))
-            .opacity(configuration.isPressed ? 0.75 : 1)
-            .contentShape(Capsule())
-    }
-}
-
 /// Told once to people who knew DailyOS before cards left by themselves.
 private struct LeavingNote: View {
     let onClose: () -> Void
@@ -204,7 +194,7 @@ private struct LeavingNote: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Got It", action: onClose)
+            Button("Got It", action: onClose).buttonStyle(.app())
         }
         .cardStyle()
     }
@@ -322,7 +312,7 @@ struct FriendMenu: View {
                                 close()
                                 app.postpone(next, minutes: minutes)
                             }
-                            .controlSize(.small)
+                            .buttonStyle(.app(height: 24))
                             .accessibilityLabel("\(Formatters.duration(minutes: minutes)) later")
                         }
                     }
@@ -358,7 +348,7 @@ struct FriendMenu: View {
                         close()
                         app.edit(reminder)
                     }
-                    .buttonStyle(.link)
+                    .buttonStyle(.app(.quiet, height: 26))
                     .accessibilityLabel("Edit \(reminder.title)")
                 }
             }
@@ -415,6 +405,7 @@ private struct DayRibbon: View {
                     Button("Quiet for an hour") { app.pauseReminders(.hour) }
                 }
             }
+            .buttonStyle(.app(height: 28))
             GeometryReader { space in
                 ribbon(shown, scale: DayScale(first: shown.first.map { hour($0.dueDate) }, last: shown.last.map { hour($0.dueDate) }, width: space.size.width))
             }

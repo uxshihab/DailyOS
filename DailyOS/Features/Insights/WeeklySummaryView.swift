@@ -8,7 +8,7 @@ struct WeeklySummaryContent: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: DS.Spacing.l) {
                 if summary.total > 0 {
-                    ProgressRing(progress: summary.rate, lineWidth: 8, tint: .dsBrand)
+                    ProgressRing(progress: summary.rate, lineWidth: 8, tint: .dsChart)
                         .frame(width: 68, height: 68)
                         .overlay {
                             Text(Formatters.percent(summary.rate)).font(.system(size: 16, weight: .bold)).monospacedDigit()
@@ -22,7 +22,7 @@ struct WeeklySummaryContent: View {
                     if let comparison = summary.comparison {
                         Label(comparison, systemImage: trend)
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle((summary.change ?? 0) < 0 ? Color.dsWarningText : Color.dsBrand)
+                            .foregroundStyle((summary.change ?? 0) < 0 ? Color.dsWarningText : Color.dsLink)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -50,7 +50,7 @@ struct WeeklySummaryContent: View {
                     ZStack(alignment: .bottom) {
                         RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.primary.opacity(0.08))
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(Color.dsBrand)
+                            .fill(Color.dsChart)
                             .frame(height: 44 * (day.rate ?? 0))
                     }
                     .frame(height: 44)
@@ -94,7 +94,7 @@ struct WeeklySummaryCard: View {
                 }
                 Spacer(minLength: 0)
                 Button { app.popups.dismiss(card) } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.glassIcon)
+                    .buttonStyle(.icon(size: 28))
                     .foregroundStyle(.secondary)
                     .help("Close")
                     .accessibilityLabel("Close")
@@ -104,7 +104,7 @@ struct WeeklySummaryCard: View {
                 app.popups.dismiss(card)
                 app.showMainWindow(selecting: .insights)
             }
-            .buttonStyle(.popup(.primary, fillsWidth: true, height: metrics.control))
+            .buttonStyle(.app(.primary, fillsWidth: true, height: metrics.control))
         }
         .padding(metrics.padding)
         .frame(width: metrics.width)

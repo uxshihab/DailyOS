@@ -33,7 +33,7 @@ struct NotificationHealthCard: View {
     }
 
     private func content(_ health: NotificationHealth) -> some View {
-        let tint: Color = health.isBlocking ? .orange : .accentColor
+        let tint: Color = health.isBlocking ? .orange : .dsLink
         return HStack(alignment: .top, spacing: DS.Spacing.m) {
             Image(systemName: health.symbol)
                 .font(.system(size: style == .card ? 18 : 15, weight: .semibold))
@@ -52,11 +52,11 @@ struct NotificationHealthCard: View {
                 HStack(spacing: DS.Spacing.s) {
                     if let action = health.actionTitle {
                         Button(action) { Task { await app.fixNotifications(health) } }
-                            .buttonStyle(.popup(.primary, height: style == .card ? 32 : 28))
+                            .buttonStyle(.app(.primary, height: style == .card ? 32 : 28))
                     }
                     if health == .banners {
                         Button("Not Now") { dismissedBannerTip = true }
-                            .buttonStyle(.popup(.quiet))
+                            .buttonStyle(.app(.quiet))
                     }
                 }
                 .padding(.top, DS.Spacing.xs)

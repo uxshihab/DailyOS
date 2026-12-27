@@ -16,8 +16,8 @@ struct TodayOnboardingCard: View {
                 Button { app.addRecommendedReminders() } label: {
                     Label("Add Recommended Reminders", systemImage: "sparkles")
                 }
-                .buttonStyle(.borderedProminent)
-                Button("Create Your Own") { app.newReminder() }
+                .buttonStyle(.app(.primary))
+                Button("Create Your Own") { app.newReminder() }.buttonStyle(.app())
             }
             Divider()
             Text("Or look at ideas for one thing").font(.dsCaption).foregroundStyle(.secondary)

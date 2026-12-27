@@ -126,12 +126,12 @@ private struct MenuBarPanelContent: View {
     private var welcome: some View {
         HStack {
             Button { app.addRecommendedReminders() } label: { Label("Add Recommended", systemImage: "sparkles") }
-                .buttonStyle(.popup(.primary))
+                .buttonStyle(.app(.primary))
             Button("Create Your Own") {
                 app.showMainWindow()
                 app.newReminder()
             }
-            .buttonStyle(.popup(.quiet))
+            .buttonStyle(.app(.quiet))
         }
     }
 
@@ -142,11 +142,11 @@ private struct MenuBarPanelContent: View {
                 remindersOn = true
                 app.scheduleNotificationRefresh()
             }
-            .buttonStyle(.popup(.primary, fillsWidth: true, height: 38))
+            .buttonStyle(.app(.primary, fillsWidth: true, height: 38))
         } else if app.isPaused {
-            Button("Resume now") { app.resumeReminders() }.buttonStyle(.popup(.primary, fillsWidth: true, height: 38))
+            Button("Resume now") { app.resumeReminders() }.buttonStyle(.app(.primary, fillsWidth: true, height: 38))
         } else if isQuiet {
-            Button("Turn off quiet hours") { app.turnOffQuietHours() }.buttonStyle(.popup(.primary, fillsWidth: true, height: 38))
+            Button("Turn off quiet hours") { app.turnOffQuietHours() }.buttonStyle(.app(.primary, fillsWidth: true, height: 38))
         }
     }
 
@@ -195,14 +195,14 @@ private struct MenuBarPanelContent: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 7) {
                 Text("Quiet for").font(.system(size: 13)).fixedSize()
-                quietButtons
+                quietButtons.fixedSize()
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Quiet for").font(.system(size: 13))
-                HStack(spacing: 7) { quietButtons }
+                HStack(spacing: 7) { quietButtons }.fixedSize()
             }
         }
-        .buttonStyle(QuietButtonStyle())
+        .buttonStyle(.app(height: 30))
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
     }
@@ -216,13 +216,13 @@ private struct MenuBarPanelContent: View {
     private var footer: some View {
         HStack(spacing: DS.Spacing.xs) {
             Button("Open DailyOS") { app.showMainWindow() }
-                .buttonStyle(.popup(.quiet, height: 28))
+                .buttonStyle(.app(.quiet, height: 28))
             Spacer()
             Button {
                 app.showMainWindow()
                 app.newReminder()
             } label: { Image(systemName: "plus") }
-                .buttonStyle(.glassIcon)
+                .buttonStyle(.icon(size: 28))
                 .help("New Reminder")
                 .accessibilityLabel("New Reminder")
             Menu {
@@ -233,7 +233,7 @@ private struct MenuBarPanelContent: View {
                 Image(systemName: "gearshape")
             }
             .menuStyle(.button)
-            .buttonStyle(.glassIcon)
+            .buttonStyle(.icon(size: 28))
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Settings and Quit")
@@ -242,20 +242,6 @@ private struct MenuBarPanelContent: View {
         .padding(.horizontal, 10)
         .padding(.vertical, DS.Spacing.s)
         .background(Color.primary.opacity(0.04))
-    }
-}
-
-/// A small rounded button, three of which fit beside "Quiet for".
-private struct QuietButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12, weight: .medium))
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, 11)
-            .frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(configuration.isPressed ? 0.16 : 0.075)))
-            .contentShape(Rectangle())
     }
 }
 
