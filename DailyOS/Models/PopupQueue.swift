@@ -95,8 +95,12 @@ struct PopupCard: Identifiable, Equatable {
     var snoozeMinutes = 10
     var animation = AlertAnimation.gentle
     var isPreview = false
+    var waitsForAnswer = false
     /// Set on the weekly summary's card.
     var weekly: WeeklySummary?
+
+    /// A reminder that waits for its answer stays, and so does the weekly summary, which is there to be read.
+    var leavesByItself: Bool { !waitsForAnswer && weekly == nil }
 }
 
 extension Array where Element == PopupCard {

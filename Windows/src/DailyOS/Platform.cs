@@ -22,6 +22,8 @@ public class Platform
     public virtual (int X, int Y) Pointer => (0, 0);
     /// <summary>A full-screen video, game, call or presentation. Working in a full-screen window doesn't count.</summary>
     public virtual bool IsPresenting => false;
+    /// <summary>Windows' own "Show animations" setting.</summary>
+    public virtual bool ShowsAnimations => true;
     public virtual void Start() { }
     /// <summary>Lets a window float over others without ever taking the keyboard or a place in Alt+Tab.</summary>
     public virtual void KeepInBackground(Window window) { }
@@ -38,6 +40,8 @@ public sealed partial class WindowsPlatform : Platform
     bool locked, asleep;
     public override bool IsLocked => locked;
     public override bool IsAsleep => asleep;
+
+    public override bool ShowsAnimations => !SystemParametersInfo(0x1042, 0, out var on, 0) || on != 0;
 
     public override void Start()
     {
@@ -133,6 +137,7 @@ public sealed partial class WindowsPlatform : Platform
 
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool GetLastInputInfo(ref LastInput info);
     [LibraryImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool GetCursorPos(out Point point);
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool SystemParametersInfo(uint action, uint parameter, out int value, uint update);
     [LibraryImport("shell32.dll")] private static partial int SHQueryUserNotificationState(out int state);
     [LibraryImport("powrprof.dll")] private static partial int CallNtPowerInformation(int level, nint input, uint inputSize, out uint output, uint outputSize);
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static partial nint GetWindowLongPtr(nint window, int index);

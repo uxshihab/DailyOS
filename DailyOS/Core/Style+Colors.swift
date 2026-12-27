@@ -48,14 +48,14 @@ extension PopupCorner {
 
 extension PopupSize {
     struct Metrics {
-        var width, tile, title, body, padding, spacing, control, radius: CGFloat
+        var width, picture, title, body, padding, spacing, control, radius: CGFloat
     }
 
     var metrics: Metrics {
         switch self {
-        case .compact: Metrics(width: 320, tile: 36, title: 14, body: 12, padding: 14, spacing: 12, control: 28, radius: 20)
-        case .regular: Metrics(width: 380, tile: 48, title: 17, body: 13, padding: 18, spacing: 16, control: 32, radius: 24)
-        case .large: Metrics(width: 460, tile: 60, title: 21, body: 15, padding: 22, spacing: 20, control: 40, radius: 28)
+        case .compact: Metrics(width: 330, picture: 90, title: 14, body: 12, padding: 13, spacing: 12, control: 28, radius: 16)
+        case .regular: Metrics(width: 400, picture: 120, title: 16, body: 13, padding: 16, spacing: 16, control: 32, radius: 20)
+        case .large: Metrics(width: 470, picture: 156, title: 19, body: 15, padding: 20, spacing: 20, control: 40, radius: 24)
         }
     }
 }

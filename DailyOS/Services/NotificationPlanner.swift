@@ -29,14 +29,15 @@ struct NotificationPlanner {
     }
 
     /// - Parameter handledKeys: occurrence keys the user already completed, skipped or snoozed.
-    func plan(reminders: [ReminderSnapshot], handledKeys: Set<String>,
-              quietHours: QuietHours, now: Date) -> [PlannedNotification] {
+    /// - Parameter isOff: whether a reminder's friend has that day off.
+    func plan(reminders: [ReminderSnapshot], handledKeys: Set<String>, quietHours: QuietHours, now: Date,
+              isOff: (ReminderSnapshot, Date) -> Bool = { _, _ in false }) -> [PlannedNotification] {
         guard let end = calendar.date(byAdding: .day, value: horizonDays, to: now) else { return [] }
         let engine = RecurrenceEngine(calendar: calendar)
         var planned: [PlannedNotification] = []
         for reminder in reminders where reminder.isEnabled {
             for date in engine.occurrences(of: reminder.schedule, from: now, to: end) {
-                guard date > now,
+                guard date > now, !isOff(reminder, date),
                       !quietHours.contains(date, calendar: calendar),
                       !handledKeys.contains(OccurrenceKey.make(reminder.id, date)) else { continue }
                 planned.append(PlannedNotification(reminderID: reminder.id, date: date))

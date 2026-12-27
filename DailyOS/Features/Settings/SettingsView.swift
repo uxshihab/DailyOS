@@ -7,11 +7,11 @@ struct SettingsView: View {
 
     // General
     @AppStorage(Prefs.userName) private var userName = ""
-    @AppStorage(Prefs.showCompleted) private var showCompleted = true
     // Appearance
     @AppStorage(Prefs.appearance) private var appearance = AppearanceMode.system.rawValue
-    @AppStorage(Prefs.showSidebarCounts) private var showSidebarCounts = true
-    // Notifications
+    @AppStorage(Prefs.showSidebarCounts) private var showSidebarCounts = false
+    // Reminders
+    @AppStorage(Prefs.keepReport) private var keepsReport = false
     @AppStorage(Prefs.notificationsEnabled) private var notificationsEnabled = true
     @AppStorage(Prefs.reminderDelivery) private var delivery = ReminderDelivery.popup.rawValue
     @AppStorage(Prefs.inAppAlerts) private var inAppAlerts = true
@@ -43,7 +43,7 @@ struct SettingsView: View {
             MenuBarSettingsSection()
             SmartTimingSettingsSection()
             BreakSettingsSection()
-            WeeklySummarySettingsSection()
+            if keepsReport { WeeklySummarySettingsSection() }
             WidgetsSettingsSection()
             appearanceSection
             NotificationSettingsSection(notifications: app.notifications,
@@ -111,7 +111,6 @@ struct SettingsView: View {
                     Button("Open Login Items") { LaunchAtLoginService.openSystemSettings() }
                 }
             }
-            Toggle("Show completed reminders in Today", isOn: $showCompleted)
         } header: {
             Text("General")
         } footer: {
@@ -157,7 +156,7 @@ struct SettingsView: View {
 
     private var animationSection: some View {
         Section {
-            Toggle("Animate popups", isOn: $animationsEnabled)
+            Toggle("Animate cards and pictures", isOn: $animationsEnabled)
             HStack {
                 Picker("Default style", selection: $defaultAnimation) {
                     ForEach(AlertAnimation.allCases) { Text($0.title).tag($0.rawValue) }
@@ -176,12 +175,12 @@ struct SettingsView: View {
 
     private var reminderSection: some View {
         Section("Reminder Defaults") {
-            Picker("Default category", selection: $defaultCategory) {
-                ForEach(ReminderCategory.allCases) { category in
-                    Label(category.title, systemImage: category.symbolName).tag(category.rawValue)
-                }
+            Picker("A new reminder is for", selection: Binding(
+                get: { Friend(ReminderCategory(rawValue: defaultCategory) ?? .hydration) },
+                set: { defaultCategory = $0.category.rawValue })) {
+                ForEach(Friend.allCases) { Text($0.title).tag($0) }
             }
-            Picker("Snooze duration", selection: $defaultSnooze) {
+            Picker("Later means after", selection: $defaultSnooze) {
                 ForEach(ReminderDraft.snoozeOptions, id: \.self) { Text(Formatters.duration(minutes: $0)).tag($0) }
             }
         }
@@ -266,6 +265,8 @@ private struct NotificationSettingsSection: View {
     @Environment(AppModel.self) private var app
     @AppStorage(Prefs.popupCorner) private var popupCorner = PopupCorner.topRight.rawValue
     @AppStorage(Prefs.popupSize) private var popupSize = PopupSize.regular.rawValue
+    @AppStorage(Prefs.keepReport) private var keepsReport = false
+    @AppStorage(Prefs.cardSeconds) private var cardSeconds = 5
 
     private var alertStyleText: String {
         guard notifications.isAuthorized else { return String(localized: "Not allowed yet") }
@@ -278,6 +279,14 @@ private struct NotificationSettingsSection: View {
 
     var body: some View {
         Section {
+            HStack(alignment: .top, spacing: DS.Spacing.m) {
+                way(false, String(localized: "Just remind me"),
+                    String(localized: "The card comes, acts it out and leaves. You never have to press anything, and nothing is counted."))
+                way(true, String(localized: "Keep a report"),
+                    String(localized: "The card has Done and Later. You get ticks, streaks and the Report page. No answer is left blank."))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 4)
             Toggle("Show reminders when they're due", isOn: $notificationsEnabled)
             Picker("Show them as", selection: $delivery) {
                 ForEach(ReminderDelivery.allCases) { Text($0.title).tag($0.rawValue) }
@@ -294,7 +303,7 @@ private struct NotificationSettingsSection: View {
             Text("Reminders")
         } footer: {
             Text(usesPopups
-                 ? String(localized: "Popups float in a corner of the screen, over any app, until you choose Done, Snooze or Skip. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus.")
+                 ? String(localized: "Cards float in a corner of the screen, over any app. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus.")
                  : String(localized: "DailyOS schedules the next week of reminders with macOS and refreshes the schedule whenever it opens, wakes or a new day starts."))
         }
         .task { await notifications.refreshAuthorization() }
@@ -307,8 +316,41 @@ private struct NotificationSettingsSection: View {
         return usesPopups ? app.popupStatus : String(localized: "\(notifications.pendingCount) notifications scheduled")
     }
 
+    /// One of the two ways reminders can behave.
+    private func way(_ report: Bool, _ title: String, _ detail: String) -> some View {
+        let isOn = keepsReport == report
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return Button {
+            keepsReport = report
+            app.scheduleNotificationRefresh()
+            app.menuBar?.refresh()
+        } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                Label(title, systemImage: isOn ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(isOn ? Color.dsBrand : Color.primary)
+                Text(detail).font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(shape.fill(isOn ? Color.dsBrand.opacity(0.1) : Color.dsSubtleFill))
+            .overlay(shape.strokeBorder(isOn ? Color.dsBrand : Color.dsCardBorder, lineWidth: isOn ? 2 : 1))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var stayChoices: [Int] { Set(CardStay.options + [cardSeconds]).sorted() }
+
     private var popupOptions: some View {
         Group {
+            Picker(selection: $cardSeconds) {
+                ForEach(stayChoices, id: \.self) { Text("\($0) seconds").tag($0) }
+            } label: {
+                Text("The card stays for")
+                Text("Point at it and it waits. A reminder can also be set to wait until you answer.")
+            }
             Picker("Position", selection: $popupCorner) {
                 ForEach(PopupCorner.allCases) { Text($0.title).tag($0.rawValue) }
             }

@@ -83,6 +83,9 @@ struct ScheduleView: View {
                         .accessibilityLabel(mode.next)
                 }
                 .fixedSize()
+                Button { app.newReminder(day: mode == .day ? anchor : Date()) } label: { Label("Add Reminder", systemImage: "plus") }
+                    .buttonStyle(.borderedProminent)
+                    .help("New Reminder (⌘N)")
             }
             .padding(.horizontal, DS.contentPadding)
             .padding(.vertical, DS.Spacing.l)
@@ -92,13 +95,6 @@ struct ScheduleView: View {
             ScheduleContent(mode: $mode, anchor: $anchor, range: range)
         }
         .navigationTitle("Schedule")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { app.newReminder(day: mode == .day ? anchor : Date()) } label: {
-                    Label("New Reminder", systemImage: "plus")
-                }
-            }
-        }
     }
 
     private func step(_ direction: Int) {

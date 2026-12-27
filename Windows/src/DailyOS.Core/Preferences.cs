@@ -10,7 +10,9 @@ public sealed class Preferences
 {
     public static readonly IReadOnlyDictionary<string, object> Defaults = new Dictionary<string, object>
     {
-        ["userName"] = "", ["appearance"] = "system", ["showCompletedInToday"] = true, ["showSidebarCounts"] = true, ["notificationsEnabled"] = true,
+        ["userName"] = "", ["appearance"] = "system", ["showCompletedInToday"] = true, ["showSidebarCounts"] = false, ["notificationsEnabled"] = true,
+        // Without a report nothing is counted, and nobody has to press anything.
+        ["keepReport"] = false, ["cardSeconds"] = 5,
         ["popupCorner"] = "bottomRight", ["popupSize"] = "regular", ["soundsEnabled"] = true, ["defaultSound"] = "glass", ["soundVolume"] = 0.7,
         ["animationsEnabled"] = true, ["defaultAnimation"] = "gentle", ["defaultSnoozeMinutes"] = 10, ["defaultCategory"] = "hydration",
         ["quietHoursEnabled"] = false, ["quietHoursStart"] = 22 * 60, ["quietHoursEnd"] = 7 * 60, ["holdWhenAway"] = true, ["awayMinutes"] = 5,
@@ -31,6 +33,7 @@ public sealed class Preferences
         catch (Exception error) when (error is JsonException or IOException) { } // Settings start from their defaults.
     }
 
+    public bool Has(string key) => values.ContainsKey(key);
     public string Text(string key) => values.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : Defaults.GetValueOrDefault(key) as string ?? "";
     public bool Flag(string key) => values.TryGetValue(key, out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? values[key].GetBoolean() : Defaults.GetValueOrDefault(key) is true;
     public int Number(string key) => values.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var n) ? (int)n : Defaults.GetValueOrDefault(key) as int? ?? 0;

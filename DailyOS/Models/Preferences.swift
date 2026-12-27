@@ -98,6 +98,12 @@ struct QuietHours: Equatable {
                                  matchingPolicy: .nextTime)
     }
 
+    /// The quiet minutes of a day, from midnight: one stretch, or two when they run past it.
+    var bands: [Range<Int>] {
+        guard isEnabled, startMinutes != endMinutes else { return [] }
+        return startMinutes < endMinutes ? [startMinutes..<endMinutes] : [0..<endMinutes, startMinutes..<1_500]
+    }
+
     enum Coverage { case none, some, all }
 
     /// How many of a schedule's times fall in quiet hours, and so won't pop up.
@@ -115,6 +121,10 @@ enum Prefs {
     static let showCompleted = "showCompletedInToday"
     static let showSidebarCounts = "showSidebarCounts"
     static let notificationsEnabled = "notificationsEnabled"
+    /// Ticks, streaks and the Report page. Without it reminders only come and go, and nothing is counted.
+    static let keepReport = "keepReport"
+    /// How long a card stays before it leaves by itself.
+    static let cardSeconds = "cardSeconds"
     /// DailyOS's own popup, or macOS notifications.
     static let reminderDelivery = "reminderDelivery"
     static let popupCorner = "popupCorner"
@@ -163,6 +173,11 @@ enum Prefs {
     static let pausedUntil = "pausedUntil"
     /// When the last weekly summary was shown.
     static let lastWeeklySummary = "lastWeeklySummary"
+    /// Friends who have the day off, and breaks taken today: see `DayNote`.
+    static let offToday = "offToday"
+    static let breaksToday = "breaksToday"
+    /// Set for people who knew DailyOS before cards left by themselves, until they've read about it.
+    static let explainsLeaving = "explainsLeaving"
     /// Update state for this Mac.
     static let lastUpdateCheck = "lastUpdateCheck"
     static let skippedUpdateVersion = "skippedUpdateVersion"
@@ -174,8 +189,10 @@ enum Prefs {
             userName: "",
             appearance: AppearanceMode.system.rawValue,
             showCompleted: true,
-            showSidebarCounts: true,
+            showSidebarCounts: false,
             notificationsEnabled: true,
+            keepReport: false,
+            cardSeconds: 5,
             reminderDelivery: ReminderDelivery.popup.rawValue,
             popupCorner: PopupCorner.topRight.rawValue,
             popupSize: PopupSize.regular.rawValue,

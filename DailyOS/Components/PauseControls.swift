@@ -19,50 +19,6 @@ struct PauseMenuItems: View {
     }
 }
 
-/// Says why nothing pops up right now, paused or in quiet hours, until when, and how to end
-/// it. Hidden otherwise.
-struct PausedCard: View {
-    /// Quiet hours start and end with the clock, so this has to redraw each minute.
-    let now: Date
-    @Environment(AppModel.self) private var app
-    private var quietHours = QuietHoursSetting()
-
-    init(now: Date) { self.now = now }
-
-    var body: some View {
-        if let text = app.pauseText {
-            banner(symbol: "pause.circle.fill", title: String(localized: "Paused \(text)")) {
-                Button("Resume") { app.resumeReminders() }
-            }
-        } else if let end = quietHours.value.end(after: now) {
-            banner(symbol: "moon.circle.fill", title: String(localized: "Quiet hours until \(Formatters.time(end))")) {
-                Button("Turn Off") { app.turnOffQuietHours() }
-            }
-        }
-    }
-
-    private func banner<Action: View>(symbol: String, title: String, @ViewBuilder action: () -> Action) -> some View {
-        HStack(spacing: DS.Spacing.m) {
-            Image(systemName: symbol)
-                .font(.system(size: 22))
-                .foregroundStyle(Color.dsBrand)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13, weight: .semibold))
-                Text("No popups for now").font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-            action()
-                .buttonStyle(.popup(.secondary, height: 28))
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, DS.Spacing.m)
-        .background(Color.dsCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.dsCardBorder))
-        .accessibilityElement(children: .contain)
-    }
-}
-
 /// The Quiet Hours setting, for views that redraw when it changes.
 struct QuietHoursSetting: DynamicProperty {
     @AppStorage(Prefs.quietHoursEnabled) private var isEnabled = false

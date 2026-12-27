@@ -1,8 +1,10 @@
 ## What's new
-- DailyOS is now on Windows 10 and 11 too, with the same reminders, habits, popups and insights. A backup from one opens on the other
-- On the Mac, new icons in the style of System Settings, in the sidebar and everywhere reminders and habits are listed
-- On macOS 26, the buttons in popups and the menu bar panel are Liquid Glass
-- Desktop widgets are gone from Settings and the widget gallery on the Mac, as they can't work in this download. Siri and Shortcuts work as before
+- **Reminders leave by themselves.** A card comes up, a small pixel friend acts it out, and five seconds later it's gone. You don't have to press anything. Point at a card and it waits, with Done and Later
+- **Keep a report only if you want one.** Ticks, streaks, the weekly summary and the Report page are now a choice in Settings → Reminders. If you've been ticking reminders off, it stays on for you. A reminder you didn't answer is left blank, never "missed"
+- **Wait until I answer**, for medicine and the like: a switch on each reminder that keeps its card on screen
+- **A new Today**, with a landscape that follows the day, six friends you can give the day off, and the whole day on one ribbon
+- **A new panel** in the menu bar or tray, showing who comes next, with quiet for 30 minutes, an hour or the rest of the day
+- **Reminders, Schedule and guided breaks** redrawn to match
 
 ## Install
 **Mac** (macOS 14 Sonoma or later, Apple silicon or Intel)

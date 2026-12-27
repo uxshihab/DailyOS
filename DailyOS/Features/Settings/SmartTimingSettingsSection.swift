@@ -40,13 +40,13 @@ struct SmartTimingSettingsSection: View {
         } header: {
             Text("Smart Timing")
         } footer: {
-            Text("Away means locked, asleep, the screen saver, or no keyboard or mouse input. Working in an ordinary full-screen window doesn't hold reminders. Eye care and movement reminders that come due during a break count as done. While you type, a popup waits for a gap of 3 seconds, up to a minute.")
+            Text("Away means locked, asleep, the screen saver, or no keyboard or mouse input. Working in an ordinary full-screen window doesn't hold reminders. Eye and stretch reminders that come due during a break don't come afterwards. While you type, a popup waits for a gap of 3 seconds, up to a minute.")
         }
         .onChange(of: current) { _, _ in app.applySmartTimingSettings() }
     }
 }
 
-/// "At your Mac for 42 min", or why reminders are on hold. Used in Settings and the panel.
+/// "At your Mac for 42 min", or why reminders are on hold.
 struct PresenceStatusLine: View {
     @Environment(AppModel.self) private var app
 

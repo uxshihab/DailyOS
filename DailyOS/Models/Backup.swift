@@ -107,6 +107,8 @@ struct ReminderRecord: Codable, Equatable {
     var animation: String
     var createdAt: Date
     var updatedAt: Date
+    /// Not in backups made before DailyOS 1.3.
+    var waitsForAnswer: Bool?
 }
 
 struct LogRecord: Codable, Equatable {

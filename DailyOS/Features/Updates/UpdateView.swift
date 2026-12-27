@@ -51,9 +51,9 @@ struct UpdateView: View {
         .padding(.top, DS.Spacing.s)
         .padding(.bottom, DS.Spacing.xl)
         .frame(width: 400)
-        .environment(\.isOnGlow, true)
+        .environment(\.isOnCard, true)
         // The title bar is transparent, so the background runs up behind it.
-        .background { GlowBackground(colors: .brand).ignoresSafeArea() }
+        .background { Color.dsCanvas.ignoresSafeArea() }
     }
 
     private var title: String {
@@ -74,7 +74,7 @@ struct UpdateView: View {
                 .frame(maxHeight: 220)
                 // As tall as the notes, up to 220, and never squeezed.
                 .fixedSize(horizontal: false, vertical: true)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.dsGlowControl.opacity(0.85)))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.dsCardControl.opacity(0.85)))
         }
     }
 
@@ -113,7 +113,7 @@ struct UpdateView: View {
         }
         .padding(DS.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.dsGlowControl.opacity(0.85)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.dsCardControl.opacity(0.85)))
     }
 
     private func step(_ number: Int, _ text: String) -> some View {

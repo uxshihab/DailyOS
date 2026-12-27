@@ -123,8 +123,8 @@ private struct HelloStep: View {
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
                 Feature(symbol: "bell.badge", tint: .blue, title: String(localized: "Reminders that fit your day"),
                         detail: String(localized: "Water, movement, eye breaks, meals and rest. They hold while you're away or presenting, then catch up gently."))
-                Feature(symbol: "checkmark.circle", tint: .green, title: String(localized: "Habits and history"),
-                        detail: String(localized: "Check in from the window, the menu bar or Siri, and see how your week went."))
+                Feature(symbol: "checkmark.circle", tint: .green, title: String(localized: "Nothing to tick"),
+                        detail: String(localized: "Reminders come and go by themselves. Habits, streaks and a weekly report are there if you want them."))
                 Feature(symbol: "lock.shield", tint: .orange, title: String(localized: "Private by design"),
                         detail: String(localized: "No account and no tracking. Everything stays on this Mac, with daily backups."))
             }
@@ -173,7 +173,7 @@ private struct StarterRemindersStep: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Pick your starting reminders")
                     .font(.title.weight(.semibold))
-                Text("A gentle set to begin with. You can change the times, or add more from each category, at any time.")
+                Text("A gentle set to begin with. You can change the times, or add more, at any time.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -182,10 +182,10 @@ private struct StarterRemindersStep: View {
                 ForEach(templates) { template in
                     Toggle(isOn: binding(for: template)) {
                         HStack(spacing: DS.Spacing.m) {
-                            CategoryIcon(category: template.category, size: 28)
+                            FriendIcon(friend: Friend(template.category)).frame(width: 28)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(template.title).font(.dsHeadline)
-                                Text("\(template.category.title) · \(template.schedule.summary())")
+                                Text(template.schedule.summary())
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -223,27 +223,27 @@ private struct PopupsStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xl) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Reminders pop up on their own")
+                Text("Reminders come, and leave by themselves")
                     .font(.title.weight(.semibold))
-                Text("When one is due, a card floats in the corner of your screen, over any app, and waits for your answer. There's no permission to set up.")
+                Text("When one is due, a card comes up in the corner of your screen, over any app, and goes after 5 seconds. You don't have to press anything. If you'd like ticks and streaks, choose “Keep a report” in Settings.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            VStack(spacing: DS.Spacing.l) {
-                HStack(spacing: DS.Spacing.m) {
-                    CategoryIcon(category: .hydration, size: 48)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Drink a glass of water").font(.system(size: 17, weight: .semibold))
-                        Text("Done, snooze it for later, or skip.").foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
+            HStack(spacing: DS.Spacing.l) {
+                FriendTile(friend: .water, size: 92, radius: 12)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Drink a glass of water").font(.system(size: 17, weight: .semibold))
+                    Text("Point at a card and it waits, with Done and Later.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 0)
                 Button("Show Me") { app.previewPopup() }
-                    .buttonStyle(.popup(.primary, fillsWidth: true))
+                    .buttonStyle(.popup(.primary, height: 36))
             }
-            .padding(18)
-            .glowCard(ReminderCategory.hydration.glow, cornerRadius: 24)
+            .padding(14)
+            .popupSurface(cornerRadius: DS.Radius.l)
 
             VStack(alignment: .leading, spacing: DS.Spacing.s) {
                 Toggle("Open DailyOS when you log in, so reminders keep coming after a restart", isOn: $opensAtLogin)

@@ -22,6 +22,8 @@ public abstract class Page(AppState app) : UserControl
     /// <summary>Settings keep what's being typed, so they aren't rebuilt under your hands.</summary>
     public virtual bool FollowsChanges => true;
     protected abstract Control Build();
+    /// <summary>Room around the page. Today reaches the edges.</summary>
+    protected virtual Control Frame(Control built) => new Border { Padding = new(24, 20, 24, 32), MaxWidth = MaximumWidth, Child = built };
     protected double AvailableWidth => Bounds.Width > 0 ? Bounds.Width : 860;
     double builtWidth;
 
@@ -29,7 +31,8 @@ public abstract class Page(AppState app) : UserControl
     {
         var offset = scroll.Offset;
         builtWidth = AvailableWidth;
-        scroll.Content = new Border { Padding = new(28, 20, 28, 32), MaxWidth = MaximumWidth, Child = Build() };
+        scroll.Content = null;
+        scroll.Content = Frame(Build());
         Content ??= scroll;
         Dispatcher.UIThread.Post(() => scroll.Offset = offset, DispatcherPriority.Loaded);
     }
@@ -69,9 +72,8 @@ public sealed class MainWindow : Window
     {
         if (sheets.IsVisible) { if (e.Key == Key.Escape) { CloseSheet(); e.Handled = true; } return; }
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
-        string[] pages = ["today", "habits", "schedule", "insights", "settings"];
-        if (e.Key is >= Key.D1 and <= Key.D5) Go(pages[e.Key - Key.D1]);
-        else if (e.Key == Key.D0) Go("reminders");
+        var pages = Pages.ToList();
+        if (e.Key is >= Key.D1 and <= Key.D9 && e.Key - Key.D1 < pages.Count) Go(pages[e.Key - Key.D1]);
         else if (e.Key == Key.OemComma) Go("settings");
         else if (e.Key == Key.N && e.KeyModifiers.HasFlag(KeyModifiers.Shift)) EditHabit(null);
         else if (e.Key == Key.N) EditReminder(null, app.NewDraft());
@@ -83,13 +85,8 @@ public sealed class MainWindow : Window
     {
         Background = Ui.Page;
         layers.Children.Clear();
-        (content, sidebar) = (new(), new() { Spacing = 1 });
-        var add = Ui.Tap(Ui.Row(9, Ui.Icon(Symbol.AddCircle, 18, Ui.Secondary, true), Ui.Text(L.T("New Reminder"), 13, FontWeight.Medium)), () => EditReminder(null, app.NewDraft()), $"{L.T("New Reminder")} (Ctrl+N)");
-        (add.Padding, add.CornerRadius, add.Margin) = (new(12, 10), new(8), new(10, 6, 10, 12));
-        var side = new DockPanel { Background = Ui.Sidebar, Width = 236 };
-        DockPanel.SetDock(add, Dock.Bottom);
-        side.Children.Add(add);
-        side.Children.Add(new ScrollViewer { Content = new Border { Padding = new(10, 14, 10, 8), Child = sidebar } });
+        (content, sidebar) = (new(), new() { Spacing = 3 });
+        var side = new Border { Background = Ui.Sidebar, Width = 190, Child = new ScrollViewer { Content = new Border { Padding = new(10, 16, 10, 8), Child = sidebar } } };
         var grid = new Grid { ColumnDefinitions = new("Auto,Auto,*") };
         var line = new Border { Width = 1, Background = Ui.CardLine };
         Grid.SetColumn(line, 1);
@@ -101,42 +98,48 @@ public sealed class MainWindow : Window
         Go(PageName);
     }
 
-    /// <summary>"today", "habits", "schedule", "insights", "settings", "reminders", or a category.</summary>
+    /// <summary>The report is only there for those who keep one.</summary>
+    IEnumerable<string> Pages => app.KeepsReport ? ["today", "reminders", "schedule", "habits", "insights", "settings"] : ["today", "reminders", "schedule", "habits", "settings"];
+
+    /// <summary>"today", "reminders", "schedule", "habits", "insights", "settings", or a friend, such as "water".</summary>
     public void Go(string name)
     {
+        if (name == "insights" && !app.KeepsReport) name = "today";
         PageName = name;
         page = name switch
         {
             "habits" => new HabitsPage(app), "schedule" => new SchedulePage(app), "insights" => new InsightsPage(app), "settings" => new SettingsPage(app), "reminders" => new RemindersPage(app, null),
-            "today" => new TodayPage(app), _ => new RemindersPage(app, Kinds.Parse(name, ReminderCategory.Hydration)),
+            "today" => new TodayPage(app), _ => new RemindersPage(app, Kinds.Parse(name, Friend.Water)),
         };
         content.Content = page;
         page.Refresh();
         FillSidebar();
     }
 
-    void Refresh() { FillSidebar(); if (page is { FollowsChanges: true }) page.Refresh(); }
+    void Refresh() { if (PageName == "insights" && !app.KeepsReport) { Go("today"); return; } FillSidebar(); if (page is { FollowsChanges: true }) page.Refresh(); }
 
     void FillSidebar()
     {
         sidebar.Children.Clear();
         var counts = app.Prefs.Flag("showSidebarCounts");
-        var active = app.Store.Reminders.Where(r => r.IsEnabled).ToList();
+        var here = Pages.Contains(PageName) ? PageName : "reminders";
         void Item(string name, string title, Symbol symbol, Color tint, int count = 0)
         {
-            var on = name == PageName;
-            var row = Ui.Tap(Ui.Bar(Ui.Tile(symbol, tint, 24), Ui.Text(title, 13.5, on ? FontWeight.SemiBold : FontWeight.Normal), counts && count > 0 ? Ui.Text(L.N(count), 12, color: Ui.Secondary) : null, 10), () => Go(name), name: title);
-            (row.Padding, row.CornerRadius, row.Background) = (new(8, 5, 10, 5), new(7), on ? (Ui.Dark ? Ui.Fill(0xFFFFFF, 0.1) : Ui.Fill(0x000000, 0.075)) : Brushes.Transparent);
+            var on = name == here;
+            var row = Ui.Tap(Ui.Bar(Ui.Tile(symbol, tint, 24), Ui.Text(title, 13.5, on ? FontWeight.SemiBold : FontWeight.Medium), counts && count > 0 ? Ui.Text(L.N(count), 12, color: Ui.Secondary) : null, 10), () => Go(name), name: title);
+            (row.Padding, row.CornerRadius, row.Background) = (new(8, 6, 10, 6), new(8), on ? (Ui.Dark ? Ui.Fill(0xFFFFFF, 0.1) : Ui.Fill(0x000000, 0.075)) : Brushes.Transparent);
             sidebar.Children.Add(row);
         }
-        Item("today", L.T("Today"), Symbol.WeatherSunny, Ui.Hex(0xFF9500), active.Sum(r => r.Schedule.On(Cal.Day(app.Now)).Count()));
-        Item("habits", L.T("Habits"), Symbol.Checkmark, Ui.Hex(0x2FBF55), app.Store.Habits.Count(h => !h.IsArchived));
-        Item("schedule", L.T("Schedule"), Symbol.Calendar, Ui.Hex(0xFF3B30));
-        Item("insights", L.T("Insights"), Symbol.DataBarVertical, Ui.Hex(0x007AFF));
-        Item("settings", L.T("Settings"), Symbol.Settings, Ui.Hex(0x8E8E93));
-        sidebar.Children.Add(new Border { Padding = new(10, 16, 0, 5), Child = Ui.Text(L.T("Reminders"), 12, FontWeight.SemiBold, Ui.Secondary) });
-        Item("reminders", L.T("All Reminders"), Symbol.Archive, Ui.Hex(0x1D7D8F), app.Store.Reminders.Count);
-        foreach (var category in Enum.GetValues<ReminderCategory>()) Item(category.Raw(), category.Title(), Ui.IconOf(category), Ui.Of(category), active.Count(r => r.Kind == category));
+        foreach (var name in Pages)
+            switch (name)
+            {
+                case "today": Item(name, L.T("Today"), Symbol.WeatherSunny, Ui.Hex(0xFF9500)); break;
+                case "reminders": Item(name, L.T("Reminders"), Symbol.Alert, Ui.Hex(0x007AFF), app.Store.Reminders.Count(r => r.IsEnabled)); break;
+                case "schedule": Item(name, L.T("Schedule"), Symbol.Calendar, Ui.Hex(0xFF3B30)); break;
+                case "habits": Item(name, L.T("Habits"), Symbol.Checkmark, Ui.Hex(0x2FBF55), app.Store.Habits.Count(h => !h.IsArchived)); break;
+                case "insights": Item(name, L.T("Report"), Symbol.DataBarVertical, Ui.Hex(0xAF52DE)); break;
+                default: Item(name, L.T("Settings"), Symbol.Settings, Ui.Hex(0x8E8E93)); break;
+            }
     }
 
     // Sheets: editors and questions over the window

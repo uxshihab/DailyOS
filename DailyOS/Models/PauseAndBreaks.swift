@@ -103,10 +103,9 @@ struct BreakSession: Identifiable, Equatable {
 
     func elapsed(at date: Date) -> TimeInterval { min(max(date.timeIntervalSince(start), 0), duration) }
 
-    /// "20", or "1:05" from a minute up. Counts down to 1 before finishing, never showing an early 0.
+    /// "0:20" or "1:05". Counts down to 1 before finishing, never showing an early 0.
     func remainingText(at date: Date) -> String {
         let seconds = Int((duration - elapsed(at: date)).rounded(.up))
-        guard duration > 60 else { return Formatters.number(seconds) }
         return Formatters.number(seconds / 60) + ":" + (seconds % 60).formatted(.number.precision(.integerLength(2)))
     }
 }

@@ -94,6 +94,8 @@ public static class Fmt
         brief ? L.Culture.DateTimeFormat.AbbreviatedDayNames[weekday - 1] : L.Culture.DateTimeFormat.DayNames[weekday - 1];
     public static string WeekdayLetter(int weekday) => L.Culture.DateTimeFormat.ShortestDayNames[weekday - 1];
     public static string Hour(int hour) => Time(hour * 60);
+    /// <summary>"8 AM", for the edge of a chart.</summary>
+    public static string HourName(int hour) => L.Language != "bn" && L.Culture.DateTimeFormat.ShortTimePattern.Contains('H') ? Hour(hour) : L.Digits(new DateTime(2026, 1, 1, hour % 24, 0, 0).ToString("h' 'tt", L.Culture));
     public static int FirstWeekday => (int)L.Culture.DateTimeFormat.FirstDayOfWeek + 1;
 
     public static string Interval(int minutes)
@@ -128,6 +130,10 @@ public static class Fmt
         var text = Duration(size >= 180 ? size / 60 * 60 : size);
         return minutes > 0 ? L.T("in %@", text) : L.T("%@ ago", text);
     }
+
+    /// <summary>"21 minutes", or "1 hr 15 min", counted as a clock does.</summary>
+    public static string Until(DateTimeOffset now, DateTimeOffset date)
+    { var minutes = Math.Max((int)Math.Ceiling((date - now).TotalMinutes), 1); return minutes < 60 ? L.T("%lld minutes", minutes) : Duration(minutes); }
 
     /// <summary>"in 12 min": counts whole minutes as a clock does, down to "in 1 min".</summary>
     public static string Countdown(DateTimeOffset now, DateTimeOffset date) =>

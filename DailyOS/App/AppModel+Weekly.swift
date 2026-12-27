@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The weekly summary: once a week as a card, and any time in Insights.
+/// The weekly summary: once a week as a card, and any time in Report.
 extension AppModel {
     static let weeklyPrefix = "weekly."
 
@@ -18,7 +18,7 @@ extension AppModel {
     func planWeeklySummary(from start: Date) {
         popups.removePending(prefix: Self.weeklyPrefix)
         let store = UserDefaults.standard
-        guard store.bool(forKey: Prefs.weeklySummary), !isDemo else { return }
+        guard store.bool(forKey: Prefs.weeklySummary), keepsReport, !isDemo else { return }
         guard let last = store.object(forKey: Prefs.lastWeeklySummary) as? Date else {
             // A new install starts with next week's.
             store.set(Date(), forKey: Prefs.lastWeeklySummary)

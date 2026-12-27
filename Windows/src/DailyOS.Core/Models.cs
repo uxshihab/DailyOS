@@ -24,6 +24,8 @@ public sealed class Reminder
     public int SnoozeMinutes { get; set; } = 10;
     public string Sound { get; set; } = "glass";
     public string Animation { get; set; } = "gentle";
+    /// <summary>Its card stays on screen until it's answered, for what mustn't be missed.</summary>
+    public bool WaitsForAnswer { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.Now;
 

@@ -282,9 +282,16 @@ public static class Ui
         return button;
     }
 
+    public static readonly IBrush On = Fill(0x2F9E57);
     public static ToggleSwitch Switch(bool on, Action<bool> changed, string? name = null)
     {
         var toggle = new ToggleSwitch { IsChecked = on, OnContent = null, OffContent = null, MinWidth = 0, Margin = new(0, 0, -12, 0), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+        foreach (var state in new[] { "", "PointerOver", "Pressed" }) toggle.Resources["ToggleSwitchFillOn" + state] = toggle.Resources["ToggleSwitchStrokeOn" + state] = On;
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+        {
+            toggle.Resources["ToggleSwitchFillOff" + state] = toggle.Resources["ToggleSwitchStrokeOff" + state] = Dark ? Fill(0x5A5A62) : Fill(0xC4C4CC);
+            toggle.Resources["ToggleSwitchKnobFillOff" + state] = Brushes.White;
+        }
         toggle.IsCheckedChanged += (_, _) => changed(toggle.IsChecked == true);
         if (name is not null) AutomationProperties.SetName(toggle, name);
         return toggle;
@@ -343,6 +350,18 @@ public static class Ui
         };
         _ = Finish();
         async Task Finish() { await animation.RunAsync(control); control.Opacity = 1; control.RenderTransform = null; }
+    }
+
+    /// <summary>Fades and slides a control away, and then does what comes after.</summary>
+    public static async void Leave(Control control, Vector to, double seconds, Action then)
+    {
+        control.RenderTransform = new TranslateTransform();
+        await new Animation
+        {
+            Duration = TimeSpan.FromSeconds(seconds), Easing = new CubicEaseIn(), FillMode = FillMode.Forward,
+            Children = { new KeyFrame { Cue = new(1), Setters = { new Setter(Visual.OpacityProperty, 0.0), new Setter(TranslateTransform.XProperty, to.X), new Setter(TranslateTransform.YProperty, to.Y) } } },
+        }.RunAsync(control);
+        then();
     }
 }
 
@@ -415,61 +434,4 @@ public sealed class Ring : Control
         Children = { new Ring { Progress = progress, Thickness = thickness, Tint = tint }, label is null ? new Panel() : Centered(label) },
     };
     static Control Centered(Control control) { control.HorizontalAlignment = HorizontalAlignment.Center; control.VerticalAlignment = VerticalAlignment.Center; return control; }
-}
-
-/// <summary>White at the top (near black in dark mode), with colour rising from the bottom edge
-/// and a fine dot texture over both: DailyOS's popup look.</summary>
-public sealed class Glow : Control
-{
-    public required Color Main { get; init; }
-    public required Color Edge { get; init; }
-    public static readonly StyledProperty<double> IntensityProperty = AvaloniaProperty.Register<Glow, double>(nameof(Intensity), 1);
-    public double Intensity { get => GetValue(IntensityProperty); set => SetValue(IntensityProperty, value); }
-    static Glow() => AffectsRender<Glow>(IntensityProperty);
-
-    public static Glow For(ReminderCategory category, double intensity = 1) => new()
-    {
-        Main = Ui.Of(category), Intensity = intensity,
-        Edge = category switch
-        {
-            ReminderCategory.Hydration => Ui.Hex(0x32ADE6), ReminderCategory.EyeCare => Ui.Hex(0x00C7BE), ReminderCategory.PhysicalHealth => Ui.Hex(0xFFCC00), ReminderCategory.Nutrition => Ui.Hex(0xFFCC00),
-            ReminderCategory.Sleep => Ui.Hex(0xAF52DE), ReminderCategory.PersonalCare => Ui.Hex(0xFF9500), ReminderCategory.Productivity => Ui.Hex(0xFF2D55), _ => Ui.Hex(0x32ADE6),
-        },
-    };
-    public static Glow Brand(double intensity = 1) => new() { Main = Ui.Hex(0x1D9DB0), Edge = Ui.Hex(0x00C7BE), Intensity = intensity };
-
-    public override void Render(DrawingContext context)
-    {
-        var area = new Rect(Bounds.Size);
-        var dark = Ui.Dark;
-        context.FillRectangle(dark ? Ui.Fill(0x161616) : Brushes.White, area);
-        Color A(Color color, double alpha) => Color.FromArgb((byte)(Math.Clamp(alpha * Intensity, 0, 1) * 255), color.R, color.G, color.B);
-        context.FillRectangle(new LinearGradientBrush
-        {
-            StartPoint = new(0, 0, RelativeUnit.Relative), EndPoint = new(0, 1, RelativeUnit.Relative),
-            GradientStops = { new(A(Main, 0), 0.2), new(A(Main, dark ? 0.22 : 0.12), 0.5), new(A(Main, dark ? 0.72 : 0.42), 0.82), new(A(Main, dark ? 0.92 : 0.62), 1) },
-        }, area);
-        context.FillRectangle(new RadialGradientBrush
-        {
-            Center = new(0.5, 1, RelativeUnit.Relative), GradientOrigin = new(0.5, 1, RelativeUnit.Relative),
-            RadiusX = new(0.58, RelativeUnit.Relative), RadiusY = new(0.3 + 0.35 * Intensity, RelativeUnit.Relative), GradientStops = { new(A(Edge, dark ? 0.92 : 0.78), 0), new(A(Edge, 0), 1) },
-        }, area);
-        // Dots in patches of varying strength. The pattern is fixed, so it doesn't shimmer.
-        var step = area.Width > 900 ? 9.0 : 5;
-        double[] strengths = dark ? [0.05, 0.10, 0.16, 0.24] : [0.04, 0.07, 0.11, 0.16];
-        var brushes = strengths.Select(s => Ui.Fill(dark ? 0xFFFFFFu : 0u, s)).ToArray();
-        for (var row = 0; row * step < area.Height; row++)
-            for (var column = 0; column * step < area.Width; column++)
-            {
-                var hash = unchecked((uint)(column / 5) * 73856093u ^ (uint)(row / 5) * 19349663u);
-                context.FillRectangle(brushes[(hash >> 5) % 4], new(column * step + step / 2 - 0.6, row * step + step / 2 - 0.6, 1.2, 1.2));
-            }
-    }
-
-    /// <summary>A rounded card with content over the glow.</summary>
-    public static Border Card(Glow glow, Control content, double radius, double padding) => new()
-    {
-        CornerRadius = new(radius), ClipToBounds = true, BorderBrush = Ui.CardLine, BorderThickness = new(1),
-        Child = new Panel { Children = { glow, new Border { Padding = new(padding), Child = content } } },
-    };
 }

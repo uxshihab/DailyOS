@@ -20,7 +20,7 @@ struct ScheduleCheck {
         // Reminders come while you work in another app.
         let editor = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
         _ = try? await NSWorkspace.shared.openApplication(at: editor, configuration: NSWorkspace.OpenConfiguration())
-        await wait(until: first.addingTimeInterval(5))
+        await wait(until: first.addingTimeInterval(3))
         report("due")
         app.popups.dismissAll()
         await quietHoursCheck()

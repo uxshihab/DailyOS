@@ -149,7 +149,7 @@ public sealed record WeeklySummary
     };
     public string DoneText => L.T("%@ of %@ reminders done", L.N(Completed), L.N(Total));
     public string? StreakText => Streak is { } s ? L.T("%@: %@-day streak", s.Habit, L.N(s.Days)) : null;
-    public string? MissedText => MissedMost is { } m ? L.T("Missed most: %@, %@ times", m.Title, L.N(m.Count)) : null;
+    public string? MissedText => MissedMost is { } m ? L.T("Most often left blank: %@, %@ times", m.Title, L.N(m.Count)) : null;
 
     public static WeeklySummary Make(IReadOnlyCollection<Reminder> reminders, IEnumerable<ReminderLog> logs, IEnumerable<(string Habit, int Days)> streaks, DateTimeOffset now)
     {

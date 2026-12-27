@@ -131,10 +131,10 @@ public sealed class InsightsPage(AppState app) : Page(app)
     protected override Control Build()
     {
         var habits = App.Store.Habits.Where(h => !h.IsArchived).ToList();
-        var column = Ui.Col(18, Ui.Header(L.T("Insights"), L.T("How your days have been going."), Ui.Segments([(7, L.T("7 Days")), (30, L.T("30 Days"))], days, d => { days = d; Refresh(); })));
+        var column = Ui.Col(18, Ui.Header(L.T("Report"), L.T("How your days have been going."), Ui.Segments([(7, L.T("7 Days")), (30, L.T("30 Days"))], days, d => { days = d; Refresh(); })));
         if (App.Store.Reminders.Count == 0 && App.Store.Logs.Count == 0 && habits.Count == 0)
         {
-            column.Children.Add(Ui.Card(Ui.Empty(Symbol.DataBarVertical, L.T("No insights yet"), L.T("Add reminders or habits and complete them — your trends will appear here.")), 24));
+            column.Children.Add(Ui.Card(Ui.Empty(Symbol.DataBarVertical, L.T("Nothing to report yet"), L.T("Add reminders or habits and complete them — your trends will appear here.")), 24));
             return column;
         }
         var insights = new Insights(App.Store.Reminders, App.Store.Logs.Where(l => l.Occurrence >= Cal.Start(Today.AddDays(-60))));
@@ -145,7 +145,7 @@ public sealed class InsightsPage(AppState app) : Page(app)
         column.Children.Add(Ui.Tiled(160, 12,
         [
             Parts.Stat(L.T("Avg. completion"), Fmt.Percent(average), L.T("Last %lld days", days), Symbol.TopSpeed, Ui.AccentFill), Parts.Stat(L.T("Completed"), L.N(outcomes.Completed), L.T("Reminders done"), Symbol.CheckmarkCircle, Ui.Green),
-            Parts.Stat(L.T("Skipped"), L.N(outcomes.Skipped), L.T("%lld missed", outcomes.Missed), Symbol.FastForward, Ui.Orange), Parts.Stat(L.T("Best active streak"), L.N(best), best == 1 ? L.T("day") : L.T("days"), Symbol.Fire, Ui.Red),
+            Parts.Stat(L.T("Skipped"), L.N(outcomes.Skipped), L.T("%lld left blank", outcomes.Missed), Symbol.FastForward, Ui.Orange), Parts.Stat(L.T("Best active streak"), L.N(best), best == 1 ? L.T("day") : L.T("days"), Symbol.Fire, Ui.Red),
         ]));
         if (App.Weekly() is { IsEmpty: false } week) column.Children.Add(Ui.Card(Ui.Col(12, Ui.Section(L.T("Your Week"), L.T("The last 7 days")), WeekView.Content(week))));
         column.Children.Add(Ui.Card(Ui.Col(12, Ui.Section(L.T("Daily Completion"), L.T("Share of scheduled reminders completed each day"), average > 0 ? Ui.Row(6, new Border { Width = 16, Height = 1.5, Background = Ui.Secondary }, Ui.Caption(L.T("Avg %@", Fmt.Percent(average)))) : null),
@@ -179,8 +179,8 @@ public sealed class InsightsPage(AppState app) : Page(app)
 
     static Control OutcomeCard(Outcomes outcomes)
     {
-        (string Name, int Value, IBrush Color)[] slices = [(L.T("Completed"), outcomes.Completed, Ui.AccentFill), (L.T("Skipped"), outcomes.Skipped, Ui.Fill(0xE08600)), (L.T("Missed"), outcomes.Missed, Ui.Fill(0x8E8E93, 0.6))];
-        var column = Ui.Col(12, Ui.Section(L.T("Completed vs Skipped"), L.T("Past reminders in this range")));
+        (string Name, int Value, IBrush Color)[] slices = [(L.T("Completed"), outcomes.Completed, Ui.AccentFill), (L.T("Skipped"), outcomes.Skipped, Ui.Fill(0xE08600)), (L.T("Left blank"), outcomes.Missed, Ui.Fill(0x8E8E93, 0.6))];
+        var column = Ui.Col(12, Ui.Section(L.T("Answers"), L.T("Past reminders in this range")));
         if (outcomes.Total == 0) { column.Children.Add(Ui.Empty(Symbol.DataPie, L.T("No activity yet"))); return Ui.Card(column); }
         var label = Ui.Col(0, Ui.Text(Fmt.Percent((double)outcomes.Completed / outcomes.Total), 20, FontWeight.SemiBold), Ui.Caption(L.T("done")));
         foreach (var child in label.Children) child.HorizontalAlignment = HorizontalAlignment.Center;
@@ -193,12 +193,14 @@ public sealed class InsightsPage(AppState app) : Page(app)
 
     static Control CategoryCard(List<CategoryPerformance> stats)
     {
-        var column = Ui.Col(12, Ui.Section(L.T("Category Performance"), L.T("Completion rate by category")));
+        var column = Ui.Col(12, Ui.Section(L.T("By kind"), L.T("How much of each was done")));
         if (stats.Count == 0) column.Children.Add(Ui.Empty(Symbol.Grid, L.T("No scheduled reminders")));
-        foreach (var stat in stats)
+        foreach (var group in stats.GroupBy(s => Friends.Of(s.Category)).OrderBy(g => g.Key))
         {
-            var row = Ui.Bar(Ui.Text(stat.Category.Title(), 12, color: Ui.Secondary).Sized(126), Meter(stat.Rate, Ui.Fill(Ui.Of(stat.Category)), Ui.Subtle), Ui.Text(Fmt.Percent(stat.Rate), 12, color: Ui.Secondary).Sized(38), 10);
-            ToolTip.SetTip(row, $"{stat.Category.Title()}\n{L.T("%lld of %lld done", stat.Completed, stat.Scheduled)}");
+            var (done, scheduled) = (group.Sum(s => s.Completed), group.Sum(s => s.Scheduled));
+            var rate = (double)done / scheduled;
+            var row = Ui.Bar(Ui.Row(9, new Border { Width = 24, Child = Pictures.Icon(group.Key, 1.5) }, Ui.Text(group.Key.Title(), 12.5, color: Ui.Secondary).Sized(66)), Meter(rate, Ui.Fill((uint)Sprites.Color(group.Key)), Ui.Subtle), Ui.Text(Fmt.Percent(rate), 12, color: Ui.Secondary).Sized(38), 10);
+            ToolTip.SetTip(row, $"{group.Key.Title()}\n{L.T("%lld of %lld done", done, scheduled)}");
             row.Background = Brushes.Transparent;
             column.Children.Add(row);
         }

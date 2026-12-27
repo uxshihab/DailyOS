@@ -3,13 +3,14 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(Prefs.keepReport) private var keepsReport = false
 
     var body: some View {
         @Bindable var app = app
 
         NavigationSplitView {
             SidebarView()
-                .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 300)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
             detail(for: app.selection ?? .today)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -63,10 +64,10 @@ struct RootView: View {
         case .today: TodayView()
         case .habits: HabitsView()
         case .schedule: ScheduleView()
-        case .insights: InsightsView()
+        case .insights: if keepsReport { InsightsView() } else { TodayView() }
         case .settings: SettingsView()
-        case .allReminders: ReminderListView(category: nil)
-        case .category(let category): ReminderListView(category: category).id(category)
+        case .reminders: ReminderListView(friend: nil)
+        case .friend(let friend): ReminderListView(friend: friend)
         }
     }
 }

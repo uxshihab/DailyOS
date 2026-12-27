@@ -58,6 +58,18 @@ enum Formatters {
         return String(localized: "in \(duration(minutes: minutes))")
     }
 
+    /// "21 minutes", or "1 hr 15 min", counted as a clock does.
+    static func until(_ date: Date, from now: Date) -> String {
+        let minutes = max(Int((date.timeIntervalSince(now) / 60).rounded(.up)), 1)
+        return minutes < 60 ? String(localized: "\(minutes) minutes") : duration(minutes: minutes)
+    }
+
+    /// "21m" or "1h", for the menu bar.
+    static func short(from now: Date, to date: Date) -> String {
+        let minutes = max(Int((date.timeIntervalSince(now) / 60).rounded(.up)), 1)
+        return minutes < 60 ? String(localized: "\(minutes)m") : String(localized: "\(minutes / 60)h")
+    }
+
     static func number(_ value: Int) -> String { value.formatted() }
 
     static func percent(_ value: Double) -> String {

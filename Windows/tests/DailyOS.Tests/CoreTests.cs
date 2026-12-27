@@ -123,9 +123,9 @@ public class PopupTests : InUtc
         Assert.False(early.CanAct(Now));
         Assert.True(early.CanAct(At(21, 13)));
         var missed = new Occurrence(Make(Daily(9)), At(21, 9), null);
-        var status = DayStatus.Of([early, missed], QuietHours.Disabled, Now);
-        Assert.Equal("DailyOS, 0 of 2 done, next one in 1 hr", status.Tip(Now));
-        Assert.Equal("DailyOS, 0 of 2 done", DayStatus.Of([early, missed], new(true, 12 * 60, 14 * 60), Now).Tip(Now));
+        Assert.False(missed.IsResolved);
+        Assert.Equal("DailyOS, next: Test in 1 hr", DayStatus.Tip(early, Now));
+        Assert.Equal("DailyOS, nothing more today", DayStatus.Tip(early with { Date = At(22, 9) }, Now));
         Assert.Equal("in 12 min", Fmt.Countdown(Now.AddSeconds(59), At(21, 12, 12).AddSeconds(0)));
         Assert.Equal("in 1 min", Fmt.Countdown(At(21, 12, 11).AddSeconds(59), At(21, 12, 12)));
     }
@@ -365,6 +365,108 @@ public class UpdateTests : InUtc
     }
 }
 
+public class FriendTests : InUtc
+{
+    static List<Occurrence> On(params Reminder[] reminders) => [.. reminders.SelectMany(r => r.Schedule.On(new(2026, 12, 21)).Select(d => new Occurrence(r, d, null))).OrderBy(o => o.Date)];
+
+    [Fact] public void EveryCategoryHasItsFriendAndTheSeventhJoinsWhenNeeded()
+    {
+        Assert.Equal([Friend.Water, Friend.Eyes, Friend.Stretch, Friend.Meals, Friend.Sleep, Friend.Other, Friend.Other, Friend.Calm], Enum.GetValues<ReminderCategory>().Select(Friends.Of));
+        Assert.All(Friends.All, f => { Assert.Equal(f, Friends.Of(f.Category())); Assert.NotEmpty(f.Ideas()); });
+        Assert.Equal(Template.All.Length, Friends.All.Sum(f => f.Ideas().Count()));
+        // Each of the six has one in the set DailyOS recommends.
+        Assert.Equal(Friends.Regulars.Order(), Template.Recommended.Select(t => Friends.Of(t.Category)).Order());
+        Assert.Equal(6, FriendDay.Of([Make(Daily(9))], [], new HashSet<Friend>()).Count);
+        Assert.Equal(7, FriendDay.Of([Make(Daily(9), ReminderCategory.Productivity)], [], new HashSet<Friend>()).Count);
+    }
+
+    [Fact] public void AFriendsDayKnowsWhatCameAndWhatIsNext()
+    {
+        var water = Make(Every(60, 9, 18));
+        var today = On(water);
+        FriendDay Day(QuietHours quiet, params Friend[] off) => FriendDay.Of([water], today, off.ToHashSet())[0];
+        var day = Day(QuietHours.Disabled);
+        Assert.Equal((4, 0), (day.Came(Now, QuietHours.Disabled), day.Done(Now)));
+        Assert.Equal(At(21, 13), day.Next(Now, QuietHours.Disabled)!.DueDate);
+        Assert.Equal(At(21, 15), day.Next(At(21, 14), QuietHours.Disabled)!.DueDate); // A pause until two.
+        QuietHours lunch = new(true, 12 * 60, 14 * 60);
+        Assert.Equal(At(21, 14), day.Next(Now, lunch)!.DueDate);
+        Assert.Equal(3, day.Came(Now, lunch));
+        Assert.Null(Day(QuietHours.Disabled, Friend.Water).Next(Now, QuietHours.Disabled));
+        Assert.Equal("Every hour", day.Summary);
+        today[5] = today[5] with { Log = new() { Outcome = LogStatus.Skipped } };
+        Assert.Equal(At(21, 14), Day(QuietHours.Disabled).SkippedAhead(Now)!.Date);
+    }
+
+    [Fact] public void ADayOffLastsOneDay()
+    {
+        DateOnly monday = new(2026, 12, 21);
+        var note = DayNote.Off(monday, [Friend.Sleep, Friend.Water]);
+        Assert.Equal([Friend.Water, Friend.Sleep], DayNote.Off(note, monday).Order());
+        Assert.Empty(DayNote.Off(note, monday.AddDays(1)));
+        Assert.Empty(DayNote.Off("2026-12-21|Nobody,3", monday));
+        Assert.Empty(DayNote.Off("", monday));
+        Assert.Equal((3, 0), (DayNote.Breaks(DayNote.Write(monday, "3"), monday), DayNote.Breaks(DayNote.Write(monday, "3"), monday.AddDays(1))));
+        var (water, walk) = (Make(Every(60, 9, 18)), Make(Daily(13), ReminderCategory.PhysicalHealth));
+        var plan = Planner.Plan([water, walk], new HashSet<string>(), QuietHours.Disabled, Now, (r, day) => day == monday && r.Who() == Friend.Water);
+        Assert.Equal((At(21, 13), walk.Uuid), (plan[0].Date, plan[0].Reminder));
+        Assert.Equal((At(22, 9), water.Uuid), (plan[1].Date, plan[1].Reminder));
+    }
+
+    [Fact] public void CardsLeaveUnlessTheyWaitForAnAnswer()
+    {
+        Assert.True(new PopupCard().LeavesByItself());
+        Assert.False(new PopupCard { WaitsForAnswer = true }.LeavesByItself());
+        Assert.False(new PopupCard { Weekly = new() }.LeavesByItself());
+        Assert.Equal((5, 2), (CardStay.Seconds((int)Preferences.Defaults["cardSeconds"]), CardStay.Seconds(0)));
+    }
+
+    [Fact] public void WaitingForAnAnswerIsSavedAndOlderFilesDoNotHaveIt()
+    {
+        var reminder = Make(Daily(8), ReminderCategory.PersonalCare, "Medicine");
+        new ReminderDraft(reminder) { WaitsForAnswer = true }.WriteTo(reminder);
+        var text = new Archive { Reminders = [reminder] }.Encode();
+        Assert.True(Assert.Single(Archive.Decode(text).Reminders).WaitsForAnswer);
+        Assert.False(Assert.Single(Archive.Decode(Regex.Replace(text, "\\s*\"waitsForAnswer\": true,", "")).Reminders).WaitsForAnswer);
+    }
+}
+
+public class PictureTests : InUtc
+{
+    [Theory, InlineData(7, DayView.Lake), InlineData(12, DayView.Kite), InlineData(15, DayView.Forest), InlineData(18, DayView.Clouds), InlineData(21, DayView.Night), InlineData(3, DayView.Night)]
+    public void TheViewFollowsTheDay(int hour, DayView view)
+    {
+        // One day in six is a rainy one. All of its daytime is, but not its early morning or its night.
+        var seen = Enumerable.Range(1, 28).Select(day => Views.At(At(day, hour))).ToList();
+        Assert.All(seen, v => Assert.True(v == view || v == DayView.Rain));
+        Assert.InRange(seen.Count(v => v == view), 14, 28);
+        if (view is DayView.Night or DayView.Lake) Assert.DoesNotContain(DayView.Rain, seen);
+    }
+
+    [Theory, InlineData(DayView.Lake), InlineData(DayView.Kite), InlineData(DayView.Forest), InlineData(DayView.Clouds), InlineData(DayView.Night), InlineData(DayView.Rain)]
+    public void AViewIsWholeAndMoves(DayView view)
+    {
+        var (first, again, later) = (Views.Draw(view, 5), Views.Draw(view, 5), Views.Draw(view, 6.5, sky: 40));
+        Assert.Equal((296, 72), (first.Width, first.Height));
+        Assert.Equal(112, later.Height);
+        Assert.Equal(first.Data, again.Data);
+        for (var i = 3; i < later.Data.Length; i += 4) Assert.Equal(255, later.Data[i]);
+        Assert.NotEqual(first.Data, later.Data[^first.Data.Length..]);
+    }
+
+    [Fact] public void EveryFriendActsAndStandsStill()
+    {
+        foreach (var friend in Friends.All)
+        {
+            var still = FriendScene.Draw(friend, null);
+            Assert.Equal(still.Data, FriendScene.Draw(friend, null).Data);
+            Assert.Contains(Enumerable.Range(1, 12).Select(i => FriendScene.Draw(friend, i * 0.45).Data), d => !d.SequenceEqual(still.Data));
+            Assert.Contains((byte)0, Sprites.Icon(friend).Data.Where((_, i) => i % 4 == 3)); // Nothing around them.
+            Assert.Equal(FriendScene.BannerWidth, FriendScene.Banner(friend).Width);
+        }
+    }
+}
+
 public partial class TextTests : InUtc
 {
     static string Root([System.Runtime.CompilerServices.CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "../.."));
@@ -390,8 +492,8 @@ public partial class TextTests : InUtc
 
     [Fact] public void BanglaHasItsOwnNumbersAndOrder()
     {
-        Assert.Equal("1 more habit", L.T("%lld more habits", 1));
-        Assert.Equal("4 more habits", L.T("%lld more habits", 4));
+        Assert.Equal("1 idea", L.T("%lld ideas", 1));
+        Assert.Equal("4 ideas", L.T("%lld ideas", 4));
         L.Use("bn");
         Assert.Equal("৩৬টির মধ্যে ৩টি হয়েছে", L.T("%lld of %lld done", 3, 36));
         Assert.Equal("৯:০০ AM", Fmt.Time(At(21, 9)));

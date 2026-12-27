@@ -91,12 +91,42 @@
         }
       }
     },
+    "%@ is back on" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ আবার চালু"
+          }
+        }
+      }
+    },
+    "%@ is off for today" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজ %@ বন্ধ"
+          }
+        }
+      }
+    },
     "%@ is overdue%@. %@" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”-এর সময় পেরিয়েছে%@। %@"
+          }
+        }
+      }
+    },
+    "%@ later" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ পরে"
           }
         }
       }
@@ -201,12 +231,12 @@
         }
       }
     },
-    "%lld done, %lld to go. Keep it steady." : {
+    "%lld earlier, %lld to come" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lldটি হয়েছে, %lldটি বাকি। এভাবেই চলুক।"
+            "value" : "%lldটি আগে, %lldটি বাকি"
           }
         }
       }
@@ -261,6 +291,34 @@
         }
       }
     },
+    "%lld ideas" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldটি আইডিয়া"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld idea"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ideas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items are already here and won't change." : {
       "localizations" : {
         "bn" : {
@@ -277,6 +335,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld বাকি"
+          }
+        }
+      }
+    },
+    "%lld left blank" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldটি ফাঁকা"
           }
         }
       }
@@ -298,6 +366,24 @@
             "state" : "translated",
             "value" : "%lld মিনিট"
           }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -311,12 +397,12 @@
         }
       }
     },
-    "%lld missed" : {
+    "%lld more" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lldটি মিস"
+            "value" : "আরও %lldটি"
           }
         }
       }
@@ -327,44 +413,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এগুলোর পর আরও %lldটি"
-          }
-        }
-      }
-    },
-    "%lld more habits" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আরও %lldটি অভ্যাস"
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld more habit"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld more habits"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld more today" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজ আরও %lldটি"
           }
         }
       }
@@ -403,16 +451,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%2$lldটির মধ্যে %1$lldটি"
-          }
-        }
-      }
-    },
-    "%lld of %lld %@" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld/%lld %@"
           }
         }
       }
@@ -467,32 +505,12 @@
         }
       }
     },
-    "%lld of %lld reminders completed." : {
+    "%lld of %lld so far" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$lldটির মধ্যে %1$lldটি রিমাইন্ডার সম্পন্ন।"
-          }
-        }
-      }
-    },
-    "%lld of %lld shown" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$lldটির মধ্যে %1$lldটি দেখানো হচ্ছে"
-          }
-        }
-      }
-    },
-    "%lld overdue" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldটির সময় পেরিয়েছে"
+            "value" : "এ পর্যন্ত %2$lldটির মধ্যে %1$lldটি"
           }
         }
       }
@@ -545,34 +563,6 @@
         }
       }
     },
-    "%lld reminders lined up for today." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজকের জন্য %lldটি রিমাইন্ডার আছে।"
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld reminder lined up for today."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld reminders lined up for today."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld reminders per active day" : {
       "localizations" : {
         "bn" : {
@@ -601,32 +591,12 @@
         }
       }
     },
-    "%lld reminders · %lld active" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldটি রিমাইন্ডার · %lldটি চালু"
-          }
-        }
-      }
-    },
     "%lld seconds" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld সেকেন্ড"
-          }
-        }
-      }
-    },
-    "%lld templates" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldটি টেমপ্লেট"
           }
         },
         "en" : {
@@ -635,13 +605,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld template"
+                  "value" : "%lld second"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld templates"
+                  "value" : "%lld seconds"
                 }
               }
             }
@@ -649,12 +619,22 @@
         }
       }
     },
-    "%lld total" : {
+    "%lld switched on" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "মোট %lldটি"
+            "value" : "%lldটি চালু"
+          }
+        }
+      }
+    },
+    "%lld today" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজ %lldটি"
           }
         }
       }
@@ -669,12 +649,22 @@
         }
       }
     },
-    "%lld/%lld done" : {
+    "%lldh" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld/%lld হয়েছে"
+            "value" : "%lldঘ"
+          }
+        }
+      }
+    },
+    "%lldm" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldমি"
           }
         }
       }
@@ -725,6 +715,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "১টি ইতিহাস এন্ট্রি"
+          }
+        }
+      }
+    },
+    "1 hour" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "১ ঘণ্টা"
           }
         }
       }
@@ -789,6 +789,16 @@
         }
       }
     },
+    "30 min" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "৩০ মিনিট"
+          }
+        }
+      }
+    },
     "7 Days" : {
       "localizations" : {
         "bn" : {
@@ -829,12 +839,22 @@
         }
       }
     },
-    "A gentle set to begin with. You can change the times, or add more from each category, at any time." : {
+    "A gentle set to begin with. You can change the times, or add more, at any time." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুরু করার জন্য হালকা একটি সেট। সময় বদলাতে বা যেকোনো বিভাগ থেকে আরও যোগ করতে পারবেন যখন খুশি।"
+            "value" : "শুরুর জন্য সহজ একটি সেট। যেকোনো সময় সময় বদলাতে বা আরও যোগ করতে পারবেন।"
+          }
+        }
+      }
+    },
+    "A new reminder is for" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নতুন রিমাইন্ডার কিসের জন্য"
           }
         }
       }
@@ -959,22 +979,22 @@
         }
       }
     },
+    "Add another" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আরেকটি যোগ করুন"
+          }
+        }
+      }
+    },
     "Add one" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "একটি যোগ করুন"
-          }
-        }
-      }
-    },
-    "Add one %@" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "একটি যোগ করুন: %@"
           }
         }
       }
@@ -989,12 +1009,12 @@
         }
       }
     },
-    "Add one, or start from a template." : {
+    "Add one, or start from an idea." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "একটি যোগ করুন, অথবা টেমপ্লেট থেকে শুরু করুন।"
+            "value" : "একটি যোগ করুন, অথবা কোনো আইডিয়া থেকে শুরু করুন।"
           }
         }
       }
@@ -1087,6 +1107,26 @@
         }
       }
     },
+    "After that" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এরপর"
+          }
+        }
+      }
+    },
+    "Again in %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ পরে আবার"
+          }
+        }
+      }
+    },
     "Alert" : {
       "localizations" : {
         "bn" : {
@@ -1117,52 +1157,12 @@
         }
       }
     },
-    "All %lld done" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldটিই হয়েছে"
-          }
-        }
-      }
-    },
-    "All Reminders" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সব রিমাইন্ডার"
-          }
-        }
-      }
-    },
-    "All clear" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সব শেষ"
-          }
-        }
-      }
-    },
     "All data erased" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "সব ডেটা মুছে ফেলা হয়েছে"
-          }
-        }
-      }
-    },
-    "All done" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সব শেষ"
           }
         }
       }
@@ -1257,12 +1257,12 @@
         }
       }
     },
-    "Animate popups" : {
+    "Animate cards and pictures" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "পপআপে অ্যানিমেশন"
+            "value" : "কার্ড ও ছবি নড়াচড়া করবে"
           }
         }
       }
@@ -1283,6 +1283,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অন্য একটি অ্যাপ এই শর্টকাট ব্যবহার করছে। আরেকটি বেছে নিন।"
+          }
+        }
+      }
+    },
+    "Answers" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উত্তর"
           }
         }
       }
@@ -1447,12 +1457,12 @@
         }
       }
     },
-    "Away means locked, asleep, the screen saver, or no keyboard or mouse input. Working in an ordinary full-screen window doesn't hold reminders. Eye care and movement reminders that come due during a break count as done. While you type, a popup waits for a gap of 3 seconds, up to a minute." : {
+    "Away means locked, asleep, the screen saver, or no keyboard or mouse input. Working in an ordinary full-screen window doesn't hold reminders. Eye and stretch reminders that come due during a break don't come afterwards. While you type, a popup waits for a gap of 3 seconds, up to a minute." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "দূরে মানে Mac লক, স্লিপ, স্ক্রিন সেভার, অথবা কিবোর্ড-মাউসে কোনো ইনপুট নেই। সাধারণ ফুল-স্ক্রিন উইন্ডোতে কাজ করলে রিমাইন্ডার থামে না। বিরতির মধ্যে আসা চোখের যত্ন ও নড়াচড়ার রিমাইন্ডার হয়ে গেছে বলে ধরা হয়। টাইপ করার সময় পপআপ ৩ সেকেন্ডের ফাঁকের জন্য অপেক্ষা করে, সর্বোচ্চ এক মিনিট।"
+            "value" : "দূরে থাকা মানে Mac লক বা স্লিপে থাকা, স্ক্রিন সেভার চলা, অথবা কিবোর্ড-মাউস ব্যবহার না হওয়া। সাধারণ ফুল-স্ক্রিন উইন্ডোতে কাজ করলে রিমাইন্ডার থামে না। বিরতির মধ্যে চোখ ও স্ট্রেচের রিমাইন্ডারের সময় হলে সেগুলো পরে আর আসে না। আপনি টাইপ করতে থাকলে পপআপ ৩ সেকেন্ডের ফাঁকের জন্য সর্বোচ্চ এক মিনিট অপেক্ষা করে।"
           }
         }
       }
@@ -1677,6 +1687,26 @@
         }
       }
     },
+    "Bring back the skipped one" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বাদ দেওয়াটি ফিরিয়ে আনুন"
+          }
+        }
+      }
+    },
+    "Bring it back" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফিরিয়ে আনুন"
+          }
+        }
+      }
+    },
     "Brush and floss" : {
       "localizations" : {
         "bn" : {
@@ -1697,12 +1727,22 @@
         }
       }
     },
-    "Build routines you want to keep." : {
+    "By kind" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "যে অভ্যাস ধরে রাখতে চান, তা গড়ে তুলুন।"
+            "value" : "ধরন অনুযায়ী"
+          }
+        }
+      }
+    },
+    "Calm" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শান্ত সময়"
           }
         }
       }
@@ -1717,22 +1757,42 @@
         }
       }
     },
+    "Cards float in a corner of the screen, over any app. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ড স্ক্রিনের এক কোণে, যেকোনো অ্যাপের ওপরে আসে। কোনো অনুমতি লাগে না, তবে DailyOS চালু থাকতে হবে: উইন্ডো বন্ধ করলে সমস্যা নেই, পুরো অ্যাপ বন্ধ করলে আসবে না।"
+          }
+        }
+      }
+    },
+    "Cards float in a corner of the screen, over any app. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ড স্ক্রিনের এক কোণে, যেকোনো অ্যাপের ওপরে আসে। কোনো অনুমতি লাগে না, তবে DailyOS চালু থাকতে হবে: উইন্ডো বন্ধ করলে সমস্যা নেই, পুরো অ্যাপ বন্ধ করলে আসবে না। ফোকাস চালু থাকলেও এগুলো আসে।"
+          }
+        }
+      }
+    },
+    "Cards now leave by themselves" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ড এখন নিজে থেকেই চলে যায়"
+          }
+        }
+      }
+    },
     "Category" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "বিভাগ"
-          }
-        }
-      }
-    },
-    "Category Performance" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "বিভাগ অনুযায়ী ফলাফল"
           }
         }
       }
@@ -1773,16 +1833,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নিজে থেকে আপডেট দেখুন"
-          }
-        }
-      }
-    },
-    "Check in from the window, the menu bar or Siri, and see how your week went." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "উইন্ডো, মেনু বার বা Siri থেকে হিসাব রাখুন, আর দেখুন সপ্তাহটা কেমন গেল।"
           }
         }
       }
@@ -1847,6 +1897,16 @@
         }
       }
     },
+    "Chosen" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বেছে নেওয়া"
+          }
+        }
+      }
+    },
     "Cleanse and moisturise." : {
       "localizations" : {
         "bn" : {
@@ -1857,12 +1917,32 @@
         }
       }
     },
+    "Clear the answer" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উত্তর মুছুন"
+          }
+        }
+      }
+    },
     "Click Quit and Install. DailyOS closes and the disk image opens." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "“বন্ধ করে ইনস্টল” চাপুন। DailyOS বন্ধ হবে এবং ডিস্ক ইমেজ খুলবে।"
+          }
+        }
+      }
+    },
+    "Click to give them the day off." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজকের জন্য ছুটি দিতে ক্লিক করুন।"
           }
         }
       }
@@ -1887,12 +1967,22 @@
         }
       }
     },
-    "Close this break. The reminder stays due." : {
+    "Close this break." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "বিরতি বন্ধ করুন। রিমাইন্ডারটি বাকি থাকবে।"
+            "value" : "এই বিরতি বন্ধ করুন।"
+          }
+        }
+      }
+    },
+    "Close this break. It isn't marked as done." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই বিরতি বন্ধ করুন। এটি হয়েছে ধরা হবে না।"
           }
         }
       }
@@ -1907,12 +1997,12 @@
         }
       }
     },
-    "Close. It stays due on Today." : {
+    "Close. It isn't marked as done." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "বন্ধ করুন। “আজ”-এ বাকি থাকবে।"
+            "value" : "বন্ধ করুন। এটি হয়েছে ধরা হবে না।"
           }
         }
       }
@@ -1923,6 +2013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "রং"
+          }
+        }
+      }
+    },
+    "Coming up" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সামনে আসছে"
           }
         }
       }
@@ -1997,16 +2097,6 @@
         }
       }
     },
-    "Completed vs Skipped" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সম্পন্ন বনাম বাদ দেওয়া"
-          }
-        }
-      }
-    },
     "Completion" : {
       "localizations" : {
         "bn" : {
@@ -2023,16 +2113,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "গত ৩০ দিনের সম্পন্ন"
-          }
-        }
-      }
-    },
-    "Completion rate by category" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "প্রতি বিভাগে সম্পন্নের হার"
           }
         }
       }
@@ -2203,16 +2283,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "প্রতিদিনের সম্পন্ন"
-          }
-        }
-      }
-    },
-    "Daily progress" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজকের অগ্রগতি"
           }
         }
       }
@@ -2467,16 +2537,6 @@
         }
       }
     },
-    "Default category" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ডিফল্ট বিভাগ"
-          }
-        }
-      }
-    },
     "Default sound" : {
       "localizations" : {
         "bn" : {
@@ -2567,6 +2627,16 @@
         }
       }
     },
+    "Did you do these?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এগুলো করেছেন?"
+          }
+        }
+      }
+    },
     "Dim the lights and put screens away." : {
       "localizations" : {
         "bn" : {
@@ -2583,36 +2653,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "রাতের খাবার"
-          }
-        }
-      }
-    },
-    "Disable" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "বন্ধ করুন"
-          }
-        }
-      }
-    },
-    "Disable Reminder" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "রিমাইন্ডার বন্ধ করুন"
-          }
-        }
-      }
-    },
-    "Disable reminder" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "রিমাইন্ডার বন্ধ করুন"
           }
         }
       }
@@ -2647,12 +2687,12 @@
         }
       }
     },
-    "Done, snooze it for later, or skip." : {
+    "Done for today" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "হয়েছে, পরে মনে করাতে স্নুজ, অথবা বাদ দিন।"
+            "value" : "আজকের মতো শেষ"
           }
         }
       }
@@ -2747,6 +2787,26 @@
         }
       }
     },
+    "Edit" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সম্পাদনা"
+          }
+        }
+      }
+    },
+    "Edit %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ সম্পাদনা"
+          }
+        }
+      }
+    },
     "Edit Habit" : {
       "localizations" : {
         "bn" : {
@@ -2787,26 +2847,6 @@
         }
       }
     },
-    "Enable" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "চালু করুন"
-          }
-        }
-      }
-    },
-    "Enable reminder" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "রিমাইন্ডার চালু করুন"
-          }
-        }
-      }
-    },
     "Enabled" : {
       "localizations" : {
         "bn" : {
@@ -2823,16 +2863,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বিরতি শেষ করে, যাতে DailyOS রিমাইন্ডার আবার আসে।"
-          }
-        }
-      }
-    },
-    "Enjoy the free day." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ছুটির দিনটা উপভোগ করুন।"
           }
         }
       }
@@ -2957,22 +2987,12 @@
         }
       }
     },
-    "Everything matching this view is done." : {
+    "Everyday reminders are only counted here. What happens once, or once a week, is written out." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই ভিউয়ের সবকিছু হয়ে গেছে।"
-          }
-        }
-      }
-    },
-    "Everything's done for today. Nicely handled." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজকের সব শেষ। দারুণ সামলেছেন।"
+            "value" : "রোজকার রিমাইন্ডার এখানে শুধু গোনা হয়। যা একবার বা সপ্তাহে একবার হয়, তা লেখা থাকে।"
           }
         }
       }
@@ -3027,12 +3047,22 @@
         }
       }
     },
-    "Eye care, stretching and breathing popups get a Start button. It fills the screen with a countdown, then marks the reminder done. Press Esc to leave early." : {
+    "Eye, stretch and breathing cards get a Start button. It fills the screen with a quiet landscape and a countdown. Press Esc to leave early." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "চোখের যত্ন, স্ট্রেচিং ও শ্বাসের পপআপে “শুরু” বাটন থাকে। চাপলে পুরো স্ক্রিনে কাউন্টডাউন চলে, শেষে রিমাইন্ডারটি হয়ে গেছে বলে চিহ্নিত হয়। আগে বের হতে Esc চাপুন।"
+            "value" : "চোখ, স্ট্রেচ ও শ্বাসের কার্ডে একটি শুরু বোতাম থাকে। চাপলে পুরো স্ক্রিনে শান্ত একটি দৃশ্য আর কাউন্টডাউন আসে। আগে বের হতে Esc চাপুন।"
+          }
+        }
+      }
+    },
+    "Eyes" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চোখ"
           }
         }
       }
@@ -3103,6 +3133,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "৩০ মিনিটের জন্য"
+          }
+        }
+      }
+    },
+    "For medicine and the like. This card stays on screen." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ওষুধের মতো জরুরি কিছুর জন্য। এই কার্ড স্ক্রিনে থেকে যায়।"
           }
         }
       }
@@ -3217,6 +3257,16 @@
         }
       }
     },
+    "Give them the day off" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজকের জন্য ছুটি দিন"
+          }
+        }
+      }
+    },
     "Give your habit a name." : {
       "localizations" : {
         "bn" : {
@@ -3297,22 +3347,22 @@
         }
       }
     },
+    "Got It" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বুঝেছি"
+          }
+        }
+      }
+    },
     "Gratitude journal" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "কৃতজ্ঞতার ডায়েরি"
-          }
-        }
-      }
-    },
-    "Great work" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "দারুণ কাজ"
           }
         }
       }
@@ -3427,16 +3477,6 @@
         }
       }
     },
-    "Habits and history" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অভ্যাস ও ইতিহাস"
-          }
-        }
-      }
-    },
     "Habits: %lld of %lld." : {
       "localizations" : {
         "bn" : {
@@ -3517,6 +3557,16 @@
         }
       }
     },
+    "How much of each was done" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কোনটির কতটা হয়েছে"
+          }
+        }
+      }
+    },
     "How to restore" : {
       "localizations" : {
         "bn" : {
@@ -3577,6 +3627,26 @@
         }
       }
     },
+    "Ideas" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আইডিয়া"
+          }
+        }
+      }
+    },
+    "In quiet hours" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নীরব সময়ে"
+          }
+        }
+      }
+    },
     "In quiet hours, so it won't pop up" : {
       "localizations" : {
         "bn" : {
@@ -3617,22 +3687,12 @@
         }
       }
     },
-    "Insights" : {
+    "It won't remind you again." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ইনসাইট"
-          }
-        }
-      }
-    },
-    "It won't remind you again. Past activity stays in Insights." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এটি আর মনে করাবে না। আগের কার্যকলাপ ইনসাইটে থাকবে।"
+            "value" : "এটি আর মনে করিয়ে দেবে না।"
           }
         }
       }
@@ -3643,6 +3703,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "শেষ বিরতির পর বেশ সময় হয়ে গেছে"
+          }
+        }
+      }
+    },
+    "Just remind me" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুধু মনে করিয়ে দিন"
+          }
+        }
+      }
+    },
+    "Just started" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সবে শুরু"
+          }
+        }
+      }
+    },
+    "Keep a report" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রিপোর্ট রাখুন"
           }
         }
       }
@@ -3797,12 +3887,12 @@
         }
       }
     },
-    "Later today" : {
+    "Later means after" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আজ পরে"
+            "value" : "“পরে” মানে কতক্ষণ পরে"
           }
         }
       }
@@ -3823,6 +3913,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "লগইনের সময় চালু হলে রিমাইন্ডারের সূচি ঠিক থাকে।"
+          }
+        }
+      }
+    },
+    "Left blank" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফাঁকা"
           }
         }
       }
@@ -4097,6 +4197,16 @@
         }
       }
     },
+    "Meals" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খাবার"
+          }
+        }
+      }
+    },
     "Medication, vitamins, skincare and everyday self-care." : {
       "localizations" : {
         "bn" : {
@@ -4177,26 +4287,6 @@
         }
       }
     },
-    "Missed" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "মিস"
-          }
-        }
-      }
-    },
-    "Missed most: %@, %@ times" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "বেশি মিস: %@, %@ বার"
-          }
-        }
-      }
-    },
     "Month" : {
       "localizations" : {
         "bn" : {
@@ -4237,16 +4327,6 @@
         }
       }
     },
-    "More choices" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আরও অপশন"
-          }
-        }
-      }
-    },
     "Morning stretch" : {
       "localizations" : {
         "bn" : {
@@ -4277,12 +4357,32 @@
         }
       }
     },
+    "Most often left blank: %@, %@ times" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সবচেয়ে বেশি ফাঁকা: %@, %@ বার"
+          }
+        }
+      }
+    },
     "Move, stretch and keep good posture while you work." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "কাজের ফাঁকে নড়াচড়া করুন, স্ট্রেচ করুন, ঠিক ভঙ্গিতে বসুন।"
+          }
+        }
+      }
+    },
+    "Moved to %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-এ সরানো হয়েছে"
           }
         }
       }
@@ -4347,6 +4447,16 @@
         }
       }
     },
+    "Next at %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এরপর %@"
+          }
+        }
+      }
+    },
     "Next day" : {
       "localizations" : {
         "bn" : {
@@ -4377,6 +4487,16 @@
         }
       }
     },
+    "Next up: %@ in %@." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এরপর %2$@ পরে %1$@।"
+          }
+        }
+      }
+    },
     "Next week" : {
       "localizations" : {
         "bn" : {
@@ -4393,6 +4513,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আগামী সপ্তাহে নতুন শুরু"
+          }
+        }
+      }
+    },
+    "Next: %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এরপর: %@"
           }
         }
       }
@@ -4447,16 +4577,6 @@
         }
       }
     },
-    "No habits for today" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজ কোনো অভ্যাস নেই"
-          }
-        }
-      }
-    },
     "No habits today" : {
       "localizations" : {
         "bn" : {
@@ -4477,32 +4597,12 @@
         }
       }
     },
-    "No insights yet" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এখনো কোনো ইনসাইট নেই"
-          }
-        }
-      }
-    },
     "No matches" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "কিছু মেলেনি"
-          }
-        }
-      }
-    },
-    "No more reminders today" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজ আর কোনো রিমাইন্ডার নেই"
           }
         }
       }
@@ -4543,16 +4643,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "কোনো রিমাইন্ডার নেই"
-          }
-        }
-      }
-    },
-    "No reminders today" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজ কোনো রিমাইন্ডার নেই"
           }
         }
       }
@@ -4657,16 +4747,6 @@
         }
       }
     },
-    "Not yet" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এখনো না"
-          }
-        }
-      }
-    },
     "Note what's done and what's next." : {
       "localizations" : {
         "bn" : {
@@ -4687,12 +4767,12 @@
         }
       }
     },
-    "Nothing else is scheduled for today." : {
+    "Nothing coming up" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আজকের জন্য আর কিছু নেই।"
+            "value" : "সামনে কিছু নেই"
           }
         }
       }
@@ -4727,6 +4807,16 @@
         }
       }
     },
+    "Nothing pops up before then." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "তার আগে কিছু আসবে না।"
+          }
+        }
+      }
+    },
     "Nothing pops up when a reminder is due. You'll only see it inside DailyOS." : {
       "localizations" : {
         "bn" : {
@@ -4747,22 +4837,42 @@
         }
       }
     },
-    "Nothing scheduled today" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজ কিছু নির্ধারিত নেই"
-          }
-        }
-      }
-    },
     "Nothing to add: this Mac already has everything in the backup." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "যোগ করার কিছু নেই: ব্যাকআপের সবকিছু এই Mac-এ আগেই আছে।"
+          }
+        }
+      }
+    },
+    "Nothing to report yet" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রিপোর্টে এখনো কিছু নেই"
+          }
+        }
+      }
+    },
+    "Nothing to tick" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "টিক দেওয়ার ঝামেলা নেই"
+          }
+        }
+      }
+    },
+    "Nothing today" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজ কিছু নেই"
           }
         }
       }
@@ -4827,6 +4937,26 @@
         }
       }
     },
+    "Off for today" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজ বন্ধ"
+          }
+        }
+      }
+    },
+    "Off for today. Click to bring them back." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজ বন্ধ। ফিরিয়ে আনতে ক্লিক করুন।"
+          }
+        }
+      }
+    },
     "Offer a guided break" : {
       "localizations" : {
         "bn" : {
@@ -4837,12 +4967,12 @@
         }
       }
     },
-    "Once a week: what you got done, how it compares with the week before, your best streak and what you missed most. It's also at the top of Insights." : {
+    "Once a week: what you got done, how it compares with the week before, your best streak and what you left blank most. It's also at the top of Report." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সপ্তাহে একবার: কতটা হয়েছে, আগের সপ্তাহের তুলনায় কেমন, সেরা ধারা, আর কোনটি সবচেয়ে বেশি মিস হয়েছে। ইনসাইটের ওপরেও এটি আছে।"
+            "value" : "সপ্তাহে একবার: কী কী করলেন, আগের সপ্তাহের তুলনায় কেমন, আপনার সেরা ধারা আর কোনটি সবচেয়ে বেশি ফাঁকা ছিল। রিপোর্টের ওপরেও এটি থাকে।"
           }
         }
       }
@@ -4853,6 +4983,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সব রিমাইন্ডার, অভ্যাস, ইতিহাস ও সেটিংস নিয়ে একটি ফাইল।"
+          }
+        }
+      }
+    },
+    "One stays for %lld seconds and goes, and you don't have to press anything. For medicine and the like, open the reminder and turn on “Wait until I answer”." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একটি কার্ড %lld সেকেন্ড থেকে চলে যায়, কিছু চাপতে হয় না। ওষুধের মতো জরুরি কিছুর জন্য রিমাইন্ডারটি খুলে “উত্তর না দেওয়া পর্যন্ত থাকবে” চালু করুন।"
           }
         }
       }
@@ -4947,26 +5087,6 @@
         }
       }
     },
-    "Open Habits" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অভ্যাস খুলুন"
-          }
-        }
-      }
-    },
-    "Open Insights" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ইনসাইট খুলুন"
-          }
-        }
-      }
-    },
     "Open Login Items" : {
       "localizations" : {
         "bn" : {
@@ -4983,6 +5103,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নোটিফিকেশন সেটিংস খুলুন"
+          }
+        }
+      }
+    },
+    "Open Report" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রিপোর্ট খুলুন"
           }
         }
       }
@@ -5037,12 +5167,12 @@
         }
       }
     },
-    "Or explore a category" : {
+    "Or look at ideas for one thing" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "অথবা একটি বিভাগ দেখুন"
+            "value" : "অথবা একটি বিষয়ের আইডিয়া দেখুন"
           }
         }
       }
@@ -5057,22 +5187,22 @@
         }
       }
     },
-    "Other snooze times, and pause" : {
+    "Other" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "স্নুজের অন্য সময়, ও থামানো"
+            "value" : "অন্যান্য"
           }
         }
       }
     },
-    "Overdue" : {
+    "Other times, skip and pause" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সময় পেরিয়েছে"
+            "value" : "অন্য সময়, বাদ ও বিরতি"
           }
         }
       }
@@ -5098,16 +5228,6 @@
       }
     },
     "Pause Reminders" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "রিমাইন্ডার থামান"
-          }
-        }
-      }
-    },
-    "Pause reminders" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
@@ -5257,22 +5377,32 @@
         }
       }
     },
+    "Point at a card and it waits, with Done and Later." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ডের ওপর পয়েন্টার রাখলে সেটি অপেক্ষা করে, আর হয়েছে ও পরে বোতাম দেখায়।"
+          }
+        }
+      }
+    },
+    "Point at it and it waits. A reminder can also be set to wait until you answer." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পয়েন্টার রাখলে অপেক্ষা করে। কোনো রিমাইন্ডারকে উত্তর না দেওয়া পর্যন্ত রেখেও দেওয়া যায়।"
+          }
+        }
+      }
+    },
     "Pops in with a playful spring." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "হালকা লাফ দিয়ে আসে।"
-          }
-        }
-      }
-    },
-    "Popups float in a corner of the screen, over any app, until you choose Done, Snooze or Skip. They need no permission, but DailyOS has to be running: closing its window is fine, quitting isn't. They also appear during a Focus." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "পপআপ যেকোনো অ্যাপের ওপরে স্ক্রিনের কোণে ভাসে, আপনি হয়েছে, স্নুজ বা বাদ দিন না চাপা পর্যন্ত। কোনো অনুমতি লাগে না, তবে DailyOS চালু থাকতে হবে: উইন্ডো বন্ধ করলে সমস্যা নেই, অ্যাপ বন্ধ করলে আসবে না। Focus চালু থাকলেও পপআপ আসে।"
           }
         }
       }
@@ -5317,12 +5447,32 @@
         }
       }
     },
+    "Press Esc to stop" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "থামাতে Esc চাপুন"
+          }
+        }
+      }
+    },
     "Press a key with ⌘, ⌃ or ⌥. Esc cancels." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "⌘, ⌃ বা ⌥-এর সঙ্গে একটি কি চাপুন। Esc চাপলে বাতিল।"
+          }
+        }
+      }
+    },
+    "Press an idea to change it before you add it." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "যোগ করার আগে বদলে নিতে কোনো আইডিয়া চাপুন।"
           }
         }
       }
@@ -5427,6 +5577,26 @@
         }
       }
     },
+    "Quiet for" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নীরব থাকবে"
+          }
+        }
+      }
+    },
+    "Quiet for an hour" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এক ঘণ্টা নীরব"
+          }
+        }
+      }
+    },
     "Quiet hours" : {
       "localizations" : {
         "bn" : {
@@ -5453,6 +5623,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ পর্যন্ত নীরব সময়"
+          }
+        }
+      }
+    },
+    "Quiet until %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ পর্যন্ত নীরব"
+          }
+        }
+      }
+    },
+    "Quiet until %@." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ পর্যন্ত নীরব।"
+          }
+        }
+      }
+    },
+    "Quiet until tomorrow" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আগামীকাল পর্যন্ত নীরব"
+          }
+        }
+      }
+    },
+    "Quiet until tomorrow." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আগামীকাল পর্যন্ত নীরব।"
           }
         }
       }
@@ -5777,16 +5987,6 @@
         }
       }
     },
-    "Reminders are paused" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "রিমাইন্ডার থামানো আছে"
-          }
-        }
-      }
-    },
     "Reminders are paused %@." : {
       "localizations" : {
         "bn" : {
@@ -5813,6 +6013,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "রিমাইন্ডার হয়েছে, স্নুজ ও বাদ দিন অপশনসহ নোটিফিকেশন হিসেবে আসে। অনুমতি না দিলে শুধু অ্যাপের ভেতরে দেখা যাবে।"
+          }
+        }
+      }
+    },
+    "Reminders come and go by themselves. Habits, streaks and a weekly report are there if you want them." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রিমাইন্ডার নিজে থেকেই আসে, নিজে থেকেই যায়। চাইলে অভ্যাস, ধারা আর সাপ্তাহিক রিপোর্টও আছে।"
+          }
+        }
+      }
+    },
+    "Reminders come, and leave by themselves" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রিমাইন্ডার আসে, আবার নিজেই চলে যায়"
           }
         }
       }
@@ -5847,12 +6067,22 @@
         }
       }
     },
-    "Reminders look like this. They wait here until you answer." : {
+    "Reminders look like this. Answer, or let them go." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "রিমাইন্ডার দেখতে এমন। আপনি সাড়া না দেওয়া পর্যন্ত এখানেই থাকবে।"
+            "value" : "রিমাইন্ডার দেখতে এমন। উত্তর দিন, অথবা চলে যেতে দিন।"
+          }
+        }
+      }
+    },
+    "Reminders look like this. They leave by themselves." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রিমাইন্ডার দেখতে এমন। এগুলো নিজেই চলে যায়।"
           }
         }
       }
@@ -5877,26 +6107,6 @@
         }
       }
     },
-    "Reminders pop up on their own" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "রিমাইন্ডার নিজে থেকেই ভেসে ওঠে"
-          }
-        }
-      }
-    },
-    "Reminders scheduled for today will appear here." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজকের রিমাইন্ডার এখানে দেখা যাবে।"
-          }
-        }
-      }
-    },
     "Reminders that fit your day" : {
       "localizations" : {
         "bn" : {
@@ -5913,16 +6123,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "যেসব রিমাইন্ডার মিস হয়েছে"
-          }
-        }
-      }
-    },
-    "Remove One" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "একটি কমান"
           }
         }
       }
@@ -6017,6 +6217,16 @@
         }
       }
     },
+    "Report" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রিপোর্ট"
+          }
+        }
+      }
+    },
     "Reset to %@" : {
       "localizations" : {
         "bn" : {
@@ -6033,6 +6243,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বিশ্রামের দিন"
+          }
+        }
+      }
+    },
+    "Rest of today" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজকের বাকি সময়"
           }
         }
       }
@@ -6133,6 +6353,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "রিমাইন্ডার আবার চালু করুন"
+          }
+        }
+      }
+    },
+    "Resume now" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখনই চালু করুন"
           }
         }
       }
@@ -6467,26 +6697,6 @@
         }
       }
     },
-    "Show completed" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সম্পন্নগুলো দেখান"
-          }
-        }
-      }
-    },
-    "Show completed reminders in Today" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সম্পন্ন রিমাইন্ডার “আজ”-এ দেখান"
-          }
-        }
-      }
-    },
     "Show counts in sidebar" : {
       "localizations" : {
         "bn" : {
@@ -6513,6 +6723,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সময় হলে রিমাইন্ডার দেখান"
+          }
+        }
+      }
+    },
+    "Show the card now" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ডটি এখনই দেখান"
           }
         }
       }
@@ -6587,12 +6807,52 @@
         }
       }
     },
+    "Skip the next one" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পরেরটি বাদ দিন"
+          }
+        }
+      }
+    },
+    "Skip this one" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এটি বাদ দিন"
+          }
+        }
+      }
+    },
     "Skipped" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "বাদ দেওয়া"
+          }
+        }
+      }
+    },
+    "Skipped the one at %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-এরটি বাদ দেওয়া হয়েছে"
+          }
+        }
+      }
+    },
+    "Sleep" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ঘুম"
           }
         }
       }
@@ -6677,26 +6937,6 @@
         }
       }
     },
-    "Snooze %@" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ স্নুজ"
-          }
-        }
-      }
-    },
-    "Snooze For" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "কতক্ষণ স্নুজ"
-          }
-        }
-      }
-    },
     "Snooze Next" : {
       "localizations" : {
         "bn" : {
@@ -6713,36 +6953,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "পরের রিমাইন্ডার স্নুজ করুন"
-          }
-        }
-      }
-    },
-    "Snooze duration" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "স্নুজের সময়"
-          }
-        }
-      }
-    },
-    "Snooze for" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "কতক্ষণ স্নুজ"
-          }
-        }
-      }
-    },
-    "Snooze for %@" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ স্নুজ করুন"
           }
         }
       }
@@ -6773,16 +6983,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ পরে আবার মনে করাবে"
-          }
-        }
-      }
-    },
-    "Snoozed until %@" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ পর্যন্ত স্নুজ"
           }
         }
       }
@@ -6823,16 +7023,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সাউন্ড"
-          }
-        }
-      }
-    },
-    "Sound: %@" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সাউন্ড: %@"
           }
         }
       }
@@ -6917,16 +7107,6 @@
         }
       }
     },
-    "Start from a suggestion and adjust it to fit your day." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "একটি পরামর্শ থেকে শুরু করে নিজের দিনের সঙ্গে মিলিয়ে নিন।"
-          }
-        }
-      }
-    },
     "Start the day with a full glass." : {
       "localizations" : {
         "bn" : {
@@ -7007,16 +7187,6 @@
         }
       }
     },
-    "Still ahead" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এখনো সামনে"
-          }
-        }
-      }
-    },
     "Stops DailyOS reminders for a number of minutes. They start again on their own." : {
       "localizations" : {
         "bn" : {
@@ -7037,6 +7207,16 @@
         }
       }
     },
+    "Stretch" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "স্ট্রেচ"
+          }
+        }
+      }
+    },
     "Stretch breaks" : {
       "localizations" : {
         "bn" : {
@@ -7047,22 +7227,32 @@
         }
       }
     },
-    "Suggestions" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "পরামর্শ"
-          }
-        }
-      }
-    },
     "Sum up my week" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "আমার সপ্তাহের সারাংশ দিন"
+          }
+        }
+      }
+    },
+    "Switch Off" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বন্ধ করুন"
+          }
+        }
+      }
+    },
+    "Switched off" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বন্ধ করা"
           }
         }
       }
@@ -7157,16 +7347,6 @@
         }
       }
     },
-    "Templates" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "টেমপ্লেট"
-          }
-        }
-      }
-    },
     "Temporary (banners)" : {
       "localizations" : {
         "bn" : {
@@ -7187,6 +7367,26 @@
         }
       }
     },
+    "That's everyone for today" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজকের মতো সবাই এসে গেছে"
+          }
+        }
+      }
+    },
+    "That's everyone for today." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজকের মতো সবাই এসে গেছে।"
+          }
+        }
+      }
+    },
     "That's more than %lld alerts a day. Increase the interval or shorten the window." : {
       "localizations" : {
         "bn" : {
@@ -7203,6 +7403,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DailyOS মেনু বারে থাকলেই কেবল Dock আইকন লুকানো যায়।"
+          }
+        }
+      }
+    },
+    "The card comes, acts it out and leaves. You never have to press anything, and nothing is counted." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ড আসে, অভিনয় করে দেখায়, আর চলে যায়। কিছুই চাপতে হয় না, কিছু গোনাও হয় না।"
+          }
+        }
+      }
+    },
+    "The card has Done and Later. You get ticks, streaks and the Report page. No answer is left blank." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ডে হয়েছে ও পরে বোতাম থাকে। টিক, ধারা আর রিপোর্ট পেজ পাবেন। উত্তর না দিলে সেটি ফাঁকা থাকে।"
+          }
+        }
+      }
+    },
+    "The card stays for" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ড কতক্ষণ থাকবে"
+          }
+        }
+      }
+    },
+    "The day" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সারা দিন"
           }
         }
       }
@@ -7237,6 +7477,16 @@
         }
       }
     },
+    "The grey part is your quiet hours, %@. Nothing pops up then." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ধূসর অংশটি আপনার নীরব সময়, %@। তখন কিছু আসে না।"
+          }
+        }
+      }
+    },
     "The last 7 days" : {
       "localizations" : {
         "bn" : {
@@ -7253,6 +7503,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DailyOS আবার খুললে নতুন ভাষা দেখা যাবে।"
+          }
+        }
+      }
+    },
+    "The next one comes %@." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পরেরটি আসবে %@।"
           }
         }
       }
@@ -7323,6 +7583,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এখনো সারাংশ দেওয়ার মতো কিছু নেই"
+          }
+        }
+      }
+    },
+    "They come when you're free." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি ফ্রি হলে আসবে।"
           }
         }
       }
@@ -7517,16 +7787,6 @@
         }
       }
     },
-    "Today's Schedule" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আজকের সূচি"
-          }
-        }
-      }
-    },
     "Today's habits. Click one to log it." : {
       "localizations" : {
         "bn" : {
@@ -7543,6 +7803,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আজকের অগ্রগতি ও পরের রিমাইন্ডার, “হয়েছে” বাটনসহ।"
+          }
+        }
+      }
+    },
+    "Tomorrow" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আগামীকাল"
+          }
+        }
+      }
+    },
+    "Tomorrow, %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আগামীকাল, %@"
           }
         }
       }
@@ -7627,22 +7907,22 @@
         }
       }
     },
-    "Turn Off" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "বন্ধ করুন"
-          }
-        }
-      }
-    },
     "Turn On" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "চালু করুন"
+          }
+        }
+      }
+    },
+    "Turn off quiet hours" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নীরব সময় বন্ধ করুন"
           }
         }
       }
@@ -7673,16 +7953,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এরপর"
-          }
-        }
-      }
-    },
-    "Undo" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ফিরিয়ে নিন"
           }
         }
       }
@@ -7733,26 +8003,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আগের সপ্তাহের চেয়ে %@ বেশি"
-          }
-        }
-      }
-    },
-    "Up Next" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এরপর"
-          }
-        }
-      }
-    },
-    "Up next · %@" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এরপর · %@"
           }
         }
       }
@@ -7867,16 +8117,6 @@
         }
       }
     },
-    "View All" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সব দেখুন"
-          }
-        }
-      }
-    },
     "Volume" : {
       "localizations" : {
         "bn" : {
@@ -7893,6 +8133,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "টাইপ করার সময় ফাঁকের জন্য অপেক্ষা করুন"
+          }
+        }
+      }
+    },
+    "Wait until I answer" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উত্তর না দেওয়া পর্যন্ত থাকবে"
+          }
+        }
+      }
+    },
+    "Waits until you answer" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উত্তর না দেওয়া পর্যন্ত থাকে"
           }
         }
       }
@@ -8037,6 +8297,16 @@
         }
       }
     },
+    "What is it for?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এটি কিসের জন্য?"
+          }
+        }
+      }
+    },
     "What should DailyOS call you?" : {
       "localizations" : {
         "bn" : {
@@ -8067,12 +8337,22 @@
         }
       }
     },
-    "When one is due, a card floats in the corner of your screen, over any app, and waits for your answer. There's no permission to set up." : {
+    "When in the day" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সময় হলে যেকোনো অ্যাপের ওপরে স্ক্রিনের কোণে একটি কার্ড ভেসে ওঠে এবং আপনার সাড়ার অপেক্ষা করে। কোনো অনুমতি দিতে হয় না।"
+            "value" : "দিনের কখন"
+          }
+        }
+      }
+    },
+    "When one is due, a card comes up in the corner of your screen, over any app, and goes after 5 seconds. You don't have to press anything. If you'd like ticks and streaks, choose “Keep a report” in Settings." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সময় হলে স্ক্রিনের কোণে, যেকোনো অ্যাপের ওপরে একটি কার্ড আসে, আর ৫ সেকেন্ড পরে চলে যায়। কিছু চাপতে হয় না। টিক আর ধারা চাইলে সেটিংসে “রিপোর্ট রাখুন” বেছে নিন।"
           }
         }
       }
@@ -8187,16 +8467,6 @@
         }
       }
     },
-    "You're all caught up" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আপনার সব শেষ"
-          }
-        }
-      }
-    },
     "Your Week" : {
       "localizations" : {
         "bn" : {
@@ -8267,12 +8537,92 @@
         }
       }
     },
+    "Your ticks and streaks go on as before, because you've been keeping them. Settings can turn that off." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি টিক দিয়ে আসছেন, তাই টিক ও ধারা আগের মতোই চলবে। সেটিংস থেকে বন্ধ করা যায়।"
+          }
+        }
+      }
+    },
     "Your week" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার সপ্তাহ"
+          }
+        }
+      }
+    },
+    "a calm minute" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একটু শান্ত সময়"
+          }
+        }
+      }
+    },
+    "a meal" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খাবার"
+          }
+        }
+      }
+    },
+    "a rest for your eyes" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চোখের বিশ্রাম"
+          }
+        }
+      }
+    },
+    "a stretch" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একটু স্ট্রেচ"
+          }
+        }
+      }
+    },
+    "answered, the rest left blank" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উত্তর দেওয়া, বাকিগুলো ফাঁকা"
+          }
+        }
+      }
+    },
+    "at your Mac without a break" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বিরতি ছাড়া Mac-এ"
+          }
+        }
+      }
+    },
+    "breaks today, noticed on their own" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আজকের বিরতি, নিজে থেকেই ধরা"
           }
         }
       }
@@ -8377,6 +8727,26 @@
         }
       }
     },
+    "in %@, at %@" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ পরে, %@-এ"
+          }
+        }
+      }
+    },
+    "in a while" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কিছুদিন পরে"
+          }
+        }
+      }
+    },
     "macOS didn't allow opening at login. Try again in Settings → General." : {
       "localizations" : {
         "bn" : {
@@ -8457,6 +8827,36 @@
         }
       }
     },
+    "quiet hours begin" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নীরব সময় শুরু"
+          }
+        }
+      }
+    },
+    "quiet hours end" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নীরব সময় শেষ"
+          }
+        }
+      }
+    },
+    "quiet until then" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ততক্ষণ নীরব"
+          }
+        }
+      }
+    },
     "there" : {
       "localizations" : {
         "bn" : {
@@ -8473,6 +8873,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বার"
+          }
+        }
+      }
+    },
+    "time to wind down" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "দিন গুটিয়ে আনার সময়"
           }
         }
       }
@@ -8513,6 +8923,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আগামীকাল পর্যন্ত"
+          }
+        }
+      }
+    },
+    "water" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পানি"
           }
         }
       }

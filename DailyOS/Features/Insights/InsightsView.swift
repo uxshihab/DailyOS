@@ -15,7 +15,7 @@ struct InsightsView: View {
 
     var body: some View {
         InsightsContent(range: $range, now: Date())
-            .navigationTitle("Insights")
+            .navigationTitle("Report")
     }
 }
 
@@ -51,7 +51,7 @@ private struct InsightsContent: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                PageHeader(title: String(localized: "Insights"), subtitle: String(localized: "How your days have been going.")) {
+                PageHeader(title: String(localized: "Report"), subtitle: String(localized: "How your days have been going.")) {
                     Picker("Range", selection: $range) {
                         ForEach(InsightsRange.allCases) { Text($0.title).tag($0) }
                     }
@@ -61,7 +61,7 @@ private struct InsightsContent: View {
                 }
 
                 if reminders.isEmpty && logs.isEmpty && activeHabits.isEmpty {
-                    InlineEmptyState(symbol: "chart.bar.xaxis", title: String(localized: "No insights yet"),
+                    InlineEmptyState(symbol: "chart.bar.xaxis", title: String(localized: "Nothing to report yet"),
                                      message: String(localized: "Add reminders or habits and complete them — your trends will appear here."))
                         .cardStyle(padding: DS.Spacing.xl)
                 } else {
@@ -70,7 +70,7 @@ private struct InsightsContent: View {
                                  symbol: "gauge.with.dots.needle.67percent", tint: .accentColor)
                         StatTile(title: String(localized: "Completed"), value: Formatters.number(outcomes.completed), caption: String(localized: "Reminders done"),
                                  symbol: "checkmark.circle.fill", tint: .green)
-                        StatTile(title: String(localized: "Skipped"), value: Formatters.number(outcomes.skipped), caption: String(localized: "\(outcomes.missed) missed"),
+                        StatTile(title: String(localized: "Skipped"), value: Formatters.number(outcomes.skipped), caption: String(localized: "\(outcomes.missed) left blank"),
                                  symbol: "forward.end.fill", tint: .orange)
                         StatTile(title: String(localized: "Best active streak"), value: Formatters.number(bestStreak), caption: bestStreak == 1 ? String(localized: "day") : String(localized: "days"),
                                  symbol: "flame.fill", tint: .red)
@@ -90,11 +90,11 @@ private struct InsightsContent: View {
                     if isWide {
                         HStack(alignment: .top, spacing: DS.Spacing.l) {
                             OutcomeChart(outcomes: outcomes)
-                            CategoryChart(stats: categories)
+                            FriendChart(stats: categories)
                         }
                     } else {
                         OutcomeChart(outcomes: outcomes)
-                        CategoryChart(stats: categories)
+                        FriendChart(stats: categories)
                     }
 
                     ConsistencyChart(weeks: weeks)
@@ -157,12 +157,12 @@ private struct OutcomeChart: View {
     let outcomes: OutcomeTotals
 
     private var slices: [(name: String, value: Int, color: Color)] {
-        [(String(localized: "Completed"), outcomes.completed, .green), (String(localized: "Skipped"), outcomes.skipped, .orange), (String(localized: "Missed"), outcomes.missed, .gray)]
+        [(String(localized: "Completed"), outcomes.completed, .green), (String(localized: "Skipped"), outcomes.skipped, .orange), (String(localized: "Left blank"), outcomes.missed, .gray)]
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: String(localized: "Completed vs Skipped"), subtitle: String(localized: "Past reminders in this range"))
+            SectionHeader(title: String(localized: "Answers"), subtitle: String(localized: "Past reminders in this range"))
             if outcomes.total == 0 {
                 InlineEmptyState(symbol: "chart.pie", title: String(localized: "No activity yet"))
             } else {
@@ -198,26 +198,34 @@ private struct OutcomeChart: View {
     }
 }
 
-private struct CategoryChart: View {
+/// How much of what each friend brought was done.
+private struct FriendChart: View {
     let stats: [CategoryPerformance]
 
     var body: some View {
+        let friends = Friend.allCases.compactMap { friend -> (friend: Friend, rate: Double)? in
+            let mine = stats.filter { Friend($0.category) == friend }
+            let scheduled = mine.reduce(0) { $0 + $1.scheduled }
+            guard scheduled > 0 else { return nil }
+            return (friend, Double(mine.reduce(0) { $0 + $1.completed }) / Double(scheduled))
+        }
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            SectionHeader(title: String(localized: "Category Performance"), subtitle: String(localized: "Completion rate by category"))
-            if stats.isEmpty {
-                InlineEmptyState(symbol: "square.grid.2x2", title: String(localized: "No scheduled reminders"))
-            } else {
-                Chart(stats) { stat in
-                    BarMark(x: .value("Completion", stat.rate * 100), y: .value("Category", stat.category.title))
-                        .foregroundStyle(stat.category.color)
-                        .cornerRadius(3)
-                        .annotation(position: .trailing) {
-                            Text(Formatters.percent(stat.rate)).font(.caption2).foregroundStyle(.secondary)
+            SectionHeader(title: String(localized: "By kind"), subtitle: String(localized: "How much of each was done"))
+            if friends.isEmpty { InlineEmptyState(symbol: "square.grid.2x2", title: String(localized: "No scheduled reminders")) }
+            ForEach(friends, id: \.friend) { row in
+                HStack(spacing: 9) {
+                    FriendIcon(friend: row.friend, cell: 1.5).frame(width: 24)
+                    Text(row.friend.title).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).frame(width: 70, alignment: .leading)
+                    GeometryReader { space in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.dsSubtleFill)
+                            Capsule().fill(Color(pixel: Sprite.of(row.friend).body)).frame(width: max(space.size.width * min(row.rate, 1), 4))
                         }
+                    }
+                    .frame(height: 9)
+                    Text(Formatters.percent(row.rate)).font(.caption).foregroundStyle(.secondary).monospacedDigit().frame(width: 38, alignment: .trailing)
                 }
-                .chartXScale(domain: 0...110)
-                .chartXAxis(.hidden)
-                .frame(height: CGFloat(stats.count) * 30 + 10)
+                .accessibilityElement(children: .combine)
             }
         }
         .cardStyle()

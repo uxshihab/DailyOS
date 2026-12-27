@@ -13,6 +13,8 @@ struct ReminderDraft: Equatable {
     var snoozeMinutes = 10
     var sound: ReminderSound = .glass
     var alertAnimation: AlertAnimation = .gentle
+    /// The card stays until it's answered.
+    var waitsForAnswer = false
 
     enum Field { case title, schedule }
 

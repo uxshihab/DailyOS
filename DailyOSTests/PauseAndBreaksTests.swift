@@ -66,9 +66,9 @@ final class PauseAndBreaksTests: XCTestCase {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let card = PopupCard(occurrence: start, title: "", body: "", category: .eyeCare)
         var session = BreakSession(card: card, guide: .eyes, start: start, duration: 20)
-        XCTAssertEqual(session.remainingText(at: start), "20")
-        XCTAssertEqual(session.remainingText(at: start.addingTimeInterval(19.5)), "1")
-        XCTAssertEqual(session.remainingText(at: start.addingTimeInterval(25)), "0")
+        XCTAssertEqual(session.remainingText(at: start), "0:20")
+        XCTAssertEqual(session.remainingText(at: start.addingTimeInterval(19.5)), "0:01")
+        XCTAssertEqual(session.remainingText(at: start.addingTimeInterval(25)), "0:00")
         session.duration = 120
         XCTAssertEqual(session.remainingText(at: start.addingTimeInterval(55)), "1:05")
     }

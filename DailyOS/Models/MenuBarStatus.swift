@@ -6,6 +6,9 @@ enum MenuBarLabelStyle: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Counting what's done only means something with a report.
+    var needsReport: Bool { self == .progress || self == .remaining }
+
     var title: String {
         switch self {
         case .iconOnly: String(localized: "Icon only")
@@ -64,7 +67,7 @@ struct MenuBarStatus: Equatable {
         case .iconOnly:
             return nil
         case .nextReminder:
-            return nextDue.map { Formatters.countdown(from: now, to: $0) }
+            return nextDue.map { Formatters.short(from: now, to: $0) }
         case .progress:
             return total == 0 ? nil : "\(Formatters.number(completed))/\(Formatters.number(total))"
         case .remaining:

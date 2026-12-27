@@ -25,14 +25,39 @@ public static class Shots
             var app = new AppState(store, prefs, isDemo: true);
             store.AddSamples(app.Now);
             App.ApplyTheme(theme);
+            app.ChooseHowToRemind();
+            prefs.Set("explainsLeaving", null);
+            foreach (var (title, kind, schedule) in new[] { ("Long walk", ReminderCategory.PhysicalHealth, new Schedule { Kind = RepeatKind.Custom, CustomWeekdays = new HashSet<int> { 7 }, MinuteOfDay = 17 * 60, StartDate = Cal.Day(app.Now).AddDays(-28) }), ("Dentist", ReminderCategory.PersonalCare, new Schedule { Kind = RepeatKind.Once, StartDate = Cal.Day(app.Now).AddDays(2), MinuteOfDay = 16 * 60 }) })
+                store.Save(new ReminderDraft { Title = title, Category = kind, Schedule = schedule }, null);
             app.Plan();
             var prefix = $"{language}-{theme}-";
             app.ShowWindow();
             var window = app.Window!;
-            foreach (var page in new[] { "today", "habits", "schedule", "insights", "reminders", "eyeCare", "settings" }) { window.Go(page); Save(window, folder, prefix + page); }
-            window.Width = 1000; window.Go("today"); Save(window, folder, prefix + "today-small"); window.Width = 1120;
+            (window.Width, window.Height) = (1180, 742);
+            // As it is for someone new, and then with a report.
+            prefs.Set("keepReport", false);
+            foreach (var page in new[] { "today", "reminders", "water", "schedule", "settings" }) { window.Go(page); Save(window, folder, prefix + page); }
             window.Go("schedule");
             foreach (var view in new[] { L.T("Day"), L.T("Month") }) { Settle(); Press(window, view); Save(window, folder, prefix + (view == L.T("Day") ? "day" : "month")); }
+            app.SetOff(Friend.Stretch, true);
+            app.PauseFor(PauseOption.Hour);
+            window.Go("today"); Save(window, folder, prefix + "today-quiet");
+            Panel("panel-quiet");
+            app.Resume(); app.SetOff(Friend.Stretch, false);
+            Panel("panel");
+            Card("popup");
+            window.Go("today"); Settle();
+            window.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(Friend.Stretch.Title() + ",") == true).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            var menu = (Control)FriendMenu.Last!.Content!;
+            FriendMenu.Last.Hide(); FriendMenu.Last.Content = null;
+            var frame = new Window { SizeToContent = SizeToContent.WidthAndHeight, Background = Ui.CardFill, Content = new Border { Padding = new(14), Child = menu.Free() } };
+            frame.Show(); Save(frame, folder, prefix + "friend-menu"); frame.Close();
+            prefs.Set("keepReport", true);
+            foreach (var page in new[] { "today", "habits", "insights" }) { window.Go(page); Save(window, folder, prefix + page + (page == "today" ? "-report" : "")); }
+            Panel("panel-report");
+            Card("popup-report");
+            window.Width = 900; window.Go("today"); Save(window, folder, prefix + "today-small"); window.Go("reminders"); Save(window, folder, prefix + "reminders-small"); window.Width = 1180;
             window.Height = 3700; window.Go("settings"); Save(window, folder, prefix + "settings-all");
             window.Height = 1900; window.Go("insights"); Save(window, folder, prefix + "insights-all");
             window.Height = 1250; window.Go("today");
@@ -50,18 +75,9 @@ public static class Shots
             window.ShowSheet(new RestoreSheet(app, app.MakeBackup(), "DailyOS 2026-12-24.dailyosbackup"), 520);
             Save(window, folder, prefix + "restore");
             window.CloseSheet();
-
-            var reminder = store.Reminders.First(r => r.Kind == ReminderCategory.EyeCare);
-            app.Popups.Present(new() { Reminder = reminder.Uuid, Occurrence = app.Now, Title = reminder.Title, Body = reminder.PopupText, Category = reminder.Kind, Animation = AlertAnimation.None });
-            app.Preview(quietly: true);
-            Save(app.Popups.Window!, folder, prefix + "popup");
-            app.Popups.DismissAll();
             app.ShowWeeklyNow();
             Save(app.Popups.Window!, folder, prefix + "weekly");
             app.Popups.DismissAll();
-            app.TogglePanel();
-            Save(app.Panel!, folder, prefix + "panel");
-            app.Panel!.Close();
             app.ShowUpdate(new Release("v9.0", null, "## What's new\n- A calmer look for popups\n- Faster start\n- Fixes for multiple screens", new("https://github.com/uxshihab/DailyOS"), false, false, [new("DailyOS-Setup.exe", new("https://github.com/uxshihab/DailyOS/releases/download/v9.0/DailyOS-Setup.exe"), 1)]), activate: true);
             Save(app.UpdateWindow!, folder, prefix + "update");
             app.UpdateWindow!.Close();
@@ -69,8 +85,22 @@ public static class Shots
             Save(app.BreakWindows[0], folder, prefix + "break");
             app.CancelBreak();
             window.Close();
+
+            void Panel(string name) { app.TogglePanel(); Save(app.Panel!, folder, prefix + name); app.Panel!.Close(); Thread.Sleep(320); }
+            void Card(string name)
+            {
+                foreach (var kind in new[] { ReminderCategory.EyeCare, ReminderCategory.Nutrition, ReminderCategory.PhysicalHealth })
+                {
+                    var reminder = store.Reminders.First(r => r.Kind == kind);
+                    app.Popups.Present(new() { Reminder = reminder.Uuid, Occurrence = app.Now, Title = reminder.Title, Body = reminder.PopupText, Category = kind, WaitsForAnswer = kind == ReminderCategory.PhysicalHealth });
+                }
+                Save(app.Popups.Window!, folder, prefix + name);
+                app.Popups.Window!.MouseMove(new(260, 60));
+                Save(app.Popups.Window!, folder, prefix + name + "-pointed");
+                app.Popups.DismissAll();
+            }
         }
-        for (var i = 0; i < 4; i++) File.WriteAllBytes(Path.Combine(folder, $"tray-{i}.png"), App.TrayImage(i / 3.0, i == 1, i == 3).ToArray());
+        for (var i = 0; i < Friends.All.Length; i++) File.WriteAllBytes(Path.Combine(folder, $"tray-{i}.png"), Pictures.TrayImage(Friends.All[i], i == 5).ToArray());
         return 0;
     }
 
@@ -104,7 +134,8 @@ public static class Checks
             var due = Cal.At(Cal.Day(app.Now), Cal.MinuteOfDay(app.Now) + (Cal.Local(app.Now).Second > 45 ? 2 : 1));
             var draft = app.NewDraft(ReminderCategory.Hydration);
             draft.Apply(Core.Template.For(ReminderCategory.Hydration).First());
-            draft.Schedule = new() { Kind = RepeatKind.Once, StartDate = Cal.Day(due), MinuteOfDay = Cal.MinuteOfDay(due) };
+            // This one stays until it's clicked. Another one then has to leave by itself.
+            (draft.WaitsForAnswer, draft.Schedule) = (true, new() { Kind = RepeatKind.Once, StartDate = Cal.Day(due), MinuteOfDay = Cal.MinuteOfDay(due) });
             var reminder = app.Store.Save(draft, null);
             var platform = Platform.Current;
             Say($"START {AppState.Version}, due {due:HH:mm:ss}. {app.PopupStatus}. Shortcut taken: {app.ShortcutTaken}, idle {platform.Idle.TotalSeconds:0}s, presenting {platform.IsPresenting}, locked {platform.IsLocked}");
@@ -119,6 +150,12 @@ public static class Checks
             Say($"CLICK {at.X} {at.Y}");
             if (!await Until(() => app.Store.IsResolved(reminder.Uuid, due), 40)) { Say("FAIL clicking Done did nothing"); return; }
             Say($"DONE clicked. Popup gone: {app.Popups.Window is null}");
+
+            reminder.WaitsForAnswer = false;
+            app.ShowNow(reminder);
+            var up = app.Now;
+            if (!await Until(() => app.Popups.Window is null, 20)) { Say("FAIL the card never left by itself"); return; }
+            Say($"LEFT by itself after {(app.Now - up).TotalSeconds:0.0}s");
 
             app.ShowWindow("today");
             app.Window!.EditReminder(null, app.NewDraft(ReminderCategory.Hydration));

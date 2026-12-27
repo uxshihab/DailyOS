@@ -100,7 +100,7 @@ struct WeeklySummaryCard: View {
                     .accessibilityLabel("Close")
             }
             WeeklySummaryContent(summary: summary)
-            Button("Open Insights") {
+            Button("Open Report") {
                 app.popups.dismiss(card)
                 app.showMainWindow(selecting: .insights)
             }
@@ -108,7 +108,7 @@ struct WeeklySummaryCard: View {
         }
         .padding(metrics.padding)
         .frame(width: metrics.width)
-        .glowCard(.brand, cornerRadius: metrics.radius)
+        .popupSurface(cornerRadius: metrics.radius)
         .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Weekly summary")

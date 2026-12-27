@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Covers every display during a guided break: the countdown where the pointer is, and a
-/// plain glow on the others.
+/// Covers every display during a guided break: the countdown where the pointer is, and
+/// only the landscape on the others.
 @MainActor
 final class BreakScreen {
     private(set) var panels: [NSPanel] = []
