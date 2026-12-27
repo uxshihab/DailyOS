@@ -2,6 +2,7 @@
 - **Reminders leave by themselves.** A card comes up, a small pixel friend acts it out, and five seconds later it's gone. You don't have to press anything. Point at a card and it waits, with Done and Later
 - **Keep a report only if you want one.** Ticks, streaks, the weekly summary and the Report page are now a choice in Settings → Reminders. If you've been ticking reminders off, it stays on for you. A reminder you didn't answer is left blank, never "missed"
 - **Wait until I answer**, for medicine and the like: a switch on each reminder that keeps its card on screen
+- **Water sounds like water.** New Water reminders come with three soft drops. For one you already have, open it and choose Water Drops under Sound
 - **A new Today**, with a landscape that follows the day, six friends you can give the day off, and the whole day on one ribbon
 - **A new panel** in the menu bar or tray, showing who comes next, with quiet for 30 minutes, an hour or the rest of the day
 - **Reminders, Schedule and guided breaks** redrawn to match

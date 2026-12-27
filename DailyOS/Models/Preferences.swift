@@ -1,7 +1,7 @@
 import Foundation
 
 enum ReminderSound: String, CaseIterable, Identifiable, Codable {
-    case none, system, glass, ping, pop, purr, tink, hero, submarine, funk, bottle, blow
+    case none, system, drops, glass, ping, pop, purr, tink, hero, submarine, funk, bottle, blow
 
     var id: String { rawValue }
 
@@ -9,6 +9,7 @@ enum ReminderSound: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .none: String(localized: "None")
         case .system: String(localized: "System Default")
+        case .drops: String(localized: "Water Drops")
         default: systemName ?? rawValue.capitalized
         }
     }
@@ -16,7 +17,7 @@ enum ReminderSound: String, CaseIterable, Identifiable, Codable {
     /// Name of the matching file in /System/Library/Sounds (without extension).
     var systemName: String? {
         switch self {
-        case .none, .system: nil
+        case .none, .system, .drops: nil
         case .glass: "Glass"
         case .ping: "Ping"
         case .pop: "Pop"
@@ -29,6 +30,9 @@ enum ReminderSound: String, CaseIterable, Identifiable, Codable {
         case .blow: "Blow"
         }
     }
+
+    /// Name of the matching file in the app itself, for the sounds that are DailyOS's own.
+    var ownFile: String? { self == .drops ? "WaterDrops" : nil }
 }
 
 enum AlertAnimation: String, CaseIterable, Identifiable, Codable {

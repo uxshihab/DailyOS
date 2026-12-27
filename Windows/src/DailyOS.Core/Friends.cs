@@ -23,6 +23,9 @@ public static class Friends
         Friend.Calm => ReminderCategory.MentalWellness, Friend.Sleep => ReminderCategory.Sleep, _ => ReminderCategory.PersonalCare,
     };
 
+    /// <summary>What their new reminders sound like, when they have a sound of their own.</summary>
+    public static ReminderSound? OwnSound(this Friend friend) => friend == Friend.Water ? ReminderSound.Drops : null;
+
     public static IEnumerable<Template> Ideas(this Friend friend) => Template.All.Where(t => Of(t.Category) == friend);
 
     /// <summary>What's next, in the middle of a sentence. A dentist or a call has only its own name.</summary>

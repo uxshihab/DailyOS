@@ -8177,6 +8177,16 @@
         }
       }
     },
+    "Water Drops" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পানির ফোঁটা"
+          }
+        }
+      }
+    },
     "Water, movement, eye breaks, meals and rest. They hold while you're away or presenting, then catch up gently." : {
       "localizations" : {
         "bn" : {

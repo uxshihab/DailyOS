@@ -175,7 +175,7 @@ public sealed record Shortcut(uint Modifiers, uint Key)
     }
 }
 
-/// <summary>Short chimes made here, so the app carries no sound files. Each name is a pitch and character of its own.</summary>
+/// <summary>Short chimes made here, each name with a pitch and character of its own, and the water drops, which are a file shared with the Mac.</summary>
 public static class Chimes
 {
     public static void Play(ReminderSound sound, double volume)
@@ -187,6 +187,7 @@ public static class Chimes
 
     public static byte[] Make(ReminderSound sound, double volume)
     {
+        if (sound == ReminderSound.Drops) return Wave([.. drops.Value.Select(s => (short)(s * volume))]);
         // Notes as (start, frequency, how quickly it fades), and how glassy the tone is.
         ((double At, double Hz, double Fade)[] notes, double shine) = sound switch
         {
@@ -195,7 +196,6 @@ public static class Chimes
             ReminderSound.Hero => ([(0, 523, 5), (0.11, 659, 5), (0.22, 784, 3.5)], 0.25), ReminderSound.Submarine => ([(0, 330, 2.6)], 0.1),
             ReminderSound.Funk => ([(0, 392, 12), (0.12, 311, 9)], 0.35), ReminderSound.Bottle => ([(0, 294, 6)], 0.6), _ => ([(0, 440, 4), (0.05, 554, 4)], 0.05),
         };
-        const int rate = 44100;
         var samples = new short[(int)(rate * 1.4)];
         for (var i = 0; i < samples.Length; i++)
         {
@@ -209,6 +209,22 @@ public static class Chimes
             }
             samples[i] = (short)(Math.Clamp(value * 0.32 * volume, -1, 1) * short.MaxValue);
         }
+        return Wave(samples);
+    }
+
+    /// <summary>The file has nothing but the usual 44 bytes before its samples.</summary>
+    static readonly Lazy<short[]> drops = new(() =>
+    {
+        using var file = typeof(Chimes).Assembly.GetManifestResourceStream("WaterDrops.wav")!;
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        return MemoryMarshal.Cast<byte, short>(bytes.AsSpan(44)).ToArray();
+    });
+
+    const int rate = 44100;
+
+    static byte[] Wave(short[] samples)
+    {
         using var file = new MemoryStream();
         using var writer = new BinaryWriter(file);
         writer.Write("RIFF"u8); writer.Write(36 + samples.Length * 2); writer.Write("WAVEfmt "u8); writer.Write(16); writer.Write((short)1); writer.Write((short)1);

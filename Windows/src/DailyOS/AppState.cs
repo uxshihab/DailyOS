@@ -285,7 +285,7 @@ public sealed partial class AppState
             Occurrence = Now, Title = L.T("Drink a glass of water"), Body = KeepsReport ? L.T("Reminders look like this. Answer, or let them go.") : L.T("Reminders look like this. They leave by themselves."),
             Category = ReminderCategory.Hydration, Animation = Style(DefaultAnimation), IsPreview = true,
         });
-        if (!quietly) Play(DefaultSound);
+        if (!quietly) Play(NewDraft(ReminderCategory.Hydration).Sound);
     }
 
     /// <summary>Calls a reminder's card up now, just to see it.</summary>
@@ -337,7 +337,8 @@ public sealed partial class AppState
     public ReminderDraft NewDraft(ReminderCategory? category = null, DateOnly? day = null)
     {
         var draft = new ReminderDraft(category ?? Kinds.Parse(Prefs.Text("defaultCategory"), ReminderCategory.Hydration), day ?? Cal.Day(Now), Now);
-        (draft.SnoozeMinutes, draft.Sound, draft.Animation) = (Math.Max(Prefs.Number("defaultSnoozeMinutes"), 1), DefaultSound, DefaultAnimation);
+        (draft.SnoozeMinutes, draft.DefaultSound, draft.Animation) = (Math.Max(Prefs.Number("defaultSnoozeMinutes"), 1), DefaultSound, DefaultAnimation);
+        draft.Sound = draft.UsualSound(draft.Category);
         return draft;
     }
 
