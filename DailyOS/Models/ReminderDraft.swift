@@ -14,7 +14,7 @@ struct ReminderDraft: Equatable {
     var schedule = ReminderSchedule()
     var isEnabled = true
     var snoozeMinutes = 10
-    var sound: ReminderSound = .drops
+    var sound: ReminderSound = .bottle
     /// The default sound from Settings.
     var defaultSound: ReminderSound = .glass
     var alertAnimation: AlertAnimation = .gentle

@@ -82,7 +82,7 @@ struct PopupQueue {
     }
 }
 
-/// One popup on screen. It holds plain values, so deleting the reminder can't pull the
+/// One popup. It holds plain values, so deleting the reminder can't pull the
 /// data out from under it.
 struct PopupCard: Identifiable, Equatable {
     var id = UUID()
@@ -98,17 +98,23 @@ struct PopupCard: Identifiable, Equatable {
     var waitsForAnswer = false
     /// Set on the weekly summary's card.
     var weekly: WeeklySummary?
+    /// Played when the card first shows.
+    var sound: ReminderSound?
 
     /// A reminder that waits for its answer stays, and so does the weekly summary, which is there to be read.
     var leavesByItself: Bool { !waitsForAnswer && weekly == nil }
 }
 
 extension Array where Element == PopupCard {
-    /// Cards shown at once; the rest wait their turn.
-    static var maxVisible: Int { 3 }
+    /// One card shows at a time, and this is the order they take turns in: a sample someone asked for, then
+    /// those that leave by themselves, first come first served. One that waits for its answer can wait, so it
+    /// lets them go first.
+    var inTurn: [PopupCard] {
+        filter(\.isPreview) + filter { !$0.isPreview && $0.leavesByItself } + filter { !$0.isPreview && !$0.leavesByItself }
+    }
 
     /// Adds a card. A reminder never has two: a newer time takes the older one's place, and
-    /// the same time again changes nothing. Returns whether anything new is shown.
+    /// the same time again changes nothing. Returns whether there is anything new to show.
     mutating func present(_ card: PopupCard) -> Bool {
         guard let index = firstIndex(where: { $0.reminderID == card.reminderID && $0.isPreview == card.isPreview
             && ($0.weekly == nil) == (card.weekly == nil) }) else {

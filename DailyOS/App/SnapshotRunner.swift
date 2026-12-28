@@ -110,8 +110,10 @@ struct LaunchCheck {
         // Left alone, a card goes after its five seconds. One that waits for an answer doesn't.
         app.showNow(reminder)
         app.popups.present(PopupCard(reminderID: UUID(), occurrence: Date(), title: "Waits", body: "", category: .personalCare, waitsForAnswer: true))
+        try? await Task.sleep(for: .seconds(1))
+        print("LAUNCH-CHECK one-by-one shown=\(app.popups.shown?.title == reminder.title) cards=\(app.popups.cards.count)")
         try? await Task.sleep(for: .seconds(7))
-        print("LAUNCH-CHECK leaves cards=\(app.popups.cards.map(\.title).joined(separator: ","))")
+        print("LAUNCH-CHECK leaves cards=\(app.popups.cards.map(\.title).joined(separator: ",")) shown=\(app.popups.shown?.title ?? "none") visible=\(app.popups.panel?.isVisible ?? false)")
         app.popups.dismissAll()
         try? await Task.sleep(for: .seconds(1))
         await pointerCheck(reminder)
@@ -139,8 +141,9 @@ struct LaunchCheck {
     /// Cards touch the right edges of the usable screen in every corner and size.
     private func cornerCheck() async {
         var fits = true
-        for (corner, size) in zip(PopupCorner.allCases, [PopupSize.regular, .compact, .large, .regular]) {
-            app.popups.apply(PopupLayout(corner: corner, size: size))
+        let looks: [(PopupSize, CardStyle)] = [(.regular, .scene), (.compact, .pixel), (.large, .onTop), (.regular, .onTop)]
+        for (corner, look) in zip(PopupCorner.allCases, looks) {
+            app.popups.apply(PopupLayout(corner: corner, size: look.0, style: look.1))
             if app.popups.cards.isEmpty { app.previewPopup(quietly: true) }
             try? await Task.sleep(for: .seconds(1))
             guard let panel = app.popups.panel, let area = panel.screen?.visibleFrame else { fits = false; continue }
@@ -323,23 +326,31 @@ struct SnapshotRunner {
             if let reminder = app.reminderStore.allReminders().first(where: { $0.title.contains("eye") }) ?? app.reminderStore.allReminders().first {
                 app.popups.dismissAll()
                 await pause(1)
-                app.showAlert(for: reminder, occurrence: Date())
-                if let other = app.reminderStore.allReminders().first(where: { $0.category == .physicalHealth }) {
-                    app.showAlert(for: other, occurrence: Date())
+                let stretch = app.reminderStore.allReminders().first { $0.category == .physicalHealth } ?? reminder
+                let water = app.reminderStore.allReminders().first { $0.category == .hydration } ?? reminder
+                // Each design with and without its buttons, which are there from the start with a report,
+                // and in all three sizes and corners.
+                let looks: [(name: String, layout: PopupLayout, reminder: Reminder)] = [
+                    ("scene", PopupLayout(), reminder), ("pixel", PopupLayout(style: .pixel), water), ("top", PopupLayout(style: .onTop), water),
+                    ("scene-compact", PopupLayout(corner: .bottomLeft, size: .compact), stretch), ("scene-large", PopupLayout(corner: .topLeft, size: .large), stretch),
+                    ("pixel-compact", PopupLayout(corner: .bottomLeft, size: .compact, style: .pixel), stretch), ("pixel-large", PopupLayout(corner: .topLeft, size: .large, style: .pixel), stretch),
+                    ("top-compact", PopupLayout(corner: .bottomLeft, size: .compact, style: .onTop), stretch), ("top-large", PopupLayout(corner: .topLeft, size: .large, style: .onTop), stretch),
+                ]
+                for look in looks {
+                    store.set(look.layout.size != .regular, forKey: Prefs.keepReport)
+                    app.popups.apply(look.layout)
+                    app.showAlert(for: look.reminder, occurrence: Date())
+                    await pause(2)
+                    if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-\(look.name)") }
+                    if look.layout.size == .regular {
+                        store.set(true, forKey: Prefs.keepReport)
+                        await pause(1)
+                        if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-\(look.name)-report") }
+                    }
+                    app.popups.dismissAll()
+                    await pause(1)
                 }
-                await pause(2.5)
-                if let panel = app.popups.panel { save(panel, as: "\(mode)-alert") }
-                // With a report the buttons are there from the start, as when pointing at a card.
-                store.set(true, forKey: Prefs.keepReport)
-                await pause(1.5)
-                if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-report") }
                 store.removeObject(forKey: Prefs.keepReport)
-                app.popups.apply(PopupLayout(corner: .bottomLeft, size: .compact))
-                await pause(1.5)
-                if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-compact") }
-                app.popups.apply(PopupLayout(corner: .topLeft, size: .large))
-                await pause(1.5)
-                if let panel = app.popups.panel { save(panel, as: "\(mode)-alert-large") }
                 app.popups.apply(PopupLayout())
                 app.popups.dismissAll()
                 await pause(1)
@@ -434,7 +445,7 @@ struct SnapshotRunner {
         await savePage(TodayView(), 1_040, 980, as: "\(mode)-page-today")
         await savePage(ScheduleView(mode: .day), 1_000, 900, as: "\(mode)-page-day")
         await savePage(ScheduleView(mode: .month), 1_000, 760, as: "\(mode)-page-month")
-        await savePage(SettingsView(), 860, 2_300, as: "\(mode)-page-settings")
+        await savePage(SettingsView(), 860, 2_500, as: "\(mode)-page-settings")
         let reminders = app.reminderStore.allReminders(), now = Date()
         let today = OccurrenceBuilder.occurrences(on: now, reminders: reminders, logs: [])
         let status = FriendStatus(now: now, awake: now, quietHours: .disabled, keepsReport: false)

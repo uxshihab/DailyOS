@@ -131,6 +131,7 @@ final class AppModel {
         widgets = WidgetBridge(app: self)
         popups.shouldWait = { [weak self] late in self?.shouldPopupWait(overdueBy: late) ?? false }
         popups.onDue = { [weak self] items in self?.popUp(items) }
+        popups.onShow = { [weak self] card in if let sound = card.sound { self?.play(sound) } }
         popupHost.app = self
     }
 
@@ -578,7 +579,7 @@ final class AppModel {
             return
         }
         let sound = defaults.bool(forKey: Prefs.soundsEnabled)
-            ? (ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .system) : nil
+            ? (ReminderSound.saved(defaults.string(forKey: Prefs.defaultSound)) ?? .system) : nil
         Task {
             await notifications.scheduleCatchUpSummary(title: text.title, body: text.body,
                                                        after: SmartTimingSettings.catchUpDelay, sound: sound)
@@ -641,29 +642,28 @@ final class AppModel {
     private func popUp(_ items: [PopupItem]) {
         // Due during a hold: the catch-up afterwards covers it.
         guard holdReason == nil, !isPaused, defaults.bool(forKey: Prefs.notificationsEnabled) else { return }
-        var sound: ReminderSound?
+        var cards: [PopupCard] = []
         for item in items {
             if item.identifier.hasPrefix(Self.weeklyPrefix) {
                 defaults.set(Date(), forKey: Prefs.lastWeeklySummary)
-                guard let card = weeklyCard() else { continue }
+                guard var card = weeklyCard() else { continue }
                 if !usesPopups {
                     Task { await notifications.showWeeklySummary(title: card.title, body: card.body,
                                                                  sound: defaults.bool(forKey: Prefs.soundsEnabled) ? defaultSound : nil) }
-                } else if popups.present(card) {
-                    sound = sound ?? defaultSound
+                } else {
+                    card.sound = defaultSound
+                    cards.append(card)
                 }
             } else if let id = item.reminderID {
                 guard let reminder = reminderStore.reminder(with: id), reminder.isEnabled,
                       !offToday.contains(reminder.friend), !isResolved(reminder, occurrence: item.occurrence) else { continue }
-                if popups.present(card(for: reminder, occurrence: item.occurrence)) { sound = sound ?? reminder.sound }
+                cards.append(card(for: reminder, occurrence: item.occurrence))
             } else {
-                let card = PopupCard(occurrence: item.occurrence, title: item.title, body: item.body,
-                                     category: .mentalWellness, animation: animation(defaultAnimation))
-                if popups.present(card) { sound = sound ?? defaultSound }
+                cards.append(PopupCard(occurrence: item.occurrence, title: item.title, body: item.body,
+                                       category: .mentalWellness, animation: animation(defaultAnimation), sound: defaultSound))
             }
         }
-        // One sound, however many arrive together.
-        if let sound { play(sound) }
+        for card in cards.inTurn { popups.present(card) }
         menuBar?.refresh()
         // Tops up the rolling plan, which holds a limited number of reminders.
         scheduleNotificationRefresh()
@@ -673,11 +673,11 @@ final class AppModel {
         PopupCard(reminderID: reminder.uuid, occurrence: occurrence, title: reminder.title,
                   body: reminder.notificationBody, category: reminder.category,
                   snoozeMinutes: reminder.snoozeMinutes, animation: animation(reminder.animation),
-                  waitsForAnswer: reminder.waitsForAnswer)
+                  waitsForAnswer: reminder.waitsForAnswer, sound: reminder.sound)
     }
 
     private var defaultSound: ReminderSound {
-        ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .system
+        ReminderSound.saved(defaults.string(forKey: Prefs.defaultSound)) ?? .system
     }
 
     private var defaultAnimation: AlertAnimation {
@@ -697,7 +697,7 @@ final class AppModel {
 
     /// Pops up a reminder now.
     func showAlert(for reminder: Reminder, occurrence: Date) {
-        if popups.present(card(for: reminder, occurrence: occurrence)) { play(reminder.sound) }
+        popups.present(card(for: reminder, occurrence: occurrence))
     }
 
     /// Calls a reminder's card up now, just to see it.
@@ -705,13 +705,13 @@ final class AppModel {
         popups.dismiss { $0.isPreview }
         var sample = self.card(for: reminder, occurrence: Date())
         sample.isPreview = true
-        if popups.present(sample) { play(reminder.sound) }
+        popups.present(sample)
     }
 
-    /// Moves popups after a change in Settings, with a sample to show where they went.
+    /// Changes what's on screen after a change in Settings, with a sample to show it.
     func popupLayoutChanged() {
         popups.apply(Prefs.popupLayout(from: defaults))
-        if popups.cards.isEmpty { previewPopup(quietly: true) }
+        if popups.shown?.isPreview ?? true { previewPopup(quietly: true) }
     }
 
     /// Pops up a sample, from Settings and the welcome.
@@ -719,9 +719,9 @@ final class AppModel {
         let card = PopupCard(occurrence: Date(), title: String(localized: "Drink a glass of water"),
                              body: keepsReport ? String(localized: "Reminders look like this. Answer, or let them go.")
                                  : String(localized: "Reminders look like this. They leave by themselves."),
-                             category: .hydration, animation: animation(style ?? defaultAnimation), isPreview: true)
+                             category: .hydration, animation: animation(style ?? defaultAnimation), isPreview: true,
+                             sound: quietly ? nil : baseDraft(category: .hydration).sound)
         popups.present(card)
-        if !quietly { play(baseDraft(category: .hydration).sound) }
     }
 
     func answer(_ card: PopupCard, _ answer: PopupAnswer) {
@@ -746,7 +746,7 @@ final class AppModel {
         let fallback = ReminderCategory(rawValue: defaults.string(forKey: Prefs.defaultCategory) ?? "") ?? .hydration
         return ReminderDraft(category: category ?? fallback, day: day,
                              snoozeMinutes: max(defaults.integer(forKey: Prefs.defaultSnooze), 1),
-                             sound: ReminderSound(rawValue: defaults.string(forKey: Prefs.defaultSound) ?? "") ?? .glass,
+                             sound: ReminderSound.saved(defaults.string(forKey: Prefs.defaultSound)) ?? .glass,
                              alertAnimation: AlertAnimation(rawValue: defaults.string(forKey: Prefs.defaultAnimation) ?? "") ?? .gentle)
     }
 

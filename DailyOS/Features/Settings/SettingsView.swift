@@ -138,7 +138,7 @@ struct SettingsView: View {
                     ForEach(ReminderSound.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 Button {
-                    SoundService.shared.play(ReminderSound(rawValue: defaultSound) ?? .system, volume: soundVolume)
+                    SoundService.shared.play(ReminderSound.saved(defaultSound) ?? .system, volume: soundVolume)
                 } label: { Image(systemName: "play.circle") }
                 .buttonStyle(.icon)
                 .help("Preview sound")
@@ -258,6 +258,47 @@ struct SettingsView: View {
     }
 }
 
+/// One of a few large boxes to choose from.
+private struct ChoiceBox<Content: View>: View {
+    let isOn: Bool
+    let padding: CGFloat
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        Button(action: action) {
+            content
+                .padding(padding)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(shape.fill(isOn ? Color.dsSoft() : Color.dsSubtleFill))
+                .overlay(shape.strokeBorder(isOn ? Color.dsInk : Color.dsCardBorder, lineWidth: isOn ? 2 : 1))
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// A reminder card, made as small as its space. It's a picture: its buttons can't be pressed or read aloud.
+private struct CardPicture: View {
+    let style: CardStyle
+
+    var body: some View {
+        GeometryReader { space in
+            let card = PopupCard(occurrence: .now, title: String(localized: "Drink a glass of water"), body: String(localized: "Small sips add up."),
+                                 category: .hydration, animation: .none, isPreview: true)
+            ReminderPopupCard(card: card, style: style, isPicture: true)
+                .fixedSize()
+                .scaleEffect(min(space.size.width / 412, space.size.height / 246))
+                .frame(width: space.size.width, height: space.size.height)
+        }
+        .frame(height: 122)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// How reminders reach you: Dayglim's own popup, or macOS notifications and their permission.
 private struct NotificationSettingsSection: View {
     @ObservedObject var notifications: NotificationService
@@ -267,6 +308,7 @@ private struct NotificationSettingsSection: View {
     @Environment(AppModel.self) private var app
     @AppStorage(Prefs.popupCorner) private var popupCorner = PopupCorner.topRight.rawValue
     @AppStorage(Prefs.popupSize) private var popupSize = PopupSize.regular.rawValue
+    @AppStorage(Prefs.popupStyle) private var popupStyle = CardStyle.scene.rawValue
     @AppStorage(Prefs.keepReport) private var keepsReport = false
     @AppStorage(Prefs.cardSeconds) private var cardSeconds = 5
 
@@ -321,26 +363,33 @@ private struct NotificationSettingsSection: View {
     /// One of the two ways reminders can behave.
     private func way(_ report: Bool, _ title: String, _ detail: String) -> some View {
         let isOn = keepsReport == report
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return Button {
+        return ChoiceBox(isOn: isOn, padding: 14) {
             keepsReport = report
             app.scheduleNotificationRefresh()
             app.menuBar?.refresh()
-        } label: {
+        } content: {
             VStack(alignment: .leading, spacing: 7) {
                 Label(title, systemImage: isOn ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(isOn ? Color.dsInk : Color.primary)
                 Text(detail).font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.leading)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(shape.fill(isOn ? Color.dsSoft() : Color.dsSubtleFill))
-            .overlay(shape.strokeBorder(isOn ? Color.dsInk : Color.dsCardBorder, lineWidth: isOn ? 2 : 1))
-            .contentShape(shape)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// One of the looks a card can have, as a small copy of the real thing. Choosing it shows a sample.
+    private func design(_ style: CardStyle) -> some View {
+        let isOn = popupStyle == style.rawValue
+        return ChoiceBox(isOn: isOn, padding: 11) {
+            popupStyle = style.rawValue
+        } content: {
+            VStack(alignment: .leading, spacing: 8) {
+                CardPicture(style: style)
+                Label(style.title, systemImage: isOn ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(isOn ? Color.dsInk : Color.primary)
+            }
+        }
     }
 
     private var stayChoices: [Int] { Set(CardStay.options + [cardSeconds]).sorted() }
@@ -353,6 +402,14 @@ private struct NotificationSettingsSection: View {
                 Text("The card stays for")
                 Text("Point at it and it waits. A reminder can also be set to wait until you answer.")
             }
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Card design")
+                HStack(alignment: .top, spacing: DS.Spacing.m) {
+                    ForEach(CardStyle.allCases) { design($0) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 4)
             Picker("Position", selection: $popupCorner) {
                 ForEach(PopupCorner.allCases) { Text($0.title).tag($0.rawValue) }
             }
@@ -364,6 +421,7 @@ private struct NotificationSettingsSection: View {
         .disabled(!notificationsEnabled)
         .onChange(of: popupCorner) { _, _ in app.popupLayoutChanged() }
         .onChange(of: popupSize) { _, _ in app.popupLayoutChanged() }
+        .onChange(of: popupStyle) { _, _ in app.popupLayoutChanged() }
     }
 
     @ViewBuilder private var systemOptions: some View {

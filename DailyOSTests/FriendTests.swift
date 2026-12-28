@@ -81,17 +81,45 @@ final class FriendTests: XCTestCase {
     }
 
     /// Without a display server to click in, time is passed by hand.
-    func testACardGoesWhenItsTimeIsUp() {
+    func testCardsDueTogetherComeOneByOne() {
         let center = ReminderPopupCenter { _ in AnyView(EmptyView()) }
-        center.present(PopupCard(reminderID: UUID(), occurrence: now, title: "Goes", body: "", category: .hydration))
-        center.present(PopupCard(reminderID: UUID(), occurrence: now, title: "Waits", body: "", category: .hydration, waitsForAnswer: true))
+        var sounds: [String] = []
+        center.onShow = { sounds.append($0.title) }
         let seconds = CardStay.seconds(UserDefaults.standard.integer(forKey: Prefs.cardSeconds))
+        func named(_ title: String, waits: Bool = false) -> PopupCard {
+            PopupCard(reminderID: UUID(), occurrence: now, title: title, body: "", category: .hydration, waitsForAnswer: waits)
+        }
+        for title in ["First", "Second"] { center.present(named(title)) }
+        center.present(named("Medicine", waits: true))
+        XCTAssertEqual(center.cards.count, 3)
+        XCTAssertEqual(center.shown?.title, "First")
         center.pass(seconds * 0.5)
-        XCTAssertEqual(center.cards.count, 2)
-        XCTAssertEqual(center.dots.values.first, 3)
+        XCTAssertEqual(center.shown.flatMap { center.dots[$0.id] }, 3)
         center.pass(seconds)
-        XCTAssertEqual(center.cards.map(\.title), ["Waits"])
+        XCTAssertNil(center.shown, "a moment between two cards")
+        center.pass(0.1)
+        XCTAssertNil(center.shown)
+        center.pass(ReminderPopupCenter.pauseBetween)
+        XCTAssertEqual(center.shown?.title, "Second")
+        center.pass(seconds * 2)
+        center.pass(1)
+        XCTAssertEqual(center.shown?.title, "Medicine")
+        center.pass(seconds * 20)
+        XCTAssertEqual(center.shown?.title, "Medicine", "it waits for its answer")
+
+        // It lets another one go first, and comes back without a second sound.
+        center.present(named("Third"))
+        center.pass(0.1)
+        XCTAssertNil(center.shown)
+        center.pass(1)
+        XCTAssertEqual(center.shown?.title, "Third")
+        center.pass(seconds * 2)
+        center.pass(1)
+        XCTAssertEqual(center.shown?.title, "Medicine")
+        XCTAssertEqual(sounds, ["First", "Second", "Medicine", "Third"])
         center.dismissAll()
+        XCTAssertNil(center.shown)
+        XCTAssertTrue(center.cards.isEmpty)
     }
 
     func testAnOlderBackupDoesNotKnowAboutWaiting() throws {

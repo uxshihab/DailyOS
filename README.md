@@ -110,8 +110,7 @@ already done, skipped or snoozed (`Services/NotificationPlanner.swift`). It re-p
 launch, when a reminder changes, when a new day starts, on wake and when the app becomes
 active. Turn on **Launch at login** so the window keeps rolling forward.
 
-New Water reminders sound like drops of water, a file in the app made by
-`scripts/make-water-drops.py`. The other sounds are the built-in macOS alert sounds. They are copied into the app's sandboxed
+Sounds are the built-in macOS alert sounds; new Water reminders come with Bottle. They are copied into the app's sandboxed
 `Library/Sounds` folder so notifications can play them. If a copy fails, the system default
 sound is used.
 

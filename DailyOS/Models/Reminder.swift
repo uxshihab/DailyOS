@@ -69,7 +69,7 @@ final class Reminder {
     }
 
     var sound: ReminderSound {
-        get { ReminderSound(rawValue: soundRaw) ?? .system }
+        get { .saved(soundRaw) ?? .system }
         set { soundRaw = newValue.rawValue }
     }
 

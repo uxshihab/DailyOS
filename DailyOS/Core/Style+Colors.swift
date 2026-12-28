@@ -49,13 +49,18 @@ extension PopupCorner {
 extension PopupSize {
     struct Metrics {
         var width, picture, title, body, padding, spacing, control, radius: CGFloat
+        /// One square of a card in square pixels, and a size at which its font has whole ones.
+        var pixel, pixelTitle: CGFloat
+        /// How far a friend sitting on the card reaches above it. Their feet are in front of the edge.
+        var headroom: CGFloat { picture * 0.905 }
+        var friendInset: CGFloat { radius * 0.7 }
     }
 
     var metrics: Metrics {
         switch self {
-        case .compact: Metrics(width: 330, picture: 90, title: 14, body: 12, padding: 13, spacing: 12, control: 32, radius: 16)
-        case .regular: Metrics(width: 400, picture: 120, title: 16, body: 13, padding: 16, spacing: 16, control: AppButtonStyle.standardHeight, radius: 20)
-        case .large: Metrics(width: 470, picture: 156, title: 19, body: 15, padding: 20, spacing: 20, control: 40, radius: 24)
+        case .compact: Metrics(width: 330, picture: 90, title: 14, body: 12, padding: 13, spacing: 12, control: 32, radius: 16, pixel: 4, pixelTitle: 22.4)
+        case .regular: Metrics(width: 400, picture: 120, title: 16, body: 13, padding: 16, spacing: 16, control: AppButtonStyle.standardHeight, radius: 20, pixel: 5, pixelTitle: 28)
+        case .large: Metrics(width: 470, picture: 156, title: 19, body: 15, padding: 20, spacing: 20, control: 40, radius: 24, pixel: 6, pixelTitle: 37.4)
         }
     }
 }
