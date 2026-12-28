@@ -1,14 +1,7 @@
 ## What's new
-- **DailyOS is now called Dayglim.** A new name and a new icon, and all your reminders, habits and settings come along. On a Mac, drag Dayglim to Applications, open it, and move the old DailyOS to the Trash
-- **Reminders leave by themselves.** A card comes up, a small pixel friend acts it out, and five seconds later it's gone. You don't have to press anything. Point at a card and it waits, with Done and Later
-- **Keep a report only if you want one.** Ticks, streaks, the weekly summary and the Report page are now a choice in Settings → Reminders. If you've been ticking reminders off, it stays on for you. A reminder you didn't answer is left blank, never "missed"
-- **Wait until I answer**, for medicine and the like: a switch on each reminder that keeps its card on screen
-- **Water sounds like water.** New Water reminders come with three soft drops. For one you already have, open it and choose Water Drops under Sound
-- **A new Today**, with a landscape that follows the day, six friends you can give the day off, and the whole day on one ribbon
-- **A new panel** in the menu bar or tray, showing who comes next, with quiet for 30 minutes, an hour or the rest of the day
-- **Reminders, Schedule and guided breaks** redrawn to match
-- **New buttons.** The main one is sun yellow everywhere, in light and dark mode
-- **It's on Windows too**, with the same friends, reminders and settings as on the Mac
+- **One reminder at a time.** When several are due together, their cards come one after the other, each with its own sound. One that waits for your answer, such as medicine, lets the others go first and then comes back
+- **Three card designs.** Choose under Settings → Reminders → Card design: a small scene, all pixel, or a friend sitting on top of the card
+- **Water has the Bottle sound.** The water drops are gone, and reminders that had them play Bottle
 
 ## Install
 **Mac** (macOS 14 Sonoma or later, Apple silicon or Intel)

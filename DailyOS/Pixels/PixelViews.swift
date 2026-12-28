@@ -37,10 +37,12 @@ struct PixelPicture: View {
 enum FriendImages {
     private static var icons: [Friend: CGImage] = [:]
     private static var scenes: [Friend: CGImage] = [:]
+    private static var alone: [Friend: CGImage] = [:]
     private static var banners: [Friend: CGImage] = [:]
 
     static func icon(_ friend: Friend) -> CGImage? { keep(&icons, friend) { FriendScene.icon($0) } }
     static func scene(_ friend: Friend) -> CGImage? { keep(&scenes, friend) { FriendScene.draw($0, at: nil) } }
+    static func alone(_ friend: Friend) -> CGImage? { keep(&alone, friend) { FriendScene.draw($0, at: nil, alone: true) } }
     static func banner(_ friend: Friend) -> CGImage? { keep(&banners, friend) { FriendScene.banner($0) } }
 
     private static func keep(_ kept: inout [Friend: CGImage], _ friend: Friend, _ draw: (Friend) -> PixelArt) -> CGImage? {
@@ -75,19 +77,69 @@ struct FriendTile: View {
     }
 }
 
-/// A friend in their landscape, acting the reminder out since `start`, or standing still.
+/// A friend in their landscape or without it, acting the reminder out since `start`, or standing still.
 struct FriendPicture: View {
     let friend: Friend
     var start: Date?
+    var alone = false
 
     var body: some View {
         if let start {
             TimelineView(.animation(minimumInterval: 1 / 12)) { context in
-                PixelPicture(image: FriendScene.draw(friend, at: max(context.date.timeIntervalSince(start), 0)).image)
+                PixelPicture(image: FriendScene.draw(friend, at: max(context.date.timeIntervalSince(start), 0), alone: alone).image)
             }
         } else {
-            PixelPicture(image: FriendImages.scene(friend))
+            PixelPicture(image: alone ? FriendImages.alone(friend) : FriendImages.scene(friend))
         }
+    }
+}
+
+/// A box with stepped corners, as if it were drawn in large square pixels.
+struct PixelBox: Shape {
+    /// One square, and how many of them a corner has.
+    var pixel: CGFloat = 4
+    var steps = 2
+
+    func path(in rect: CGRect) -> Path {
+        var corner = [CGPoint(x: rect.maxX - CGFloat(steps) * pixel, y: rect.minY)]
+        for k in 1...steps {
+            let y = rect.minY + CGFloat(k) * pixel
+            corner.append(CGPoint(x: rect.maxX - CGFloat(steps - k + 1) * pixel, y: y))
+            corner.append(CGPoint(x: rect.maxX - CGFloat(steps - k) * pixel, y: y))
+        }
+        // The top right corner, and its mirror images around the box.
+        func acrossX(_ p: CGPoint) -> CGPoint { CGPoint(x: rect.minX + rect.maxX - p.x, y: p.y) }
+        func acrossY(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x, y: rect.minY + rect.maxY - p.y) }
+        var path = Path()
+        path.addLines(corner + corner.reversed().map(acrossY) + corner.map { acrossX(acrossY($0)) } + corner.reversed().map(acrossX))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// The font made of square pixels. It has the letters of English and its neighbours, and no Bangla.
+enum PixelFont {
+    /// `nil` if the file in the app couldn't be used.
+    static let name: String? = {
+        let name = "Jersey10-Regular"
+        guard let file = Bundle.main.url(forResource: name, withExtension: "ttf") else { return nil }
+        CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+        return NSFont(name: name, size: 12) == nil ? nil : name
+    }()
+
+    static func canWrite(_ text: String) -> Bool {
+        text.unicodeScalars.allSatisfy { letter in
+            switch letter.value {
+            case 0x20...0x7E, 0xBF...0x107, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026: true
+            default: false
+            }
+        }
+    }
+
+    /// The pixel font, if it has all of the text's letters.
+    static func font(for text: String, size: CGFloat, otherwise other: Font) -> Font {
+        guard let name, canWrite(text) else { return other }
+        return .custom(name, fixedSize: size)
     }
 }
 

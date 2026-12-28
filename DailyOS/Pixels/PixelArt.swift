@@ -118,6 +118,14 @@ final class PixelArt {
         let y = baseY + top
         guard x >= 0, y >= 0, x < width, y < height else { return }
         let i = (y * width + x) * 4
+        if alpha < 1, data[i + 3] == 0 {
+            // On nothing.
+            data[i] = Self.level(r)
+            data[i + 1] = Self.level(g)
+            data[i + 2] = Self.level(b)
+            data[i + 3] = Self.level(alpha * 255)
+            return
+        }
         if alpha == 1 {
             data[i] = UInt8(r)
             data[i + 1] = UInt8(g)

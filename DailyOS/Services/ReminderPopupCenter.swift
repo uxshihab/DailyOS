@@ -7,14 +7,19 @@ import SwiftUI
 @MainActor
 @Observable
 final class ReminderPopupCenter {
+    /// Every card there is. One is on screen at a time, and the others wait here for their turn.
     private(set) var cards: [PopupCard] = []
-    /// Which corner cards float in, and how big they are.
+    /// The card on screen.
+    private(set) var shown: PopupCard?
+    /// Which corner cards float in, how big they are and how they look.
     private(set) var layout = Prefs.popupLayout()
     /// The next reminder to pop up, for Settings.
     private(set) var nextReminder: PopupItem?
 
     /// Called with reminders that have just come due.
     @ObservationIgnored var onDue: (([PopupItem]) -> Void)?
+    /// Called with a card when it shows for the first time.
+    @ObservationIgnored var onShow: ((PopupCard) -> Void)?
     /// Asked, with how late the earliest one is, before anything due pops up.
     @ObservationIgnored var shouldWait: ((TimeInterval) -> Bool)?
     @ObservationIgnored private(set) var panel: NSPanel?
@@ -24,7 +29,7 @@ final class ReminderPopupCenter {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var fitTask: Task<Void, Never>?
     @ObservationIgnored private var activity: NSObjectProtocol?
-    /// Someone is pointing at the cards or using a menu, so they stay, and show their buttons.
+    /// Someone is pointing at the card or using its menu, so it stays, and shows its buttons.
     private(set) var isHeld = false
     /// How many of its five dots each card has left.
     private(set) var dots: [UUID: Int] = [:]
@@ -35,13 +40,18 @@ final class ReminderPopupCenter {
     @ObservationIgnored private var isMenuOpen = false
     /// Where the pointer was when a card came. Resting there doesn't hold the card; moving over it does.
     @ObservationIgnored private var restingPointer: NSPoint?
-    /// Height of the settled cards with their margins; `nil` while they move.
+    /// Height of the settled card with its margins; `nil` while it moves.
     @ObservationIgnored private var settledHeight: CGFloat?
     /// Out of sight during a presentation or in full screen; cards come back afterwards.
     @ObservationIgnored private var isSuspended = false
 
+    /// Seconds until the next card, once one has gone.
+    @ObservationIgnored private var gap: TimeInterval = 0
+
     /// Long enough for the slowest entrance or exit to finish.
     private static let settleTime: Duration = .seconds(0.7)
+    /// Between two cards, so they come one after the other, and a second click doesn't answer the next one.
+    static let pauseBetween: TimeInterval = 0.8
 
     init(makeContent: @escaping (ReminderPopupCenter) -> AnyView) {
         self.makeContent = makeContent
@@ -132,21 +142,50 @@ final class ReminderPopupCenter {
 
     // MARK: Cards
 
-    /// Shows a card, and returns whether it's new on screen.
+    /// Takes in a card, which shows now or when its turn comes. Returns whether it's a new one.
     @discardableResult
     func present(_ card: PopupCard) -> Bool {
-        var updated = cards
-        guard updated.present(card) else { return false }
-        startStay(of: card)
-        openPanel()
+        guard cards.present(card) else { return false }
+        // Nothing else is there, or it takes the place of its own older time.
+        let isReplacing = shown.map { old in !cards.contains { $0.id == old.id } } ?? false
+        if cards.count == 1 || isReplacing { show(card) }
+        startTicking()
+        return true
+    }
+
+    private func show(_ card: PopupCard) {
+        gap = 0
+        // What the last card used stays until now, as it could still be seen leaving.
+        stays = stays.filter { id, _ in cards.contains { $0.id == id } }
+        dots = dots.filter { stays[$0.key] != nil }
+        if isHeld { isHeld = false }
+        let isNew = stays[card.id] == nil
+        if isNew {
+            let seconds = CardStay.seconds(UserDefaults.standard.integer(forKey: Prefs.cardSeconds))
+            stays[card.id] = Stay(since: Date(), left: seconds, whole: seconds)
+            if card.leavesByItself { dots[card.id] = 5 }
+        } else {
+            stays[card.id]?.since = Date()
+        }
+        restingPointer = NSEvent.mouseLocation
+        openPanel(for: card)
         // The panel is already on screen, so the card's entrance is animated.
-        withAnimation(card.animation.animation(reduceMotion: reduceMotion)) { cards = updated }
+        withAnimation(card.animation.animation(reduceMotion: reduceMotion)) { shown = card }
         fitSoon()
+        guard isNew else { return }
+        onShow?(card)
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
             .announcement: "\(card.title). \(card.body)",
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
-        return true
+    }
+
+    /// Takes the card off the screen. If others wait, the next one comes after a moment.
+    private func clear() {
+        guard let card = shown else { return }
+        gap = Self.pauseBetween
+        withAnimation(card.animation.animation(reduceMotion: reduceMotion)) { shown = nil }
+        fitSoon()
     }
 
     func dismiss(_ card: PopupCard) {
@@ -158,19 +197,16 @@ final class ReminderPopupCenter {
     }
 
     func dismiss(where matches: (PopupCard) -> Bool) {
-        guard let leaving = cards.first(where: matches) else { return }
-        withAnimation(leaving.animation.animation(reduceMotion: reduceMotion)) { cards.removeAll(where: matches) }
-        let left = Set(cards.map(\.id))
-        stays = stays.filter { left.contains($0.key) }
-        dots = dots.filter { left.contains($0.key) }
-        if cards.isEmpty { stopStaying() }
-        fitSoon()
+        guard cards.contains(where: matches) else { return }
+        cards.removeAll(where: matches)
+        if let shown, !cards.contains(where: { $0.id == shown.id }) { clear() }
+        if cards.isEmpty { stopTicking() }
     }
 
     // MARK: Time on screen
 
     private struct Stay {
-        let since: Date
+        var since: Date
         var left: TimeInterval
         let whole: TimeInterval
     }
@@ -178,11 +214,7 @@ final class ReminderPopupCenter {
     /// When a card came up, which tells how far its friend is with acting it out.
     func since(_ card: PopupCard) -> Date { stays[card.id]?.since ?? Date() }
 
-    private func startStay(of card: PopupCard) {
-        let seconds = CardStay.seconds(UserDefaults.standard.integer(forKey: Prefs.cardSeconds))
-        stays[card.id] = Stay(since: Date(), left: seconds, whole: seconds)
-        if card.leavesByItself { dots[card.id] = 5 }
-        restingPointer = NSEvent.mouseLocation
+    private func startTicking() {
         guard stayTimer == nil else { return }
         lastTick = Date()
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -201,13 +233,12 @@ final class ReminderPopupCenter {
         ]
     }
 
-    private func stopStaying() {
+    private func stopTicking() {
         stayTimer?.invalidate()
         stayTimer = nil
         menuObservers.forEach { NotificationCenter.default.removeObserver($0) }
         menuObservers = []
         isMenuOpen = false
-        if isHeld { isHeld = false }
     }
 
     private func tick() {
@@ -217,26 +248,31 @@ final class ReminderPopupCenter {
         lastTick = now
         guard !isSuspended else { return }
         let held = isMenuOpen && isHeld || isPointedAt
-        if isHeld != held { withAnimation(.easeOut(duration: 0.15)) { isHeld = held } }
+        if shown != nil, isHeld != held { withAnimation(.easeOut(duration: 0.15)) { isHeld = held } }
         pass(passed)
     }
 
-    /// Uses up the time of the cards on screen, and lets go of those that have none left.
+    /// Uses up the time of the card on screen, lets go of it when it has none left, and brings the next one.
     func pass(_ seconds: TimeInterval) {
-        guard !isHeld, !isSuspended else { return }
-        var leaving: Set<UUID> = []
-        for card in cards.prefix([PopupCard].maxVisible) where card.leavesByItself {
-            guard var stay = stays[card.id] else { continue }
-            stay.left -= seconds
-            stays[card.id] = stay
-            let count = max(Int((stay.left / stay.whole * 5).rounded(.up)), 0)
-            if stay.left <= 0 { leaving.insert(card.id) } else if dots[card.id] != count { dots[card.id] = count }
+        guard !isSuspended, let next = cards.inTurn.first else { return }
+        guard let card = shown else {
+            gap -= seconds
+            if gap <= 0 { show(next) }
+            return
         }
-        if !leaving.isEmpty { dismiss { leaving.contains($0.id) } }
+        guard !isHeld else { return }
+        // It waits for an answer, or isn't the sample that was asked for: it lets the other one go first, and comes back.
+        guard card.id == next.id else { return clear() }
+        guard card.leavesByItself, var stay = stays[card.id] else { return }
+        stay.left -= seconds
+        stays[card.id] = stay
+        let count = max(Int((stay.left / stay.whole * 5).rounded(.up)), 0)
+        if dots[card.id] != count { dots[card.id] = count }
+        if stay.left <= 0 { dismiss(card) }
     }
 
     private var isPointedAt: Bool {
-        guard let panel, panel.isVisible, let settledHeight else { return false }
+        guard let shown, let panel, panel.isVisible, let settledHeight else { return false }
         let pointer = NSEvent.mouseLocation
         if let resting = restingPointer {
             guard resting != pointer else { return false }
@@ -245,55 +281,61 @@ final class ReminderPopupCenter {
         let margin = layout.corner.margin
         let height = settledHeight - margin.top - margin.bottom
         let bottom = layout.corner.isTop ? panel.frame.maxY - margin.top - height : panel.frame.minY + margin.bottom
-        return NSRect(x: panel.frame.minX + margin.leading, y: bottom, width: width, height: height).contains(pointer)
+        let whole = NSRect(x: panel.frame.minX + margin.leading, y: bottom, width: width(for: shown), height: height)
+        guard layout.style == .onTop, shown.weekly == nil else { return whole.contains(pointer) }
+        // Above the card there's only the friend.
+        let metrics = layout.size.metrics
+        let friend = NSRect(x: whole.minX + metrics.friendInset, y: whole.maxY - metrics.headroom, width: metrics.picture, height: metrics.headroom)
+        return friend.contains(pointer) || NSRect(x: whole.minX, y: whole.minY, width: whole.width, height: height - metrics.headroom).contains(pointer)
     }
 
     func setSuspended(_ suspended: Bool) {
         guard isSuspended != suspended else { return }
         isSuspended = suspended
-        if suspended { panel?.orderOut(nil) } else if !cards.isEmpty { panel?.orderFrontRegardless() }
+        if suspended { panel?.orderOut(nil) } else if shown != nil { panel?.orderFrontRegardless() }
     }
 
     /// The weekly summary needs at least the regular width.
-    var width: CGFloat {
+    func width(for card: PopupCard?) -> CGFloat {
         let width = layout.size.metrics.width
-        return cards.contains { $0.weekly != nil } ? max(width, PopupSize.regular.metrics.width) : width
+        return card?.weekly != nil ? max(width, PopupSize.regular.metrics.width) : width
     }
 
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
-    /// Moves and resizes what's on screen after a change in Settings.
+    /// Moves, resizes and restyles what's on screen after a change in Settings.
     func apply(_ layout: PopupLayout) {
         guard self.layout != layout else { return }
         self.layout = layout
-        guard !cards.isEmpty else { return }
-        setHeight(CGFloat.greatestFiniteMagnitude)
+        guard let shown else { return }
+        setHeight(CGFloat.greatestFiniteMagnitude, for: shown)
         fitSoon()
     }
 
     // MARK: Panel
 
-    /// Opens the panel tall enough for a full stack, so nothing is clipped while cards move.
-    private func openPanel() {
+    /// Opens the panel as tall as the screen, so nothing is clipped while the card moves.
+    private func openPanel(for card: PopupCard) {
         let panel = panel ?? makePanel()
         self.panel = panel
-        if cards.isEmpty { screen = Self.activeScreen }
+        if shown == nil { screen = Self.activeScreen }
         settledHeight = nil
-        setHeight(CGFloat.greatestFiniteMagnitude)
+        setHeight(CGFloat.greatestFiniteMagnitude, for: card)
         if !isSuspended { panel.orderFrontRegardless() }
     }
 
-    /// Once cards have settled, trims the panel to them so it doesn't cover what's beneath.
+    /// Once the card has settled, trims the panel to it so it doesn't cover what's beneath.
     private func fitSoon() {
         fitTask?.cancel()
         fitTask = Task { [weak self] in
             try? await Task.sleep(for: Self.settleTime)
             guard !Task.isCancelled, let self else { return }
-            if cards.isEmpty {
+            if shown == nil {
                 panel?.orderOut(nil)
+                if isHeld { isHeld = false }
             } else if let hosting {
                 let height = hosting.fittingSize.height
-                setHeight(height)
+                setHeight(height, for: shown)
                 settledHeight = height
             }
         }
@@ -306,12 +348,12 @@ final class ReminderPopupCenter {
         NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
     }
 
-    private func setHeight(_ height: CGFloat) {
+    private func setHeight(_ height: CGFloat, for card: PopupCard?) {
         // A display can be unplugged while a card is up.
         guard let panel, let area = (screen.flatMap { NSScreen.screens.contains($0) ? $0 : nil } ?? Self.activeScreen)?.visibleFrame
         else { return }
         let margin = layout.corner.margin
-        let size = CGSize(width: width + margin.leading + margin.trailing, height: height)
+        let size = CGSize(width: width(for: card) + margin.leading + margin.trailing, height: height)
         panel.setFrame(layout.corner.frame(for: size, in: area), display: true)
     }
 

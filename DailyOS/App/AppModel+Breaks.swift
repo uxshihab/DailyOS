@@ -141,7 +141,10 @@ extension AppModel {
         guard let session = breakSession, !session.isFinished else { return }
         breakTask?.cancel()
         closeBreak()
-        if !session.card.isPreview, !isPaused { popups.present(session.card) }
+        guard !session.card.isPreview, !isPaused else { return }
+        var card = session.card
+        card.sound = nil
+        popups.present(card)
     }
 
     private func closeBreak() {

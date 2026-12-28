@@ -41,6 +41,17 @@ final class PixelTests: XCTestCase {
         }
     }
 
+    func testAFriendCanStandWithoutTheirLandscape() {
+        for friend in Friend.allCases {
+            let alone = FriendScene.draw(friend, at: 2.3, alone: true), scene = FriendScene.draw(friend, at: 2.3)
+            XCTAssertEqual([alone.width, alone.height, Int(alone.data[3])], [FriendScene.width, FriendScene.aloneHeight, 0], friend.name)
+            let solid = stride(from: 0, to: alone.data.count, by: 4).filter { alone.data[$0 + 3] == 255 }
+            XCTAssertGreaterThan(solid.count, 2_000, friend.name)
+            XCTAssertTrue(solid.allSatisfy { alone.data[$0..<$0 + 3] == scene.data[$0..<$0 + 3] }, friend.name)
+            XCTAssertNotNil(alone.image)
+        }
+    }
+
     func testAViewIsWholeAndMovesEvenWithMoreSky() {
         for view in DayView.allCases {
             let tall = view.draw(6.5, sky: 40)

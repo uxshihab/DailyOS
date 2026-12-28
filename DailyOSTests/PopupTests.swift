@@ -83,6 +83,14 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(cards.count, 3)
     }
 
+    func testCardsTakeTurns() {
+        func named(_ title: String, waits: Bool = false, preview: Bool = false, weekly: WeeklySummary? = nil) -> PopupCard {
+            PopupCard(reminderID: UUID(), occurrence: start, title: title, body: "", category: .hydration, isPreview: preview, waitsForAnswer: waits, weekly: weekly)
+        }
+        let cards = [named("Medicine", waits: true), named("Water"), named("Eyes"), named("Sample", preview: true)]
+        XCTAssertEqual(cards.inTurn.map(\.title), ["Sample", "Water", "Eyes", "Medicine"])
+    }
+
     func testPopupsAreTheDefault() {
         let store = UserDefaults(suiteName: "PopupTests")!
         store.removePersistentDomain(forName: "PopupTests")
@@ -112,6 +120,39 @@ final class PopupLayoutTests: XCTestCase {
         defer { store.removePersistentDomain(forName: "popup-layout-tests") }
         store.set("middle", forKey: Prefs.popupCorner)
         store.set("compact", forKey: Prefs.popupSize)
-        XCTAssertEqual(Prefs.popupLayout(from: store), PopupLayout(corner: .topRight, size: .compact))
+        store.set("oil painting", forKey: Prefs.popupStyle)
+        XCTAssertEqual(Prefs.popupLayout(from: store), PopupLayout(corner: .topRight, size: .compact, style: .scene))
+        store.set("onTop", forKey: Prefs.popupStyle)
+        XCTAssertEqual(Prefs.popupLayout(from: store).style, .onTop)
+    }
+
+    func testACardInPixelsCanBeRead() throws {
+        func light(_ color: Int) -> Double {
+            zip([16, 8, 0], [0.2126, 0.7152, 0.0722]).reduce(0) { sum, part in
+                let v = Double(color >> part.0 & 255) / 255
+                return sum + part.1 * (v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4))
+            }
+        }
+        func contrast(_ a: Int, _ b: Int) -> Double { (max(light(a), light(b)) + 0.05) / (min(light(a), light(b)) + 0.05) }
+        for friend in Friend.allCases {
+            for dark in [false, true] {
+                let paint = CardPaint.of(friend, dark: dark)
+                XCTAssertGreaterThan(contrast(paint.words, paint.fill), 7, friend.name)
+                XCTAssertGreaterThan(contrast(paint.quiet, paint.fill), 4.5, friend.name)
+                XCTAssertGreaterThan(contrast(paint.edge, paint.fill), 3, friend.name)
+            }
+        }
+        // The same colour as in the Windows app.
+        XCTAssertEqual(CardPaint.of(.water, dark: false), CardPaint(fill: 0x9CD2FF, edge: 0x14203D, drop: 0x0A1226, words: 0x14203D, quiet: 0x2A3C5C))
+        XCTAssertFalse(PixelFont.canWrite("পানি পান করুন") || PixelFont.canWrite("Tea ☕"))
+
+        // The font is in the app, and has every letter it's trusted with.
+        let font = try XCTUnwrap(NSFont(name: XCTUnwrap(PixelFont.name), size: 28))
+        let letters = (0x20...0x2030).compactMap { UnicodeScalar($0) }.filter { PixelFont.canWrite(String($0)) }
+        XCTAssertGreaterThan(letters.count, 160)
+        for letter in letters {
+            var characters = Array(String(letter).utf16), glyphs = [CGGlyph](repeating: 0, count: characters.count)
+            XCTAssertTrue(CTFontGetGlyphsForCharacters(font as CTFont, &characters, &glyphs, characters.count), "\(letter)")
+        }
     }
 }

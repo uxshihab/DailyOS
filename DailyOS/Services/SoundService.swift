@@ -29,10 +29,7 @@ final class SoundService {
     }
 
     func load(_ sound: ReminderSound) -> NSSound? {
-        if let file = sound.ownFile {
-            return Bundle.main.url(forResource: file, withExtension: "wav").flatMap { NSSound(contentsOf: $0, byReference: true) }
-        }
-        return sound.systemName.flatMap { NSSound(named: NSSound.Name($0)) }
+        sound.systemName.flatMap { NSSound(named: NSSound.Name($0)) }
     }
 
     func notificationSound(for sound: ReminderSound) -> UNNotificationSound? {
@@ -42,7 +39,6 @@ final class SoundService {
         case .system:
             return .default
         default:
-            if let file = sound.ownFile { return UNNotificationSound(named: UNNotificationSoundName("\(file).wav")) }
             guard let name = sound.systemName, installed.contains(name) else { return .default }
             return UNNotificationSound(named: UNNotificationSoundName("\(name).aiff"))
         }

@@ -39,13 +39,18 @@ enum FriendScene {
         return ((p < 1 ? p : 2 - p) * steps + 0.5).rounded(.down) / steps
     }
 
-    /// `t` seconds after they came up. `nil` draws them standing still.
-    static func draw(_ friend: Friend, at t: Double?) -> PixelArt {
-        let art = PixelArt(width, height)
-        let land = lands[friend.rawValue]
-        art.block(0, 0, width, height, land.sky)
-        for layer in land.layers {
-            for b in layer.blocks { art.block(b[0] * 8, b[1] * 8 - 4, b[2] * 8, b[3] * 8, layer.color) }
+    /// Of a friend without their landscape, who stands at the bottom edge.
+    static let aloneHeight = ground + 4
+
+    /// `t` seconds after they came up. `nil` draws them standing still. `alone` leaves out the landscape.
+    static func draw(_ friend: Friend, at t: Double?, alone: Bool = false) -> PixelArt {
+        let art = PixelArt(width, alone ? aloneHeight : height)
+        if !alone {
+            let land = lands[friend.rawValue]
+            art.block(0, 0, width, height, land.sky)
+            for layer in land.layers {
+                for b in layer.blocks { art.block(b[0] * 8, b[1] * 8 - 4, b[2] * 8, b[3] * 8, layer.color) }
+            }
         }
 
         let time = t ?? 1.4
@@ -109,7 +114,7 @@ enum FriendScene {
             glass(art, 84, 110 + drop, moves ? act.truncatingRemainder(dividingBy: 6) : 0, moves ? sway(act, 1.1, 2) : 0)
         case .meals: sandwich(art, 80, 122 + drop, moves ? act.truncatingRemainder(dividingBy: 5) : 0)
         case .calm: notebook(art, 38, 122 + drop, moves ? act.truncatingRemainder(dividingBy: 6) : 6)
-        case .sleep: snore(art, 84, 66 + drop, moves ? act : 0.9)
+        case .sleep: snore(art, 84, 66 + drop, moves ? act : 0.9, alone ? sprite.body : 0xFFFFFF)
         case .eyes, .stretch, .other: break
         }
         return art
@@ -146,14 +151,14 @@ enum FriendScene {
         }
     }
 
-    private static func snore(_ art: PixelArt, _ x: Int, _ y: Int, _ t: Double) {
+    private static func snore(_ art: PixelArt, _ x: Int, _ y: Int, _ t: Double, _ color: Int) {
         let letter: [(x: Int, y: Int, w: Int)] = [(0, 0, 12), (8, 4, 4), (4, 8, 4), (0, 12, 12)]
         for i in 0..<2 {
             let p = (t / 2.6 + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
             let alpha = p < 0.2 ? p * 5 : 1 - (p - 0.2) / 0.8
             let zx = x + Int(p * 12), zy = y - Int(p * 34)
             for part in letter {
-                for j in 0..<4 { for k in 0..<part.w { art.set(zx + part.x + k, zy + part.y + j, 0xFFFFFF, alpha) } }
+                for j in 0..<4 { for k in 0..<part.w { art.set(zx + part.x + k, zy + part.y + j, color, alpha) } }
             }
         }
     }

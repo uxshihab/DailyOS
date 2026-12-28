@@ -1,7 +1,7 @@
 import Foundation
 
 enum ReminderSound: String, CaseIterable, Identifiable, Codable {
-    case none, system, drops, glass, ping, pop, purr, tink, hero, submarine, funk, bottle, blow
+    case none, system, glass, ping, pop, purr, tink, hero, submarine, funk, bottle, blow
 
     var id: String { rawValue }
 
@@ -9,7 +9,6 @@ enum ReminderSound: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .none: String(localized: "None")
         case .system: String(localized: "System Default")
-        case .drops: String(localized: "Water Drops")
         default: systemName ?? rawValue.capitalized
         }
     }
@@ -17,7 +16,7 @@ enum ReminderSound: String, CaseIterable, Identifiable, Codable {
     /// Name of the matching file in /System/Library/Sounds (without extension).
     var systemName: String? {
         switch self {
-        case .none, .system, .drops: nil
+        case .none, .system: nil
         case .glass: "Glass"
         case .ping: "Ping"
         case .pop: "Pop"
@@ -31,8 +30,10 @@ enum ReminderSound: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// Name of the matching file in the app itself, for the sounds that are Dayglim's own.
-    var ownFile: String? { self == .drops ? "WaterDrops" : nil }
+    /// A sound as it was saved. Version 1.3.0 also had water drops, whose place Bottle took.
+    static func saved(_ raw: String?) -> ReminderSound? {
+        raw == "drops" ? .bottle : raw.flatMap(ReminderSound.init(rawValue:))
+    }
 }
 
 enum AlertAnimation: String, CaseIterable, Identifiable, Codable {
@@ -133,6 +134,7 @@ enum Prefs {
     static let reminderDelivery = "reminderDelivery"
     static let popupCorner = "popupCorner"
     static let popupSize = "popupSize"
+    static let popupStyle = "popupStyle"
     static let inAppAlerts = "inAppAlerts"
     static let soundsEnabled = "soundsEnabled"
     static let defaultSound = "defaultSound"
@@ -202,6 +204,7 @@ enum Prefs {
             reminderDelivery: ReminderDelivery.popup.rawValue,
             popupCorner: PopupCorner.topRight.rawValue,
             popupSize: PopupSize.regular.rawValue,
+            popupStyle: CardStyle.scene.rawValue,
             inAppAlerts: true,
             soundsEnabled: true,
             defaultSound: ReminderSound.glass.rawValue,
@@ -266,7 +269,7 @@ enum Prefs {
             case (is Double, .double(let number)): store.set(number, forKey: key)
             // JSON writes 1.0 as 1, which reads back as a whole number.
             case (is Double, .int(let number)): store.set(Double(number), forKey: key)
-            case (is String, .string(let text)): store.set(text, forKey: key)
+            case (is String, .string(let text)): store.set(key == defaultSound ? ReminderSound.saved(text)?.rawValue ?? text : text, forKey: key)
             default: continue
             }
             applied += 1
@@ -276,6 +279,7 @@ enum Prefs {
 
     static func register(in store: UserDefaults = .standard) {
         store.register(defaults: defaults)
+        if store.string(forKey: defaultSound) == "drops" { store.set(ReminderSound.bottle.rawValue, forKey: defaultSound) }
     }
 
     /// The saved global shortcut, or `nil` when it's turned off or unset.
@@ -290,7 +294,8 @@ enum Prefs {
 
     static func popupLayout(from store: UserDefaults = .standard) -> PopupLayout {
         PopupLayout(corner: PopupCorner(rawValue: store.string(forKey: popupCorner) ?? "") ?? .topRight,
-                    size: PopupSize(rawValue: store.string(forKey: popupSize) ?? "") ?? .regular)
+                    size: PopupSize(rawValue: store.string(forKey: popupSize) ?? "") ?? .regular,
+                    style: CardStyle(rawValue: store.string(forKey: popupStyle) ?? "") ?? .scene)
     }
 
     static func weeklySchedule(from store: UserDefaults = .standard) -> WeeklySummarySchedule {
