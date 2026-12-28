@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       screenshots:
-        description: Also take screenshots of every screen (about 3 minutes more)
+        description: Also take screenshots of every screen (about 5 minutes more)
         type: boolean
         default: false
 
@@ -19,8 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: macos-latest
-    # A usual run takes 4 minutes, or 7 with screenshots.
-    timeout-minutes: 15
+    # A usual run takes 9 minutes, or 14 with screenshots.
+    timeout-minutes: 25
     permissions:
       contents: write
     steps:
