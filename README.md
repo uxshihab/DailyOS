@@ -56,7 +56,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Habits** | Daily goals with counts (for example 8 glasses), chosen days, current and best streaks, a weekly progress strip, tappable week days, archive and restore |
 | **Schedule** | Day (a list with a line at the present moment), Week (a friend at every hour something is due, with quiet hours in grey) and Month (everyday reminders counted, rarer ones written out) |
 | **Report** | For those who keep one: daily completion bars, what was done, skipped or left blank, how much of each kind was done, 8-week consistency line, habit streaks (Swift Charts) |
-| **Settings** | General (name, launch at login), Appearance (system / light / dark), Reminders (the two ways, how long a card stays, popup or macOS notification, sample), Sound (default, preview, volume), Animation (style, live preview), reminder defaults, quiet hours, data management |
+| **Settings** | General (name, launch at login), Appearance (system / light / dark), Reminders (the two ways, how long a card stays, three card designs, popup or macOS notification, sample), Sound (default, preview, volume), Animation (style, live preview), reminder defaults, quiet hours, data management |
 | **Menu bar** | Whoever comes next, in their own colours, with the minutes left ("21m"); with a report, optionally how many are done or left instead. Click for the panel: who comes next and when, a picture for each friend to give them the day off, what's coming up, and quiet for 30 minutes, an hour or the rest of today. With a report it also asks about the last few that came by. Right-click for Open, New Reminder, Settings and Quit |
 | **Menu-bar-only mode** | Settings → Menu Bar → **Show Dock icon** off: Dayglim starts in the menu bar with no Dock icon or window and stays out of ⌘-Tab. The main window opens from the panel |
 | **Global shortcut** | **⌃⌥D** by default, recordable in Settings. Registered with the Carbon hot key API, which works in the App Sandbox without Accessibility permission. If another app owns the combination, Settings says so |
@@ -76,7 +76,7 @@ xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=mac
 | **Updates** | When a new version is published, a popup shows what's new and downloads it, with Skip This Version and Remind Me Later. Dayglim → Check for Updates…, or Settings → Updates. See [Publishing an update](#publishing-an-update) |
 | **Bangla** | The whole app in Bangla, with Bangla numbers and dates. It follows your Mac's language, or choose it in Settings → General → Language, then **Reopen Now**. Widgets follow the Mac's language. Siri has no Bangla, so its phrases stay English, and spreadsheets keep English column names. Reminders you already added keep the words they were added with |
 | **Accessibility** | Every icon-only button has a VoiceOver label. Rows have an "Edit Reminder" action in place of double-click. Month days are buttons the keyboard can reach, read as "Monday, December 21, 2 of 3 done". Chart bars read their date and completion. Alert animations follow Reduce Motion |
-| **Reminder popups** | Dayglim's own cards, one for each reminder, each time it's due. A friend jumps up, acts the reminder out, and the card leaves by itself after 5 seconds (3 to 12, in Settings). Point at it and it waits, with **Done**, **Later** and other times or **Skip** behind the arrow. They float in a corner you choose, in three sizes, over any app without taking the keyboard. No permission needed. Settings → Reminders can switch to macOS notifications. On macOS 26 the buttons are Liquid Glass, except the main one |
+| **Reminder popups** | Dayglim's own cards, one for each reminder, each time it's due. A friend jumps up, acts the reminder out, and the card leaves by itself after 5 seconds (3 to 12, in Settings). Point at it and it waits, with **Done**, **Later** and other times or **Skip** behind the arrow. They float in a corner you choose, in three sizes, over any app without taking the keyboard. No permission needed. Settings → Reminders can switch to macOS notifications. |
 
 Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘6** sections, **⌘,** settings, and **⌃⌥D** from any app to open the menu bar panel (changeable in Settings).
 
@@ -84,10 +84,13 @@ Keyboard: **⌘N** new reminder, **⇧⌘N** new habit, **⌘1–⌘6** sections
 
 **Dayglim popups** (the default) need no permission. `ReminderPopupCenter` waits for each
 reminder's time and floats its card in a non-activating `NSPanel`; `PopupQueue` decides what's
-due and how cards stack (Foundation only, unit tested):
+due and whose turn it is (Foundation only, unit tested):
 
-- Up to three cards show at once and the rest wait their turn. A reminder never has two
-  cards: a newer time takes the older one's place.
+- One card shows at a time. When several are due together they come one after the other, each
+  with its sound. One that waits for its answer lets the others go first, then comes back. A
+  reminder never has two cards: a newer time takes the older one's place.
+- A card has one of three designs, chosen in Settings → Reminders: a small scene, all pixel, or
+  the friend sitting on top. The pixel font is Jersey 10 (`Resources/Fonts`, SIL Open Font License).
 - A card leaves by itself. Its time stands still while you point at it, use its menu, or can't
   see it. A pointer that was already resting there doesn't count. A reminder that waits for its
   answer stays, and so does the weekly summary.
