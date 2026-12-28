@@ -1187,6 +1187,16 @@
         }
       }
     },
+    "All pixel" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পুরো পিক্সেল"
+          }
+        }
+      }
+    },
     "All reminders, habits and history will be permanently deleted. This can't be undone." : {
       "localizations" : {
         "bn" : {
@@ -1753,6 +1763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বাতিল"
+          }
+        }
+      }
+    },
+    "Card design" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কার্ডের ডিজাইন"
           }
         }
       }
@@ -6797,6 +6817,16 @@
         }
       }
     },
+    "Sitting on top" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উপরে বসা"
+          }
+        }
+      }
+    },
     "Size" : {
       "localizations" : {
         "bn" : {
@@ -6917,12 +6947,32 @@
         }
       }
     },
+    "Small scene" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ছোট দৃশ্য"
+          }
+        }
+      }
+    },
     "Small sips add up — aim for 8 glasses today." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "অল্প অল্প করেই হয়। আজ ৮ গ্লাসের লক্ষ্য রাখুন।"
+          }
+        }
+      }
+    },
+    "Small sips add up." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অল্প অল্প চুমুকেই হয়ে যায়।"
           }
         }
       }

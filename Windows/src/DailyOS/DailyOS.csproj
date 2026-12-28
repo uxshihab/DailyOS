@@ -25,7 +25,7 @@
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.16" />
     <ProjectReference Include="../DailyOS.Core/DailyOS.Core.csproj" />
     <AvaloniaResource Include="Assets/**" />
-    <!-- The water drops are the Mac app's. -->
-    <EmbeddedResource Include="../../../DailyOS/Resources/Sounds/WaterDrops.wav" LogicalName="WaterDrops.wav" />
+    <!-- The pixel font and its licence are the Mac app's. -->
+    <AvaloniaResource Include="../../../DailyOS/Resources/Fonts/*" Link="Assets/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

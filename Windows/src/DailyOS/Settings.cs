@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using DailyOS.Core;
@@ -42,19 +43,34 @@ public sealed class SettingsPage(AppState app) : Page(app)
             Form.Group(null, L.T("Cards float in a corner of the screen, over any app. They need no permission, but Dayglim has to be running: closing its window is fine, quitting isn't."),
                 Toggle(L.T("Show reminders when they're due"), "notificationsEnabled", App.Plan, rebuild: true),
                 Enabled(Form.Row(L.T("The card stays for"), Ui.Pick([.. CardStay.Options.Append(Prefs.Number("cardSeconds")).Distinct().Order().Select(s => (s, L.T("%lld seconds", s)))], Prefs.Number("cardSeconds"), s => Prefs.Set("cardSeconds", s), L.T("The card stays for")), L.T("Point at it and it waits. A reminder can also be set to wait until you answer.")), on),
+                Enabled(Ui.Col(9, Ui.Text(L.T("Card design"), 13.5), Ui.Columns(12, [.. Enum.GetValues<CardStyle>().Select(Design)])), on),
                 Enabled(Choose(L.T("Position"), "popupCorner", [("topRight", L.T("Top right")), ("topLeft", L.T("Top left")), ("bottomRight", L.T("Bottom right")), ("bottomLeft", L.T("Bottom left"))], Prefs.Text("popupCorner"), App.Popups.LayoutChanged), on),
                 Enabled(Form.Row(L.T("Size"), Ui.Segments([("compact", L.T("Compact")), ("regular", L.T("Regular")), ("large", L.T("Large"))], Prefs.Text("popupSize"), size => { Prefs.Set("popupSize", size); App.Popups.LayoutChanged(); Refresh(); })), on),
                 Ui.Bar(null, Ui.Caption(App.PopupStatus, wrap: true), Ui.Button(L.T("Show a Sample"), () => App.Preview()))));
+    }
+
+    /// <summary>One of the looks a card can have, as a small copy of the real thing. Choosing it shows a sample.</summary>
+    Control Design(CardStyle style)
+    {
+        var on = App.CardStyle == style;
+        var sample = new PopupCard { Occurrence = App.Now, Title = L.T("Drink a glass of water"), Body = L.T("Small sips add up."), Category = ReminderCategory.Hydration, Animation = AlertAnimation.None, IsPreview = true };
+        var card = new CardMaker(App, App.Popups).Make(sample, PopupMetrics.For("regular"), style).View;
+        card.Margin = new(8, 0, 8, 24);
+        // It's a picture: its buttons can't be pressed, reached with Tab or read aloud.
+        foreach (var part in card.GetLogicalDescendants().OfType<Control>()) { part.Focusable = false; Avalonia.Automation.AutomationProperties.SetAccessibilityView(part, Avalonia.Automation.AccessibilityView.Raw); }
+        var picture = new Viewbox { Child = card, Height = 122, Stretch = Stretch.Uniform, IsHitTestVisible = false };
+        var tap = Ui.Tap(Ui.Col(8, picture, Ui.Row(8, Ui.Radio(on), Ui.Text(style.Title(), 13.5, FontWeight.Medium))), () => { Prefs.Set("popupStyle", style.Raw()); App.Popups.LayoutChanged(); Refresh(); }, name: style.Title());
+        Ui.Choice(tap, on);
+        tap.Padding = new(12);
+        return tap;
     }
 
     /// <summary>One of the two ways reminders can behave.</summary>
     Control Way(bool report, string title, string detail)
     {
         var on = App.KeepsReport == report;
-        var mark = new Border { Width = 18, Height = 18, CornerRadius = new(9), BorderThickness = new(on ? 5.5 : 1.5), BorderBrush = on ? Ui.Ink : Ui.Tertiary };
-        var tap = Ui.Tap(Ui.Col(8, Ui.Row(9, mark, Ui.Text(title, 15, FontWeight.SemiBold)), Ui.Text(detail, 13, color: Ui.Secondary, wrap: true)), () => { Prefs.Set("keepReport", report); App.Plan(); Refresh(); }, name: title);
-        (tap.Padding, tap.CornerRadius, tap.VerticalContentAlignment, tap.VerticalAlignment, tap.Background, tap.BorderBrush, tap.BorderThickness) = (new(16, 14), new(12), VerticalAlignment.Top, VerticalAlignment.Stretch, on ? Ui.Soft : Ui.CardFill, on ? Ui.Ink : Ui.CardLine, new(on ? 2 : 1));
-        Avalonia.Automation.AutomationProperties.SetItemStatus(tap, on ? L.T("Chosen") : "");
+        var tap = Ui.Tap(Ui.Col(8, Ui.Row(9, Ui.Radio(on), Ui.Text(title, 15, FontWeight.SemiBold)), Ui.Text(detail, 13, color: Ui.Secondary, wrap: true)), () => { Prefs.Set("keepReport", report); App.Plan(); Refresh(); }, name: title);
+        Ui.Choice(tap, on);
         return tap;
     }
 

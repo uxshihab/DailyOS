@@ -67,21 +67,25 @@ public sealed class PopupCenter(AppState app)
         return waits;
     }
 
-    // Cards
+    // Cards. One is on screen at a time, and the others wait here for their turn.
 
     sealed class Stay { public DateTimeOffset Since; public double Left, Whole; public bool IsLeaving; }
     readonly Dictionary<Guid, Stay> stays = [];
     readonly DispatcherTimer staying = new() { Interval = TimeSpan.FromMilliseconds(100) };
     readonly System.Diagnostics.Stopwatch sinceTick = new();
 
-    /// <summary>Shows a card, and returns whether it's new on screen.</summary>
+    /// <summary>The card on screen.</summary>
+    public PopupCard? Shown { get; private set; }
+    /// <summary>Seconds between two cards, so they come one after the other, and a second click doesn't answer the next one.</summary>
+    public const double Gap = 0.8;
+    double gap;
+
+    /// <summary>Takes in a card, which shows now or when its turn comes. Returns whether it's a new one.</summary>
     public bool Present(PopupCard card)
     {
         if (!PopupCard.Present(Cards, card)) return false;
-        var seconds = CardStay.Seconds(app.Prefs.Number("cardSeconds"));
-        stays[card.Id] = new() { Since = app.Now, Left = seconds, Whole = seconds };
-        if (Window is null) { Window = new PopupWindow(app, this); UpdateVisibility(); }
-        Window.Refresh(card);
+        // Nothing else is there, or it takes the place of its own older time.
+        if (Cards.Count == 1 || Shown is { } old && !Cards.Contains(old)) Show(card);
         if (!staying.IsEnabled)
         {
             staying.Tick -= Tick;
@@ -92,25 +96,54 @@ public sealed class PopupCenter(AppState app)
         return true;
     }
 
+    void Show(PopupCard card)
+    {
+        (Shown, gap) = (card, 0);
+        if (stays.TryGetValue(card.Id, out var stay)) (stay.Since, stay.IsLeaving) = (app.Now, false);
+        else
+        {
+            var seconds = CardStay.Seconds(app.Prefs.Number("cardSeconds"));
+            stays[card.Id] = new() { Since = app.Now, Left = seconds, Whole = seconds };
+            if (card.Sound is { } sound) app.Play(sound);
+        }
+        if (Window is null) { Window = new PopupWindow(app, this); UpdateVisibility(); }
+        Window.Refresh(card);
+    }
+
     void Tick(object? sender, EventArgs e) { var passed = sinceTick.Elapsed.TotalSeconds; sinceTick.Restart(); Pass(Math.Min(passed, 0.5)); }
 
-    /// <summary>Uses up the time of the cards on screen, and lets go of those that have none left.
+    /// <summary>Uses up the time of the card on screen, lets go of it when it has none left, and brings the next one.
     /// Time stands still while you point at a card, use its menu, or can't see it.</summary>
     public void Pass(double seconds)
     {
-        if (Window is not { IsVisible: true } window || window.IsHeld) return;
-        foreach (var card in Cards.Take(PopupCard.MaxVisible).ToList())
+        if (IsHidden || PopupCard.InTurn(Cards).FirstOrDefault() is not { } next) return;
+        if (Shown is not { } card) { if ((gap -= seconds) <= 0) Show(next); return; }
+        if (Window is not { IsVisible: true } window || window.IsHeld || stays.GetValueOrDefault(card.Id) is not { IsLeaving: false } stay) return;
+        if (card != next)
         {
-            if (!card.LeavesByItself() || stays.GetValueOrDefault(card.Id) is not { IsLeaving: false } stay) continue;
+            // It waits for an answer, or isn't the sample that was asked for: it lets the other one go first, and comes back.
+            stay.IsLeaving = true;
+            window.Leave(card, () => { if (Shown == card) Clear(); });
+        }
+        else if (card.LeavesByItself())
+        {
             stay.Left -= seconds;
-            if (stay.Left > 0) { window.ShowTimeLeft(card, stay.Left / stay.Whole); continue; }
+            if (stay.Left > 0) { window.ShowTimeLeft(card, stay.Left / stay.Whole); return; }
             stay.IsLeaving = true;
             window.Leave(card, () => Dismiss(card));
         }
     }
 
+    /// <summary>Takes the card off the screen. If others wait, the next one comes after a moment.</summary>
+    void Clear()
+    {
+        (Shown, gap) = (null, Gap);
+        Window?.Close();
+        Window = null;
+    }
+
     /// <summary>Seconds a card has been up, which is how far its friend is with acting it out.</summary>
-    public double Shown(PopupCard card) => stays.GetValueOrDefault(card.Id) is { } stay ? (app.Now - stay.Since).TotalSeconds : 0;
+    public double SecondsUp(PopupCard card) => stays.GetValueOrDefault(card.Id) is { } stay ? (app.Now - stay.Since).TotalSeconds : 0;
     public double TimeLeft(PopupCard card) => stays.GetValueOrDefault(card.Id) is { } stay ? Math.Max(0, stay.Left / stay.Whole) : 1;
 
     public void Dismiss(PopupCard card) => Dismiss(c => c.Id == card.Id);
@@ -119,42 +152,44 @@ public sealed class PopupCenter(AppState app)
     {
         if (Cards.RemoveAll(c => matches(c)) == 0) return;
         foreach (var gone in stays.Keys.Where(id => !Cards.Exists(c => c.Id == id)).ToList()) stays.Remove(gone);
-        if (Cards.Count > 0) { Window?.Refresh(null); return; }
-        staying.Stop();
-        Window?.Close();
-        Window = null;
+        if (Shown is { } card && !Cards.Contains(card)) Clear(); else Window?.Refresh(null);
+        if (Cards.Count == 0) staying.Stop();
     }
 
     /// <summary>Cards never cover a presentation, a video or a break.</summary>
+    bool IsHidden => app.Break is not null || app.Hold == HoldReason.FullScreen;
     public void UpdateVisibility()
     {
         if (Window is null) return;
-        if (app.Break is not null || app.Hold == HoldReason.FullScreen) Window.Hide(); else Window.Show();
+        if (IsHidden) Window.Hide(); else Window.Show();
     }
 
-    /// <summary>Moves what's on screen after a change in Settings, with a sample to show where it went.</summary>
-    public void LayoutChanged() { if (Cards.Count == 0) app.Preview(quietly: true); else Window?.Refresh(null); }
+    /// <summary>Changes what's on screen after a change in Settings, or shows a sample of it.</summary>
+    public void LayoutChanged() { if (Shown is null or { IsPreview: true }) app.Preview(quietly: true); else Window?.Refresh(null); }
 }
 
-public sealed record PopupMetrics(double Width, double Picture, double Title, double Body, double Control, double Padding, double Radius)
+/// <summary>`Pixel` is one square of a card in square pixels, and `PixelTitle` a size at which its font has whole ones.</summary>
+public sealed record PopupMetrics(double Width, double Picture, double Title, double Body, double Control, double Padding, double Radius, double Pixel, double PixelTitle)
 {
     public static PopupMetrics For(string size) => size switch
     {
-        "compact" => new(330, 90, 14, 12, 32, 13, 16), "large" => new(470, 156, 19.5, 16, 40, 20, 24), _ => new(400, 120, 17, 14, Ui.Tall, 16, 20),
+        "compact" => new(330, 90, 14, 12, 32, 13, 16, 4, 22.4), "large" => new(470, 156, 19.5, 16, 40, 20, 24, 6, 37.4), _ => new(400, 120, 17, 14, Ui.Tall, 16, 20, 5, 28),
     };
 }
 
-/// <summary>The floating stack of cards.</summary>
+/// <summary>The window a card floats in.</summary>
 public sealed class PopupWindow : Window
 {
     readonly AppState app;
     readonly PopupCenter center;
+    readonly CardMaker maker;
     readonly StackPanel stack = new() { Spacing = 12, Margin = new(22) };
     PixelRect? area;
 
     public PopupWindow(AppState app, PopupCenter center)
     {
-        (this.app, this.center) = (app, center);
+        // Active for as long as its menu is open, so a click anywhere else closes that.
+        (this.app, this.center, maker) = (app, center, new(app, center) { OpensMenu = Activate });
         (Title, ShowActivated, ShowInTaskbar, Topmost, CanResize) = (L.T("Dayglim reminders"), false, false, true, false);
         (WindowDecorations, SizeToContent, Background) = (WindowDecorations.None, SizeToContent.WidthAndHeight, Brushes.Transparent);
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
@@ -180,23 +215,21 @@ public sealed class PopupWindow : Window
         Position = new(IsRight ? work.Right - size.Width : work.X, IsTop ? work.Y : work.Bottom - size.Height);
     }
 
-    /// <summary>Shows the cards as they are now; `arrived` makes an entrance.</summary>
+    /// <summary>Shows the card as it is now; `arrived` makes an entrance.</summary>
     public void Refresh(PopupCard? arrived)
     {
+        if (center.Shown is not { } card) return;
         stack.Children.Clear();
-        views.Clear();
         if (arrived is not null) pointerWhenShown = Platform.Current.Pointer;
-        var metrics = PopupMetrics.For(app.Prefs.Text("popupSize"));
-        foreach (var card in center.Cards.Take(PopupCard.MaxVisible))
+        shown = maker.Make(card, PopupMetrics.For(app.Prefs.Text("popupSize")), app.CardStyle);
+        stack.Children.Add(shown.View);
+        if (arrived is not null && card.Animation != AlertAnimation.None)
         {
-            var made = card.Weekly is { } week ? (View: WeeklyView(card, week, metrics), Dots: null) : CardView(card, metrics);
-            var view = (views[card.Id] = made).View;
-            stack.Children.Add(view);
-            if (card != arrived || card.Animation == AlertAnimation.None) continue;
             double side = IsRight ? 1 : -1, up = IsTop ? -1 : 1;
-            Ui.Enter(view, card.Animation == AlertAnimation.Slide ? new(side * 120, 0) : new(0, up * (card.Animation == AlertAnimation.Bounce ? 34 : 14)), card.Animation == AlertAnimation.Bounce ? 0.5 : 0.4);
+            Ui.Enter(shown.View, card.Animation == AlertAnimation.Slide ? new(side * 120, 0) : new(0, up * (card.Animation == AlertAnimation.Bounce ? 34 : 14)), card.Animation == AlertAnimation.Bounce ? 0.5 : 0.4);
         }
-        var waiting = center.Cards.Count - PopupCard.MaxVisible;
+        // One that leaves makes room for the next by itself, so there's nothing to say.
+        var waiting = card.LeavesByItself() ? 0 : center.Cards.Count - 1;
         if (waiting > 0)
             stack.Children.Add(new Border
             {
@@ -208,124 +241,25 @@ public sealed class PopupWindow : Window
 
     // Time on screen
 
-    bool menuIsOpen;
     (int X, int Y)? pointerWhenShown = Platform.Current.Pointer;
-    /// <summary>Someone is pointing at a card or using its menu. A pointer that was resting there when the card came doesn't count.</summary>
+    /// <summary>Someone is pointing at the card or using its menu. A pointer that was resting there when the card came doesn't count.</summary>
     public bool IsHeld
     {
         get
         {
             if (pointerWhenShown is { } resting && resting != Platform.Current.Pointer) pointerWhenShown = null;
-            return menuIsOpen || pointerWhenShown is null && stack.Children.Any(c => c.IsPointerOver);
+            return maker.MenuIsOpen || pointerWhenShown is null && stack.Children.Any(c => c.IsPointerOver);
         }
     }
 
-    readonly Dictionary<Guid, (Control View, StackPanel? Dots)> views = [];
-    public void ShowTimeLeft(PopupCard card, double share) { if (views.GetValueOrDefault(card.Id).Dots is { } dots) FillDots(dots, card, share); }
-
-    static StackPanel Dots(PopupCard card, double share) { var dots = Ui.Row(5); for (var i = 0; i < 5; i++) dots.Children.Add(new Border { Width = 8, Height = 8 }); FillDots(dots, card, share); return dots; }
-    static void FillDots(StackPanel dots, PopupCard card, double share)
-    { for (var i = 0; i < 5; i++) ((Border)dots.Children[i]).Background = i < Math.Ceiling(share * 5) ? Ui.Fill((uint)Sprites.Color(Friends.Of(card.Category))) : Ui.Dark ? Ui.Fill(0xFFFFFF, 0.16) : Ui.Fill(0x000000, 0.13); }
+    CardMaker.Made? shown;
+    public void ShowTimeLeft(PopupCard card, double share) { if (shown?.Dots is { } dots) CardMaker.FillDots(dots, card, share); }
 
     /// <summary>The card slips away, and then it's gone.</summary>
     public void Leave(PopupCard card, Action then)
     {
-        if (views.GetValueOrDefault(card.Id).View is not { } view || card.Animation == AlertAnimation.None) { then(); return; }
-        Ui.Leave(view, new(0, IsTop ? -26 : 26), 0.28, then);
-    }
-
-    // Buttons
-
-    static Border Raised(Control content, double radius) => new()
-    {
-        CornerRadius = new(radius), Background = Ui.Dark ? Ui.Fill(0x242428) : Brushes.White, BorderBrush = Ui.CardLine, BorderThickness = new(Ui.Dark ? 1 : 0),
-        BoxShadow = BoxShadows.Parse(Ui.Dark ? "0 8 22 0 #80000000" : "0 8 22 0 #38000000"), Child = new Border { CornerRadius = new(radius), ClipToBounds = true, Child = content },
-    };
-
-    Control WeeklyView(PopupCard card, WeeklySummary week, PopupMetrics metrics)
-    {
-        var close = Ui.IconButton(Symbol.Dismiss, L.T("Close"), () => center.Dismiss(card));
-        close.VerticalAlignment = VerticalAlignment.Top;
-        var body = Ui.Col(metrics.Padding - 2,
-            Ui.Bar(Ui.Tile(Symbol.CalendarCheckmark, Ui.Hex(0x2F86FF), 44), Ui.Col(3, Ui.Head(card.Title, metrics.Title), Ui.Text($"{Fmt.DayMonth(week.Days[0].Day)} – {Fmt.DayMonth(week.Days[^1].Day)}", metrics.Body, color: Ui.Secondary)), close, 14),
-            WeekView.Content(week),
-            Ui.Button(L.T("Open Report"), () => { center.Dismiss(card); app.ShowWindow("insights"); }, Ui.Kind.Primary, tall: metrics.Control, fill: true));
-        return Raised(new Border { Padding = new(metrics.Padding), Child = body }, metrics.Radius).Sized(Math.Max(metrics.Width, 396));
-    }
-
-    (Control View, StackPanel? Dots) CardView(PopupCard card, PopupMetrics metrics)
-    {
-        var compact = metrics.Picture < 100;
-        var friend = Friends.Of(card.Category);
-        var isSummary = card.Reminder is null && !card.IsPreview;
-        var asks = card.WaitsForAnswer || app.KeepsReport || isSummary;
-        // One that was held for a while says when it was due.
-        var late = !card.IsPreview && !isSummary && app.Now - card.Occurrence > TimeSpan.FromMinutes(5) ? Ui.Caption(Fmt.Time(card.Occurrence)) : null;
-
-        var picture = new PixelView(t => FriendScene.Draw(friend, card.Animation == AlertAnimation.None ? null : t), () => center.Shown(card)) { Plays = card.Animation != AlertAnimation.None, Width = metrics.Picture };
-        var text = Ui.Col(3, Ui.Text(card.Title, metrics.Title, FontWeight.SemiBold, wrap: true, lines: compact ? 1 : 2), Ui.Text(card.Body, metrics.Body, color: Ui.Secondary, wrap: true, lines: compact ? 1 : 3));
-        text.VerticalAlignment = VerticalAlignment.Center;
-
-        var dots = card.LeavesByItself() ? Dots(card, center.TimeLeft(card)) : null;
-        var time = dots is null && late is null ? null : Ui.Row(10, dots, late);
-        Control actions = isSummary ? Ui.Button(L.T("Show Today"), () => { center.Dismiss(card); app.ShowWindow("today"); }, Ui.Kind.Primary, tall: metrics.Control, fill: true) : Actions(card, metrics.Control);
-        Control bottom;
-        Action<bool>? reveal = null;
-        if (asks) bottom = Ui.Col(compact ? 6 : 10, time, actions);
-        else
-        {
-            // The buttons are there for whoever points at the card, in the dots' place, so nothing moves.
-            var resting = new Border { Height = metrics.Control, Child = time };
-            (actions.IsVisible, bottom) = (false, new Panel { Children = { resting, actions } });
-            reveal = on => (resting.IsVisible, actions.IsVisible) = (!on, on);
-        }
-        var side = new DockPanel { MinHeight = compact ? 84 : metrics.Picture * 0.9, Children = { bottom, text } };
-        DockPanel.SetDock(bottom, Dock.Bottom);
-        bottom.Margin = new(0, compact ? 6 : 10, 0, 0);
-
-        var close = Ui.IconButton(Symbol.Dismiss, card.LeavesByItself() ? L.T("Close") : L.T("Close. It isn't marked as done."), () => center.Dismiss(card), 24);
-        (close.VerticalAlignment, close.HorizontalAlignment, close.Margin, close.Opacity) = (VerticalAlignment.Top, HorizontalAlignment.Right, new(0, 7, 7, 0), 0);
-        if (!compact) text.Margin = new(0, 0, 14, 0);
-        var grid = new Grid { ColumnDefinitions = new("Auto,*") };
-        var right = new Border { Padding = new(metrics.Padding, metrics.Padding - 2, metrics.Padding, metrics.Padding - 2), Child = side };
-        Grid.SetColumn(right, 1);
-        Grid.SetColumnSpan(close, 2);
-        grid.Children.AddRange([picture, right, close]);
-        var view = Raised(grid, metrics.Radius).Sized(metrics.Width);
-        view.PointerEntered += (_, _) => { close.Opacity = 1; reveal?.Invoke(true); };
-        view.PointerExited += (_, _) => { close.Opacity = 0; reveal?.Invoke(menuIsOpen); };
-        return (view, dots);
-    }
-
-    /// <summary>Done and Later, with other times and Skip behind the arrow. With a guided break, Start takes Done's place.</summary>
-    Control Actions(PopupCard card, double height)
-    {
-        void Answer(LogStatus status, int? minutes = null) => app.Answer(card, status, minutes);
-        var guide = app.GuideFor(card);
-        IEnumerable<Ui.MenuEntry> More()
-        {
-            if (guide is not null) { yield return new(L.T("Mark as Done"), () => Answer(LogStatus.Completed), Symbol.Checkmark); yield return Ui.MenuEntry.Divider; }
-            foreach (var minutes in ReminderDraft.SnoozeOptions) yield return new(L.T("Again in %@", Fmt.Duration(minutes)), () => Answer(LogStatus.Snoozed, minutes), Symbol.Clock);
-            yield return Ui.MenuEntry.Divider;
-            yield return new(L.T("Skip"), () => Answer(LogStatus.Skipped), Symbol.FastForward);
-            foreach (var entry in app.PauseEntries()) yield return entry;
-        }
-        var main = guide is { } kind ? Ui.Button(L.T("Start"), () => app.StartBreak(card, kind), Ui.Kind.Primary, Symbol.Play, height, fill: true) : Ui.Button(L.T("Done"), () => Answer(LogStatus.Completed), Ui.Kind.Primary, Symbol.Checkmark, height, fill: true);
-        main.Padding = new(12, 0);
-        var later = Ui.Button(L.T("Later"), () => Answer(LogStatus.Snoozed), Ui.Kind.Quiet, tall: height);
-        later.Padding = new(13, 0, 5, 0);
-        ToolTip.SetTip(later, L.T("Again in %@", Fmt.Duration(card.SnoozeMinutes)));
-        Button more = null!;
-        more = Ui.IconButton(Symbol.ChevronDown, L.T("Other times, skip and pause"), () =>
-        {
-            // Active for as long as the menu is open, so a click anywhere else closes it.
-            Activate();
-            var menu = Ui.Menu(More());
-            menuIsOpen = true;
-            menu.Closed += (_, _) => menuIsOpen = false;
-            menu.ShowAt(more);
-        }, Math.Min(height, 28));
-        return Ui.Bar(null, main, new Border { Background = Ui.Soft, CornerRadius = new(Ui.RadiusOf(height)), Height = height, Padding = new(0, 0, 4, 0), Child = Ui.Row(0, later, more) }, 7);
+        if (shown is null || card.Animation == AlertAnimation.None) { then(); return; }
+        Ui.Leave(shown.View, new(0, IsTop ? -26 : 26), 0.28, then);
     }
 }
 
@@ -339,6 +273,8 @@ public sealed partial class AppState
         yield return new(L.T("Pause All Reminders"));
         foreach (var option in Enum.GetValues<PauseOption>()) yield return new(option.Title(), () => PauseFor(option), Symbol.Pause);
     }
+
+    public CardStyle CardStyle => Kinds.Parse(Prefs.Text("popupStyle"), CardStyle.Scene);
 
     // Guided breaks
 
@@ -388,7 +324,7 @@ public sealed partial class AppState
     {
         if (Break is not { IsFinished: false } session) return;
         CloseBreak();
-        if (!session.Card.IsPreview && !IsPaused) Popups.Present(session.Card);
+        if (!session.Card.IsPreview && !IsPaused) Popups.Present(session.Card with { Sound = null });
     }
 
     void CloseBreak()

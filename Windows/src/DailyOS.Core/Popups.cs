@@ -43,7 +43,11 @@ public sealed class PopupQueue
     }
 }
 
-/// <summary>One popup on screen.</summary>
+/// <summary>How a card looks: the friend in a small landscape beside the words, everything in square pixels, or
+/// a plain card with the friend sitting on its edge.</summary>
+public enum CardStyle { Scene, Pixel, OnTop }
+
+/// <summary>One popup.</summary>
 public sealed record PopupCard
 {
     public Guid Id { get; init; } = Guid.NewGuid();
@@ -58,10 +62,15 @@ public sealed record PopupCard
     public bool WaitsForAnswer { get; init; }
     public WeeklySummary? Weekly { get; init; }
 
-    public const int MaxVisible = 3;
+    /// <summary>Played when the card first shows.</summary>
+    public ReminderSound? Sound { get; init; }
+
+    /// <summary>One card shows at a time, and this is the order they take turns in: a sample someone asked for, then
+    /// those that leave by themselves, first come first served. One that waits for its answer can wait, so it lets them go first.</summary>
+    public static IEnumerable<PopupCard> InTurn(IEnumerable<PopupCard> cards) => cards.OrderBy(c => c.IsPreview ? 0 : c.LeavesByItself() ? 1 : 2);
 
     /// <summary>Adds a card. A reminder never has two: a newer time takes the older one's place, and the
-    /// same time again changes nothing. Returns whether anything new is shown.</summary>
+    /// same time again changes nothing. Returns whether there is anything new to show.</summary>
     public static bool Present(List<PopupCard> cards, PopupCard card)
     {
         var index = cards.FindIndex(c => c.Reminder == card.Reminder && c.IsPreview == card.IsPreview && c.Weekly is null == card.Weekly is null);

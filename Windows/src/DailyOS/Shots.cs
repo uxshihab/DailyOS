@@ -8,7 +8,7 @@ using DailyOS.Core;
 
 namespace DailyOS;
 
-/// <summary>`--shots folder [en-light …]` draws the app's screens with example data, without a desktop.</summary>
+/// <summary>`--shots folder [en-light …] [pages|cards]` draws the app's screens with example data, without a desktop.</summary>
 public static class Shots
 {
     public static int Run(string folder, string[] only)
@@ -17,7 +17,7 @@ public static class Shots
         Program.Configure().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
         foreach (var (language, theme) in new[] { ("en", "light"), ("en", "dark"), ("bn", "light") })
         {
-            if (only.Length > 0 && !only.Contains($"{language}-{theme}")) continue;
+            if (only.Any(o => o.Contains('-')) && !only.Contains($"{language}-{theme}")) continue;
             var prefs = new Preferences();
             prefs.Set("language", language);
             prefs.Set("userName", language == "bn" ? "শিহাব" : "Alex");
@@ -33,6 +33,8 @@ public static class Shots
             var prefix = $"{language}-{theme}-";
             app.ShowWindow();
             var window = app.Window!;
+            if (!only.Contains("pages")) { prefs.Set("keepReport", false); Card("popup"); prefs.Set("keepReport", true); Card("popup-report"); prefs.Set("keepReport", false); }
+            if (only.Contains("cards")) { window.Close(); continue; }
             (window.Width, window.Height) = (1180, 742);
             // As it is for someone new, and then with a report.
             prefs.Set("keepReport", false);
@@ -45,7 +47,6 @@ public static class Shots
             Panel("panel-quiet");
             app.Resume(); app.SetOff(Friend.Stretch, false);
             Panel("panel");
-            Card("popup");
             window.Go("today"); Settle();
             window.GetVisualDescendants().OfType<Button>().First(b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(Friend.Stretch.Title() + ",") == true).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
@@ -56,7 +57,6 @@ public static class Shots
             prefs.Set("keepReport", true);
             foreach (var page in new[] { "today", "habits", "insights" }) { window.Go(page); Save(window, folder, prefix + page + (page == "today" ? "-report" : "")); }
             Panel("panel-report");
-            Card("popup-report");
             window.Width = 900; window.Go("today"); Save(window, folder, prefix + "today-small"); window.Go("reminders"); Save(window, folder, prefix + "reminders-small"); window.Width = 1180;
             window.Height = 3700; window.Go("settings"); Save(window, folder, prefix + "settings-all");
             window.Height = 1900; window.Go("insights"); Save(window, folder, prefix + "insights-all");
@@ -89,15 +89,25 @@ public static class Shots
             void Panel(string name) { app.TogglePanel(); Save(app.Panel!, folder, prefix + name); app.Panel!.Close(); Thread.Sleep(320); }
             void Card(string name)
             {
-                foreach (var kind in new[] { ReminderCategory.EyeCare, ReminderCategory.Nutrition, ReminderCategory.PhysicalHealth })
+                foreach (var style in Enum.GetValues<CardStyle>())
                 {
-                    var reminder = store.Reminders.First(r => r.Kind == kind);
-                    app.Popups.Present(new() { Reminder = reminder.Uuid, Occurrence = app.Now, Title = reminder.Title, Body = reminder.PopupText, Category = kind, WaitsForAnswer = kind == ReminderCategory.PhysicalHealth });
+                    prefs.Set("popupStyle", style.Raw());
+                    foreach (var friend in Friends.All)
+                    {
+                        // The large and the small size have one of them each.
+                        prefs.Set("popupSize", friend == Friend.Stretch ? "large" : friend == Friend.Meals ? "compact" : "regular");
+                        var reminder = store.Reminders.FirstOrDefault(r => r.Who() == friend);
+                        var kind = reminder?.Kind ?? ReminderCategory.PersonalCare;
+                        app.Popups.Present(new() { Reminder = reminder?.Uuid ?? Guid.NewGuid(), Occurrence = app.Now, Title = reminder?.Title ?? kind.Title(), Body = reminder?.PopupText ?? kind.Nudge(), Category = kind, WaitsForAnswer = friend == Friend.Calm });
+                        app.Popups.Window!.Background = Ui.Fill(theme == "dark" ? 0x3D4657u : 0xCFDDEAu); // A desktop to float over.
+                        Save(app.Popups.Window!, folder, $"{prefix}{name}-{style.Raw()}-{friend}");
+                        app.Popups.Window!.MouseMove(new(260, app.Popups.Window!.ClientSize.Height - 60));
+                        Save(app.Popups.Window!, folder, $"{prefix}{name}-{style.Raw()}-{friend}-pointed");
+                        app.Popups.DismissAll();
+                    }
                 }
-                Save(app.Popups.Window!, folder, prefix + name);
-                app.Popups.Window!.MouseMove(new(260, 60));
-                Save(app.Popups.Window!, folder, prefix + name + "-pointed");
-                app.Popups.DismissAll();
+                prefs.Set("popupStyle", null);
+                prefs.Set("popupSize", null);
             }
         }
         for (var i = 0; i < Friends.All.Length; i++) File.WriteAllBytes(Path.Combine(folder, $"tray-{i}.png"), Pictures.TrayImage(Friends.All[i], i == 5).ToArray());
