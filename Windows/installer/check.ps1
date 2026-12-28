@@ -106,6 +106,8 @@ while ((Get-Date) -lt $end) {
       'POPUP' { Shot '2-popup' }
       'CLICK' { [Desk]::Click([int]$words[2], [int]$words[3]) }
       'DONE' { Start-Sleep -Milliseconds 300; Shot '3-after-done' }
+      'PIXEL' { Shot '3-pixel' }
+      'ONTOP' { Shot '3-on-top' }
       'EDITOR' { Shot '3-editor' }
       'TRAY' {
         $arrow = Find-OnScreen 'Show Hidden Icons' 8

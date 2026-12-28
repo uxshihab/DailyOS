@@ -161,11 +161,22 @@ public static class Checks
             if (!await Until(() => app.Store.IsResolved(reminder.Uuid, due), 40)) { Say("FAIL clicking Done did nothing"); return; }
             Say($"DONE clicked. Popup gone: {app.Popups.Window is null}");
 
+            // Two together come one by one, here in the other two designs.
             reminder.WaitsForAnswer = false;
+            app.Prefs.Set("popupStyle", CardStyle.Pixel.Raw());
             app.ShowNow(reminder);
             var up = app.Now;
+            app.Popups.Present(new() { Reminder = Guid.NewGuid(), Occurrence = app.Now, Title = "The second one", Body = "It waited for its turn.", Category = ReminderCategory.PhysicalHealth });
+            await Task.Delay(1200);
+            Say($"PIXEL shows {app.Popups.Shown?.Title}, {app.Popups.Cards.Count} cards, {app.Popups.Window?.ClientSize}");
             if (!await Until(() => app.Popups.Window is null, 20)) { Say("FAIL the card never left by itself"); return; }
             Say($"LEFT by itself after {(app.Now - up).TotalSeconds:0.0}s");
+            app.Prefs.Set("popupStyle", CardStyle.OnTop.Raw());
+            if (!await Until(() => app.Popups.Shown?.Title == "The second one", 5)) { Say("FAIL the second card never came"); return; }
+            await Task.Delay(1200);
+            Say($"ONTOP shows {app.Popups.Shown?.Title}, {app.Popups.Cards.Count} cards, {app.Popups.Window?.ClientSize}");
+            if (!await Until(() => app.Popups.Window is null && app.Popups.Cards.Count == 0, 20)) { Say("FAIL the second card never left"); return; }
+            app.Prefs.Set("popupStyle", null);
 
             app.ShowWindow("today");
             app.Window!.EditReminder(null, app.NewDraft(ReminderCategory.Hydration));
