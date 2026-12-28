@@ -24,7 +24,7 @@ public static class Friends
     };
 
     /// <summary>What their new reminders sound like, when they have a sound of their own.</summary>
-    public static ReminderSound? OwnSound(this Friend friend) => friend == Friend.Water ? ReminderSound.Drops : null;
+    public static ReminderSound? OwnSound(this Friend friend) => friend == Friend.Water ? ReminderSound.Bottle : null;
 
     public static IEnumerable<Template> Ideas(this Friend friend) => Template.All.Where(t => Of(t.Category) == friend);
 
@@ -95,6 +95,31 @@ public static class CardStay
     public static bool LeavesByItself(this PopupCard card) => !card.WaitsForAnswer && card.Weekly is null;
 }
 
+/// <summary>The colours of a card in square pixels: each friend's own, with the same dark edge and words around them all.</summary>
+public readonly record struct CardPaint(int Fill, int Edge, int Drop, int Words, int Quiet)
+{
+    static readonly int[] papers = [0x9CD2FF, 0xA3E9EC, 0xFFCE9E, 0xB4EC9F, 0xFFBBCF, 0xCCC7FF, 0xD9E4F2];
+
+    public static CardPaint Of(Friend friend, bool dark)
+    {
+        var paper = papers[(int)friend];
+        return dark ? new(Mix(0x171C2B, paper, 0.13), Mix(0x171C2B, paper, 0.62), 0x05070D, 0xFFFFFF, Mix(0x171C2B, 0xFFFFFF, 0.78))
+            : new(paper, 0x14203D, 0x0A1226, 0x14203D, Mix(paper, 0x14203D, 0.84));
+    }
+
+    static int Mix(int a, int b, double t)
+    {
+        int Part(int shift) { int x = a >> shift & 255, y = b >> shift & 255; return (int)Math.Floor(x + (y - x) * t + 0.5) << shift; }
+        return Part(16) | Part(8) | Part(0);
+    }
+}
+
+/// <summary>The font made of square pixels. It has the letters of English and its neighbours, and no Bangla.</summary>
+public static class PixelFont
+{
+    public static bool CanWrite(string text) => text.All(c => c is >= ' ' and <= '~' or >= '\u00BF' and <= '\u0107' or '\u2013' or '\u2014' or '\u2018' or '\u2019' or '\u201C' or '\u201D' or '\u2026');
+}
+
 /// <summary>A friend in a little landscape, acting out the reminder: 120 by 164, for cards and lists.</summary>
 public static class FriendScene
 {
@@ -116,15 +141,21 @@ public static class FriendScene
     static double Sway(double t, double seconds, int steps) { var p = t / seconds % 2; return Math.Floor((p < 1 ? p : 2 - p) * steps + 0.5) / steps; }
     static int Whole(double value) => (int)Math.Floor(value + 0.5);
 
-    /// <summary>`t` seconds after they came up. Null draws them standing still.</summary>
-    public static PixelArt Draw(Friend friend, double? t)
+    /// <summary>Of a friend without their landscape, who stands at the bottom edge.</summary>
+    public const int AloneHeight = Ground + 4;
+
+    /// <summary>`t` seconds after they came up. Null draws them standing still. `alone` leaves out the landscape.</summary>
+    public static PixelArt Draw(Friend friend, double? t, bool alone = false)
     {
-        var art = new PixelArt(Width, Height);
-        var (sky, land) = lands[(int)friend];
-        art.Block(0, 0, Width, Height, sky);
-        foreach (var (color, blocks) in land)
-            foreach (var block in blocks.Split(' '))
-            { var b = block.Split(',').Select(int.Parse).ToArray(); art.Block(b[0] * 8, b[1] * 8 - 4, b[2] * 8, b[3] * 8, color); }
+        var art = new PixelArt(Width, alone ? AloneHeight : Height);
+        if (!alone)
+        {
+            var (sky, land) = lands[(int)friend];
+            art.Block(0, 0, Width, Height, sky);
+            foreach (var (color, blocks) in land)
+                foreach (var block in blocks.Split(' '))
+                { var b = block.Split(',').Select(int.Parse).ToArray(); art.Block(b[0] * 8, b[1] * 8 - 4, b[2] * 8, b[3] * 8, color); }
+        }
 
         var time = t ?? 1.4;
         var moves = t is not null;
@@ -170,7 +201,7 @@ public static class FriendScene
             case Friend.Water: Glass(art, 84, 110 + drop, moves ? act % 6 : 0, moves ? Sway(act, 1.1, 2) : 0); break;
             case Friend.Meals: Sandwich(art, 80, 122 + drop, moves ? act % 5 : 0); break;
             case Friend.Calm: Notebook(art, 38, 122 + drop, moves ? act % 6 : 6); break;
-            case Friend.Sleep: Snore(art, 84, 66 + drop, moves ? act : 0.9); break;
+            case Friend.Sleep: Snore(art, 84, 66 + drop, moves ? act : 0.9, alone ? Sprites.Color(friend) : 0xFFFFFF); break;
         }
         return art;
     }
@@ -232,14 +263,14 @@ public static class FriendScene
         }
     }
 
-    static void Snore(PixelArt art, int x, int y, double t)
+    static void Snore(PixelArt art, int x, int y, double t, int color)
     {
         for (var i = 0; i < 2; i++)
         {
             var p = (t / 2.6 + i * 0.5) % 1;
             var alpha = p < 0.2 ? p * 5 : 1 - (p - 0.2) / 0.8;
             int zx = x + (int)(p * 12), zy = y - (int)(p * 34);
-            foreach (var (bx, by, w) in new[] { (0, 0, 12), (8, 4, 4), (4, 8, 4), (0, 12, 12) }) for (var j = 0; j < 4; j++) for (var k = 0; k < w; k++) art.Set(zx + bx + k, zy + by + j, 0xFFFFFF, alpha);
+            foreach (var (bx, by, w) in new[] { (0, 0, 12), (8, 4, 4), (4, 8, 4), (0, 12, 12) }) for (var j = 0; j < 4; j++) for (var k = 0; k < w; k++) art.Set(zx + bx + k, zy + by + j, color, alpha);
         }
     }
 }

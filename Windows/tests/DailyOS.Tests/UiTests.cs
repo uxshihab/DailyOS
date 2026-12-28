@@ -187,7 +187,82 @@ public class UiTests
         Assert.True(app.Store.IsResolved(reminder.Uuid, skipped.Occurrence));
     });
 
-    sealed class Hand : Platform { public (int, int) At; public override (int X, int Y) Pointer => At; }
+    sealed class Hand : Platform { public (int, int) At; public int Sounds; public override (int X, int Y) Pointer => At; public override void PlaySound(byte[] wave) => Sounds++; }
+
+    [Fact] public Task RemindersDueTogetherComeOneByOne() => On(app =>
+    {
+        var before = Platform.Current;
+        var hand = new Hand();
+        Platform.Current = hand;
+        try
+        {
+            string? Seen() { Settle(); return app.Popups.Window is { } w ? Assert.Single(w.GetVisualDescendants().OfType<PixelView>()) is { } && app.Popups.Shown is { } c && w.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == c.Title) ? c.Title : "?" : null; }
+            void Next(double wait = 1) { app.Popups.Pass(6); Assert.Null(Seen()); app.Popups.Pass(wait); }
+            foreach (var key in new[] { "waitWhileTyping", "animationsEnabled" }) app.Prefs.Set(key, false);
+            var due = app.Store.Reminders.Take(4).ToList();
+            due[0].WaitsForAnswer = true;
+            foreach (var reminder in due) app.Popups.Queue.Add(new(PopupItem.PlannedId(reminder.Uuid, app.Now), reminder.Uuid, app.Now, app.Now.AddSeconds(-1)));
+            app.Plan();
+            Assert.Equal(4, app.Popups.Cards.Count);
+            // Those that leave by themselves come first, each with its sound, and with a moment in between.
+            List<string?> seen = [Seen()];
+            Assert.Equal(1, hand.Sounds);
+            Next(0.1);
+            Assert.Null(app.Popups.Window);
+            app.Popups.Pass(1); seen.Add(Seen());
+            Next(); seen.Add(Seen());
+            Assert.Equal(3, hand.Sounds);
+            Next(); seen.Add(Seen());
+            Assert.Equal(due.Skip(1).Select(r => r.Title).Order(), seen.Take(3).Order());
+            Assert.Equal((due[0].Title, 4), (seen[3], hand.Sounds));
+            app.Popups.Pass(600);
+            Assert.Equal(due[0].Title, Seen()); // It waits for its answer,
+
+            app.Popups.Present(Card(app, 1) with { Reminder = Guid.NewGuid(), Title = "Another" });
+            Next(); Assert.Equal("Another", Seen()); // but lets another one go first,
+            Next(); Assert.Equal(due[0].Title, Seen()); // and comes back without a second sound.
+            Assert.Equal(4, hand.Sounds);
+
+            // Not from under a pointer.
+            hand.At = (200, 81);
+            app.Popups.Window!.MouseMove(new(200, 81));
+            app.Popups.Present(Card(app, 2) with { Reminder = Guid.NewGuid(), Title = "One more" });
+            app.Popups.Pass(6);
+            Assert.Equal(due[0].Title, Seen());
+            Press(app.Popups.Window!, "Close. It isn't marked as done.");
+            Assert.Null(Seen());
+            app.Popups.Pass(1);
+            Assert.Equal("One more", Seen());
+        }
+        finally { Platform.Current = before; }
+    });
+
+    [Fact] public Task TheCardsDesignIsChosenInSettings() => On(app =>
+    {
+        app.Prefs.Set("keepReport", true);
+        var window = app.Window!;
+        window.Height = 1600;
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            App.ApplyTheme(theme);
+            foreach (var style in new[] { CardStyle.Pixel, CardStyle.OnTop, CardStyle.Scene })
+            {
+                window.Go("settings");
+                Settle();
+                Press(window, style.Title());
+                Settle();
+                Assert.Equal(style, app.CardStyle);
+                var card = app.Popups.Window!;
+                Assert.Equal(style == CardStyle.Pixel, card.GetVisualDescendants().OfType<PixelBox>().Any());
+                var picture = Assert.Single(card.GetVisualDescendants().OfType<PixelView>());
+                Assert.Equal(style == CardStyle.OnTop, picture.TranslatePoint(new(0, picture.Bounds.Height), card)!.Value.Y < card.ClientSize.Height / 2 + 30);
+                foreach (var name in new[] { "Done", "Later" }) Assert.Equal(Ui.Tall, Buttons(card).Single(b => Name(b) == name).Bounds.Height);
+                Press(card, "Done");
+                Assert.Null(app.Popups.Window);
+            }
+        }
+        App.ApplyTheme("light");
+    });
 
     [Fact] public Task ACardLeavesByItselfUnlessPointedAtOrWaiting() => On(app =>
     {

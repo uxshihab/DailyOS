@@ -175,7 +175,7 @@ public sealed record Shortcut(uint Modifiers, uint Key)
     }
 }
 
-/// <summary>Short chimes made here, each name with a pitch and character of its own, and the water drops, which are a file shared with the Mac.</summary>
+/// <summary>Short chimes made here, each name with a pitch and character of its own.</summary>
 public static class Chimes
 {
     public static void Play(ReminderSound sound, double volume)
@@ -187,7 +187,6 @@ public static class Chimes
 
     public static byte[] Make(ReminderSound sound, double volume)
     {
-        if (sound == ReminderSound.Drops) return Wave([.. drops.Value.Select(s => (short)(s * volume))]);
         // Notes as (start, frequency, how quickly it fades), and how glassy the tone is.
         ((double At, double Hz, double Fade)[] notes, double shine) = sound switch
         {
@@ -211,15 +210,6 @@ public static class Chimes
         }
         return Wave(samples);
     }
-
-    /// <summary>The file has nothing but the usual 44 bytes before its samples.</summary>
-    static readonly Lazy<short[]> drops = new(() =>
-    {
-        using var file = typeof(Chimes).Assembly.GetManifestResourceStream("WaterDrops.wav")!;
-        var bytes = new byte[file.Length];
-        file.ReadExactly(bytes);
-        return MemoryMarshal.Cast<byte, short>(bytes.AsSpan(44)).ToArray();
-    });
 
     const int rate = 44100;
 

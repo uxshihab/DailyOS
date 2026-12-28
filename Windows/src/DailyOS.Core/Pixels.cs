@@ -72,6 +72,7 @@ public sealed class PixelArt(int width, int height, int top = 0)
         int x = Round(px), y = Round(py) + top;
         if (x < 0 || y < 0 || x >= width || y >= height + top) return;
         var i = (y * width + x) * 4;
+        if (alpha < 1 && Data[i + 3] == 0) { (Data[i], Data[i + 1], Data[i + 2], Data[i + 3]) = (Level(r), Level(g), Level(b), Level(alpha * 255)); return; } // On nothing.
         if (alpha == 1) (Data[i], Data[i + 1], Data[i + 2]) = (Level(r), Level(g), Level(b));
         else (Data[i], Data[i + 1], Data[i + 2]) = (Level(Data[i] * (1 - alpha) + r * alpha), Level(Data[i + 1] * (1 - alpha) + g * alpha), Level(Data[i + 2] * (1 - alpha) + b * alpha));
         Data[i + 3] = 255;

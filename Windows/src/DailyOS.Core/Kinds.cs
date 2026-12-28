@@ -3,7 +3,7 @@ namespace DailyOS.Core;
 public enum ReminderCategory { Hydration, EyeCare, PhysicalHealth, Nutrition, Sleep, PersonalCare, Productivity, MentalWellness }
 public enum RepeatKind { Once, Daily, Weekdays, Weekends, Custom, Interval }
 public enum LogStatus { Completed, Skipped, Snoozed }
-public enum ReminderSound { None, System, Drops, Glass, Ping, Pop, Purr, Tink, Hero, Submarine, Funk, Bottle, Blow }
+public enum ReminderSound { None, System, Glass, Ping, Pop, Purr, Tink, Hero, Submarine, Funk, Bottle, Blow }
 public enum AlertAnimation { Gentle, Slide, Bounce, Pulse, None }
 public enum HabitColor { Blue, Teal, Green, Mint, Orange, Red, Pink, Purple, Indigo, Yellow }
 
@@ -22,6 +22,8 @@ public static class Kinds
 
     public static T Parse<T>(string? raw, T fallback) where T : struct, Enum =>
         !string.IsNullOrEmpty(raw) && !char.IsDigit(raw[0]) && Enum.TryParse<T>(raw, true, out var value) ? value : fallback;
+    /// <summary>A sound as it was saved. Version 1.3.0 also had water drops, whose place Bottle took.</summary>
+    public static ReminderSound Sound(string? raw, ReminderSound fallback) => raw == "drops" ? ReminderSound.Bottle : Parse(raw, fallback);
 
     public static string Title(this ReminderCategory category) => category switch
     {
@@ -70,7 +72,9 @@ public static class Kinds
     };
 
     public static string Title(this ReminderSound sound) => sound switch
-    { ReminderSound.None => L.T("None"), ReminderSound.System => L.T("System Default"), ReminderSound.Drops => L.T("Water Drops"), _ => sound.ToString() };
+    { ReminderSound.None => L.T("None"), ReminderSound.System => L.T("System Default"), _ => sound.ToString() };
+
+    public static string Title(this CardStyle style) => style switch { CardStyle.Scene => L.T("Small scene"), CardStyle.Pixel => L.T("All pixel"), _ => L.T("Sitting on top") };
 
     public static string Title(this AlertAnimation animation) => animation switch
     {

@@ -13,7 +13,7 @@ public sealed class Preferences
         ["userName"] = "", ["appearance"] = "system", ["showCompletedInToday"] = true, ["showSidebarCounts"] = false, ["notificationsEnabled"] = true,
         // Without a report nothing is counted, and nobody has to press anything.
         ["keepReport"] = false, ["cardSeconds"] = 5,
-        ["popupCorner"] = "bottomRight", ["popupSize"] = "regular", ["soundsEnabled"] = true, ["defaultSound"] = "glass", ["soundVolume"] = 0.7,
+        ["popupCorner"] = "bottomRight", ["popupSize"] = "regular", ["popupStyle"] = "scene", ["soundsEnabled"] = true, ["defaultSound"] = "glass", ["soundVolume"] = 0.7,
         ["animationsEnabled"] = true, ["defaultAnimation"] = "gentle", ["defaultSnoozeMinutes"] = 10, ["defaultCategory"] = "hydration",
         ["quietHoursEnabled"] = false, ["quietHoursStart"] = 22 * 60, ["quietHoursEnd"] = 7 * 60, ["holdWhenAway"] = true, ["awayMinutes"] = 5,
         ["holdInFullScreen"] = true, ["countAwayAsBreak"] = true, ["breakMinutes"] = 5, ["catchUpStyle"] = "each", ["waitWhileTyping"] = true,

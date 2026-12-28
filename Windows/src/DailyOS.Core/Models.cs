@@ -30,7 +30,7 @@ public sealed class Reminder
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.Now;
 
     [JsonIgnore] public ReminderCategory Kind => Kinds.Parse(Category, ReminderCategory.Hydration);
-    [JsonIgnore] public ReminderSound SoundKind => Kinds.Parse(Sound, ReminderSound.System);
+    [JsonIgnore] public ReminderSound SoundKind => Kinds.Sound(Sound, ReminderSound.System);
     [JsonIgnore] public AlertAnimation AnimationKind => Kinds.Parse(Animation, AlertAnimation.Gentle);
     [JsonIgnore] public string PopupText => string.IsNullOrWhiteSpace(Notes) ? Kind.Nudge() : Notes;
 

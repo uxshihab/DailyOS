@@ -258,11 +258,35 @@ public static class Ui
         return button;
     }
 
-    public static void Shade(Button button, Func<int, IBrush> back)
+    // The same main button in square pixels, for the card that is all made of them
+
+    static readonly FontFamily pixels = new("avares://Dayglim/Assets#Jersey 10");
+    public static double PixelOf(double height) => Math.Round(height / 11);
+    public static double PixelLabel(double height) => height * 0.62;
+    /// <summary>Sets a text in the pixel font, if it has all of its letters.</summary>
+    public static void InPixels(TextBlock text, double size)
+    { if (PixelFont.CanWrite(text.Text ?? "")) (text.FontFamily, text.FontSize, text.FontWeight, text.LineHeight) = (pixels, size, FontWeight.Normal, size); }
+
+    public static Button PixelButton(string text, Action action, double height)
     {
-        (button.Theme, button.Background) = (colored, back(0));
+        var label = Text(text, height >= 40 ? 15 : 13, FontWeight.SemiBold, Words(Kind.Primary, Dark));
+        InPixels(label, PixelLabel(height));
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        var box = new PixelBox { Pixel = PixelOf(height) };
+        var button = Tap(new Panel { Children = { box, label } }, action, name: text);
+        (button.Height, button.VerticalContentAlignment, button.HorizontalAlignment) = (height, VerticalAlignment.Stretch, HorizontalAlignment.Stretch);
+        Shade(button, _ => Brushes.Transparent, step => box.Fill = Back(Kind.Primary, step, Dark));
+        return button;
+    }
+
+    /// <summary>Gives a button its colours: at rest, pointed at and pressed. `also` is for what the button's own box doesn't paint.</summary>
+    public static void Shade(Button button, Func<int, IBrush> back, Action<int>? also = null)
+    {
+        void Set(int step) { button.Background = back(step); also?.Invoke(step); }
+        button.Theme = colored;
+        Set(0);
         button.PropertyChanged += (_, e) =>
-        { if (e.Property == InputElement.IsPointerOverProperty || e.Property == Avalonia.Controls.Button.IsPressedProperty) button.Background = back(button.IsPressed ? 2 : button.IsPointerOver ? 1 : 0); };
+        { if (e.Property == InputElement.IsPointerOverProperty || e.Property == Avalonia.Controls.Button.IsPressedProperty) Set(button.IsPressed ? 2 : button.IsPointerOver ? 1 : 0); };
     }
 
     public static Button IconButton(Symbol symbol, string tip, Action action, double size = 28, IBrush? color = null, bool filled = false)
@@ -306,6 +330,15 @@ public static class Ui
 
     public static T OnRightClick<T>(this T control, Func<IEnumerable<MenuEntry>> entries) where T : Control
     { control.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Right) { e.Handled = true; Menu(entries()).ShowAt(control, showAtPointer: true); } }; return control; }
+
+    public static Border Radio(bool on) => new() { Width = 18, Height = 18, CornerRadius = new(9), BorderThickness = new(on ? 5.5 : 1.5), BorderBrush = on ? Ink : Tertiary };
+
+    /// <summary>Makes a button one of a few large boxes to choose from.</summary>
+    public static void Choice(Button box, bool on)
+    {
+        (box.Padding, box.CornerRadius, box.VerticalContentAlignment, box.VerticalAlignment, box.Background, box.BorderBrush, box.BorderThickness) = (new(16, 14), new(12), VerticalAlignment.Top, VerticalAlignment.Stretch, on ? Soft : CardFill, on ? Ink : CardLine, new(on ? 2 : 1));
+        AutomationProperties.SetItemStatus(box, on ? L.T("Chosen") : "");
+    }
 
     /// <summary>A choice between a few options, side by side.</summary>
     public static Control Segments<T>(IEnumerable<(T Value, string Title)> options, T selected, Action<T> choose) where T : notnull

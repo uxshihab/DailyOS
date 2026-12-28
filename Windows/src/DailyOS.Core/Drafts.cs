@@ -61,7 +61,7 @@ public sealed class ReminderDraft
     public Schedule Schedule = new();
     public bool IsEnabled = true, WaitsForAnswer;
     public int SnoozeMinutes = 10;
-    public ReminderSound Sound = ReminderSound.Drops;
+    public ReminderSound Sound = ReminderSound.Bottle;
     /// <summary>The default sound from Settings.</summary>
     public ReminderSound DefaultSound = ReminderSound.Glass;
     public AlertAnimation Animation = AlertAnimation.Gentle;

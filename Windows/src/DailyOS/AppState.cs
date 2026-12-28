@@ -246,21 +246,21 @@ public sealed partial class AppState
     void PopUp(List<PopupItem> items)
     {
         if (Hold is not null || IsPaused || !Prefs.Flag("notificationsEnabled")) return;
-        ReminderSound? sound = null;
+        List<PopupCard> cards = [];
         foreach (var item in items)
         {
             if (item.Id == PopupItem.WeeklyId)
             {
                 Prefs.Set("lastWeeklySummary", Now);
-                if (Weekly() is { IsEmpty: false } week && Popups.Present(WeeklyCard(week))) sound ??= DefaultSound;
+                if (Weekly() is { IsEmpty: false } week) cards.Add(WeeklyCard(week) with { Sound = DefaultSound });
             }
             else if (item.Reminder is { } id)
             {
-                if (Store.Reminder(id) is { IsEnabled: true } reminder && !IsOff(reminder, Cal.Day(Now)) && !Store.IsResolved(id, item.Occurrence) && Popups.Present(CardFor(reminder, item.Occurrence))) sound ??= reminder.SoundKind;
+                if (Store.Reminder(id) is { IsEnabled: true } reminder && !IsOff(reminder, Cal.Day(Now)) && !Store.IsResolved(id, item.Occurrence)) cards.Add(CardFor(reminder, item.Occurrence));
             }
-            else if (Popups.Present(new() { Occurrence = item.Occurrence, Title = item.Title, Body = item.Body, Category = ReminderCategory.MentalWellness, Animation = Style(DefaultAnimation) })) sound ??= DefaultSound;
+            else cards.Add(new() { Occurrence = item.Occurrence, Title = item.Title, Body = item.Body, Category = ReminderCategory.MentalWellness, Animation = Style(DefaultAnimation), Sound = DefaultSound });
         }
-        if (sound is { } chime) Play(chime); // One sound, however many arrive together.
+        foreach (var card in PopupCard.InTurn(cards)) Popups.Present(card);
         Plan();
         QueueChange();
     }
@@ -268,12 +268,12 @@ public sealed partial class AppState
     PopupCard CardFor(Reminder reminder, DateTimeOffset occurrence) => new()
     {
         Reminder = reminder.Uuid, Occurrence = occurrence, Title = reminder.Title, Body = reminder.PopupText, Category = reminder.Kind,
-        SnoozeMinutes = reminder.SnoozeMinutes, Animation = Style(reminder.AnimationKind), WaitsForAnswer = reminder.WaitsForAnswer,
+        SnoozeMinutes = reminder.SnoozeMinutes, Animation = Style(reminder.AnimationKind), WaitsForAnswer = reminder.WaitsForAnswer, Sound = reminder.SoundKind,
     };
 
     PopupCard WeeklyCard(WeeklySummary week) => new() { Occurrence = Now, Title = L.T("Your week"), Category = ReminderCategory.Productivity, Weekly = week, Animation = Style(DefaultAnimation) };
 
-    public ReminderSound DefaultSound => Kinds.Parse(Prefs.Text("defaultSound"), ReminderSound.Glass);
+    public ReminderSound DefaultSound => Kinds.Sound(Prefs.Text("defaultSound"), ReminderSound.Glass);
     public AlertAnimation DefaultAnimation => Kinds.Parse(Prefs.Text("defaultAnimation"), AlertAnimation.Gentle);
     AlertAnimation Style(AlertAnimation animation) => CanAnimate ? animation : AlertAnimation.None;
     public void Play(ReminderSound sound) { if (Prefs.Flag("soundsEnabled")) Chimes.Play(sound, Prefs.Amount("soundVolume")); }
@@ -283,13 +283,12 @@ public sealed partial class AppState
         Popups.Present(new()
         {
             Occurrence = Now, Title = L.T("Drink a glass of water"), Body = KeepsReport ? L.T("Reminders look like this. Answer, or let them go.") : L.T("Reminders look like this. They leave by themselves."),
-            Category = ReminderCategory.Hydration, Animation = Style(DefaultAnimation), IsPreview = true,
+            Category = ReminderCategory.Hydration, Animation = Style(DefaultAnimation), IsPreview = true, Sound = quietly ? null : NewDraft(ReminderCategory.Hydration).Sound,
         });
-        if (!quietly) Play(NewDraft(ReminderCategory.Hydration).Sound);
     }
 
     /// <summary>Calls a reminder's card up now, just to see it.</summary>
-    public void ShowNow(Reminder reminder) { Popups.Dismiss(c => c.IsPreview); Popups.Present(CardFor(reminder, Now) with { IsPreview = true }); Play(reminder.SoundKind); }
+    public void ShowNow(Reminder reminder) { Popups.Dismiss(c => c.IsPreview); Popups.Present(CardFor(reminder, Now) with { IsPreview = true }); }
 
     public void Answer(PopupCard card, LogStatus status, int? minutes = null)
     {

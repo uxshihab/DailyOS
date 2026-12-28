@@ -110,6 +110,41 @@ public class PopupTests : InUtc
         Assert.Equal(2, cards.Count);
     }
 
+    [Fact] public void CardsTakeTurns()
+    {
+        PopupCard Card(string title, bool waits = false, bool preview = false) => new() { Reminder = Guid.NewGuid(), Title = title, WaitsForAnswer = waits, IsPreview = preview };
+        var cards = new[] { Card("Medicine", waits: true), Card("Water"), Card("Your week") with { Weekly = new WeeklySummary() }, Card("Eyes"), Card("Sample", preview: true) };
+        Assert.Equal(["Sample", "Water", "Eyes", "Medicine", "Your week"], PopupCard.InTurn(cards).Select(c => c.Title));
+    }
+
+    [Fact] public void ACardInPixelsCanBeRead()
+    {
+        static double Light(int color) => new[] { (16, 0.2126), (8, 0.7152), (0, 0.0722) }.Sum(p => { var v = (color >> p.Item1 & 255) / 255.0; return p.Item2 * (v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4)); });
+        static double Contrast(int a, int b) { var (x, y) = (Light(a) + 0.05, Light(b) + 0.05); return Math.Max(x, y) / Math.Min(x, y); }
+        foreach (var friend in Friends.All)
+            foreach (var dark in new[] { false, true })
+            {
+                var paint = CardPaint.Of(friend, dark);
+                Assert.True(Contrast(paint.Words, paint.Fill) >= 7 && Contrast(paint.Quiet, paint.Fill) >= 4.5 && Contrast(paint.Edge, paint.Fill) >= 3, $"{friend}, dark {dark}: {paint}");
+            }
+        Assert.Equal(new CardPaint(0x9CD2FF, 0x14203D, 0x0A1226, 0x14203D, 0x2A3C5C), CardPaint.Of(Friend.Water, false));
+        Assert.True(PixelFont.CanWrite("Drink a glass of water, à la carte…") && PixelFont.CanWrite(""));
+        Assert.False(PixelFont.CanWrite("পানি পান করুন") || PixelFont.CanWrite("Tea ☕"));
+    }
+
+    [Fact] public void AFriendCanStandWithoutTheirLandscape()
+    {
+        foreach (var friend in Friends.All)
+        {
+            var art = FriendScene.Draw(friend, 2, alone: true);
+            Assert.Equal((FriendScene.Width, FriendScene.AloneHeight), (art.Width, art.Height));
+            Assert.Equal(0, art.Data[3]);
+            Assert.InRange(Enumerable.Range(0, art.Width * art.Height).Count(i => art.Data[i * 4 + 3] > 0), 2000, 9000);
+            var scene = FriendScene.Draw(friend, null).Data;
+            Assert.DoesNotContain(Enumerable.Range(0, scene.Length / 4), i => scene[i * 4 + 3] != 255);
+        }
+    }
+
     [Fact] public void WaitsWhileTypingButNotForever()
     {
         Assert.True(TypingPause.ShouldWait(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10)));
@@ -540,26 +575,36 @@ public class SoundTests
     [Fact] public void OnlyWaterHasItsOwnSoundAndItGoesAlongWithTheFriend()
     {
         var draft = new ReminderDraft { DefaultSound = ReminderSound.Ping };
-        Assert.Equal(ReminderSound.Drops, draft.Sound);
+        Assert.Equal(ReminderSound.Bottle, draft.Sound);
         draft.Category = ReminderCategory.Sleep;
         Assert.Equal(ReminderSound.Ping, draft.Sound);
         draft.Category = ReminderCategory.Hydration;
-        Assert.Equal(ReminderSound.Drops, draft.Sound);
+        Assert.Equal(ReminderSound.Bottle, draft.Sound);
         draft.Sound = ReminderSound.Hero;
         draft.Category = ReminderCategory.EyeCare;
         Assert.Equal(ReminderSound.Hero, draft.Sound);
         Assert.Equal(ReminderSound.None, new ReminderDraft { DefaultSound = ReminderSound.None }.UsualSound(ReminderCategory.Hydration));
-        Assert.Equal("drops", ReminderSound.Drops.Raw());
+        Assert.Equal("bottle", ReminderSound.Bottle.Raw());
     }
 
-    [Fact] public void AStarterSetAddsTheDropsAndNothingOldChanges()
+    [Fact] public void TheWaterDropsOfAnOlderVersionBecomeBottle()
+    {
+        var old = new Store().Save(new ReminderDraft { Title = "Water" }, null);
+        old.Sound = "drops";
+        Assert.Equal(ReminderSound.Bottle, old.SoundKind);
+        Assert.Equal(ReminderSound.Bottle, new ReminderDraft(old).Sound);
+        Assert.Equal(ReminderSound.Glass, Kinds.Sound("something new", ReminderSound.Glass));
+        Assert.DoesNotContain("Drops", Enum.GetNames<ReminderSound>());
+    }
+
+    [Fact] public void AStarterSetGivesWaterItsSoundAndNothingOldChanges()
     {
         var store = new Store();
         var old = store.Save(new ReminderDraft { Title = "Water at work", Sound = ReminderSound.Glass }, null);
         store.Add(Template.Recommended, new ReminderDraft { DefaultSound = ReminderSound.Tink });
         Assert.Equal(ReminderSound.Glass, old.SoundKind);
         Assert.Equal(ReminderSound.Glass, new ReminderDraft(old).Sound);
-        Assert.All(store.Reminders.Where(r => r != old), r => Assert.Equal(r.Kind == ReminderCategory.Hydration ? ReminderSound.Drops : ReminderSound.Tink, r.SoundKind));
+        Assert.All(store.Reminders.Where(r => r != old), r => Assert.Equal(r.Kind == ReminderCategory.Hydration ? ReminderSound.Bottle : ReminderSound.Tink, r.SoundKind));
         Assert.Equal(6, store.Reminders.Count(r => r != old));
     }
 
@@ -573,6 +618,5 @@ public class SoundTests
             var peak = Enumerable.Range(22, wave.Length / 2 - 22).Max(i => Math.Abs((int)BitConverter.ToInt16(wave, i * 2)));
             Assert.InRange(peak, 5_000, 24_000);
         }
-        Assert.Equal(44 + 2 * 66_150, Chimes.Make(ReminderSound.Drops, 1).Length);
     }
 }
