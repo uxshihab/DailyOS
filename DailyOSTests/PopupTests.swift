@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import DailyOS
 
@@ -148,7 +149,7 @@ final class PopupLayoutTests: XCTestCase {
 
         // The font is in the app, and has every letter it's trusted with.
         let font = try XCTUnwrap(NSFont(name: XCTUnwrap(PixelFont.name), size: 28))
-        let letters = (0x20...0x2030).compactMap { UnicodeScalar($0) }.filter { PixelFont.canWrite(String($0)) }
+        let letters = (0x20...0x2030 as ClosedRange<Int>).compactMap { UnicodeScalar($0) }.filter { PixelFont.canWrite(String($0)) }
         XCTAssertGreaterThan(letters.count, 160)
         for letter in letters {
             var characters = Array(String(letter).utf16), glyphs = [CGGlyph](repeating: 0, count: characters.count)

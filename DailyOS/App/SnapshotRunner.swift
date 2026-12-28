@@ -150,7 +150,7 @@ struct LaunchCheck {
             let frame = panel.frame
             let touches = (corner.isTop ? frame.maxY == area.maxY : frame.minY == area.minY)
                 && (corner.isRight ? frame.maxX == area.maxX : frame.minX == area.minX)
-            print("LAUNCH-DETAIL corner \(corner.rawValue) \(size.rawValue) frame=\(frame) area=\(area)")
+            print("LAUNCH-DETAIL corner \(corner.rawValue) \(look.0.rawValue) frame=\(frame) area=\(area)")
             if !touches || frame.height > 400 || !panel.isVisible { fits = false }
         }
         print("LAUNCH-CHECK corners fits=\(fits)")
