@@ -32,11 +32,11 @@ jobs:
         run: grep -q "<Version>${GITHUB_REF_NAME#v}</Version>" Windows/Directory.Build.props || { echo "::error::Windows/Directory.Build.props has another version than $GITHUB_REF_NAME"; exit 1; }
       - name: Test
         run: |
-          dotnet build Windows/tests/DailyOS.Tests
+          dotnet build Windows/tests/Dayglim.Tests
           # The tests that use every control take a while, so they run beside the others.
-          tests="dotnet run --no-build --project Windows/tests/DailyOS.Tests --"
-          $tests -method "DailyOS.Tests.UiTests.Everything*" & slow=$!
-          $tests -method- "DailyOS.Tests.UiTests.Everything*"
+          tests="dotnet run --no-build --project Windows/tests/Dayglim.Tests --"
+          $tests -method "Dayglim.Tests.UiTests.Everything*" & slow=$!
+          $tests -method- "Dayglim.Tests.UiTests.Everything*"
           wait $slow
       - name: Build the installer
         run: sudo apt-get install -yq nsis > /dev/null && Windows/build.sh

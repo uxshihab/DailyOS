@@ -35,7 +35,7 @@ jobs:
         run: |
           set +e
           xcodebuild build-for-testing \
-            -project DailyOS.xcodeproj -scheme DailyOS \
+            -project Dayglim.xcodeproj -scheme Dayglim \
             -destination 'platform=macOS,arch=arm64' -derivedDataPath build \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             > build.log 2>&1
@@ -46,7 +46,7 @@ jobs:
       # Every text Xcode finds in the code must have a Bangla translation.
       - name: Translations
         run: |
-          mkdir synced && cp DailyOSShared/Localizable.xcstrings synced/ # The name says which table to fill.
+          mkdir synced && cp DayglimShared/Localizable.xcstrings synced/ # The name says which table to fill.
           args=()
           while IFS= read -r file; do args+=(--stringsdata "$file"); done < <(find build -name "*.stringsdata")
           echo "${#args[@]} arguments"
@@ -57,7 +57,7 @@ jobs:
         run: |
           set +e
           xcodebuild test-without-building \
-            -project DailyOS.xcodeproj -scheme DailyOS \
+            -project Dayglim.xcodeproj -scheme Dayglim \
             -destination 'platform=macOS,arch=arm64' -derivedDataPath build \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             > test.log 2>&1
@@ -68,7 +68,7 @@ jobs:
       - name: Bundle checks
         run: |
           APP="build/Build/Products/Debug/Dayglim.app"
-          EXT="$APP/Contents/PlugIns/DailyOSWidgets.appex"
+          EXT="$APP/Contents/PlugIns/DayglimWidgets.appex"
           test -d "$EXT" || { echo "Widget extension not embedded"; exit 1; }
           plutil -extract NSExtension.NSExtensionPointIdentifier raw "$EXT/Contents/Info.plist"
           plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$APP/Contents/Info.plist"
@@ -121,7 +121,7 @@ jobs:
           grep -q "break-finished done=true closed=true" launch-dock.log
           grep -q "about visible=true version=" launch-dock.log
           grep "LAUNCH-CHECK updates" launch-dock.log
-          grep -q "updates repositories=uxshihab/DailyOS,uxshihab/Dayglim,uxshihab/DailyOS-Releases" launch-dock.log
+          grep -q "updates repositories=uxshihab/Dayglim,uxshihab/DailyOS,uxshihab/DailyOS-Releases" launch-dock.log
           echo "Launch checks passed"
 
       # The checks above use the demo. This is a real launch, where macOS notifications, the
@@ -224,14 +224,14 @@ jobs:
               }
           }
           SWIFT
-          swiftc -O speed/main.swift DailyOS/Pixels/PixelArt.swift DailyOS/Pixels/DayView.swift DailyOS/Pixels/FriendScene.swift -o speed/run && speed/run
+          swiftc -O speed/main.swift Dayglim/Pixels/PixelArt.swift Dayglim/Pixels/DayView.swift Dayglim/Pixels/FriendScene.swift -o speed/run && speed/run
 
       - name: Release build
         run: |
           set +e
           VERSION=$(echo "$GITHUB_REF_NAME" | sed -n 's/^v\([0-9][0-9.]*\)$/\1/p')
           xcodebuild build \
-            -project DailyOS.xcodeproj -scheme DailyOS -configuration Release \
+            -project Dayglim.xcodeproj -scheme Dayglim -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build-release \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             ONLY_ACTIVE_ARCH=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} \
@@ -245,11 +245,11 @@ jobs:
         run: |
           set -e
           APP=build-release/Build/Products/Release/Dayglim.app
-          test -d "$APP/Contents/PlugIns/DailyOSWidgets.appex"
+          test -d "$APP/Contents/PlugIns/DayglimWidgets.appex"
           # Widgets only work when the app is signed by an Apple developer team. Without one,
           # leave them out, so the widget gallery doesn't offer any that can't show anything.
           if codesign -dv "$APP" 2>&1 | grep -q "TeamIdentifier=not set"; then
-            rm -r "$APP/Contents/PlugIns/DailyOSWidgets.appex"
+            rm -r "$APP/Contents/PlugIns/DayglimWidgets.appex"
             codesign --force --sign - --preserve-metadata=entitlements,flags,runtime "$APP"
             codesign -d --entitlements - "$APP" 2>/dev/null | grep -q app-sandbox || { echo "Entitlements lost"; exit 1; }
             echo "Left out the widgets: no developer team"
