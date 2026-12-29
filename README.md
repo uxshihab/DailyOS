@@ -9,10 +9,6 @@ SwiftData, Swift Charts and native macOS APIs. No web views.
 Windows 10 and 11. See [Download and install](#download-and-install) for the first launch.
 Dayglim tells you when a newer version is out.
 
-Until 1.3.0 it was called DailyOS. A few names in the code stay as they were, because people's reminders,
-backups, links and shortcuts are found by them: the identifier `com.dailyos.DailyOS` (and the Swift module),
-the `DailyOS` data store, the `DailyOS Backup` format, `dailyos://` links and `OpenDailyOSIntent`.
-
 This page is about the Mac app. The [Windows app](#windows) is its own native app in `Windows/`,
 with the same screens, texts and backup files.
 
@@ -65,7 +61,7 @@ xcodebuild -project Dayglim.xcodeproj -scheme Dayglim -destination 'platform=mac
 | **Widgets** | Only in a build signed with an Apple developer team, so not in the downloads. **Today** (small, medium, large): progress, the reminder to act on with a Done button, what's later, habits. **Habits** (small, medium): click a habit to log it. See [Widgets and Shortcuts](#widgets-and-shortcuts) |
 | **Shortcuts and Siri** | What's Next, Complete Next Reminder (optionally one category), Snooze Next Reminder, Pause Reminders, Resume Reminders, Log Habit, Get Today's Progress, Open Dayglim. Each has Siri phrases and returns a value for your own shortcuts |
 | **Links** | `dayglim://today`, `habits`, `schedule`, `insights`, `settings` and `new-reminder` open Dayglim at that place, from widgets, Shortcuts or `open` in Terminal |
-| **Backup and restore** | One `.dailyosbackup` file with every reminder, habit, history entry and setting. Restore shows what a backup contains, then either adds what's missing or replaces everything (after saving a safety copy). Automatic daily backups keep the last 7 days. See [Backup and export](#backup-and-export) |
+| **Backup and restore** | One `.dayglimbackup` file with every reminder, habit, history entry and setting. Restore shows what a backup contains, then either adds what's missing or replaces everything (after saving a safety copy). Automatic daily backups keep the last 7 days. See [Backup and export](#backup-and-export) |
 | **History export** | Reminder and habit history as CSV for Numbers, Excel or Google Sheets, for the last 7, 30 or 90 days, 12 months or all time |
 | **Welcome** | On a first launch with no data: what Dayglim does and your name; then how popups look (**Show Me** pops up a sample), with open at login and the menu bar item; then a starter set of reminders to pick from. Help → Welcome to Dayglim shows it again |
 | **Pause** | Quiet for 30 minutes, an hour or until tomorrow: from Today, the menu bar panel, its right-click menu, the Reminders menu, a card's arrow or Shortcuts. While it's quiet it rains on Today, which says until when, with Resume |
@@ -172,7 +168,7 @@ Pressing **Done** or a habit in a widget:
 3. pings Dayglim (a Darwin notification), which applies it right away and publishes the real
    state. If Dayglim isn't running, it applies queued presses the next time it starts.
 
-The App Group is `<TeamID>.com.dailyos.DailyOS`. macOS lets an app use a group prefixed with
+The App Group is `<TeamID>.` followed by the app's bundle identifier. macOS lets an app use a group prefixed with
 its own team ID without asking. An ad-hoc signed build (the project default, and CI) has no
 team, so widgets can't work there: Settings leaves them out, and CI takes the extension out of
 the DMG. They come back on their own in a build signed with a team. Everything else works without.
@@ -209,16 +205,17 @@ when you build in Xcode, and it holds the Bangla translations.
 
 ## Publishing an update
 
-Installed copies look for a newer release in this repository, `uxshihab/Dayglim`, and in
-`uxshihab/DailyOS-Releases` (`DayglimUpdateRepositories` in `Config/Dayglim-Info.plist`), and
+Installed copies look for a newer release in this repository, `uxshihab/Dayglim`, and in a
+second one for releases only (`DayglimUpdateRepositories` in `Config/Dayglim-Info.plist`), and
 offer the highest version that has a disk image. An app can only read **public** repositories,
-so one of the two has to be public. (It was called
-`uxshihab/DailyOS` before 1.4.0, and both names are on the list. Don't make a new repository with the old name:
-GitHub would stop sending the old address here.) There's nothing to set up while this one is.
+so one of the two has to be public. There's nothing to set up while this one is.
 
-**Only if this repository goes private again:** updates then come from `DailyOS-Releases`,
-which holds just the DMGs and release notes. For CI to publish there, generate a fine-grained
-token with access to only `DailyOS-Releases` (**Contents: Read and write**) and add it here
+This repository had another name before 1.4.0, which is on that list too. Don't make a new repository
+with the earlier name: GitHub would stop sending the old address here.
+
+**Only if this repository goes private again:** updates then come from the second one
+(`UPDATES` in `.github/workflows/build.yml`), which holds just the DMGs and release notes. For CI to publish there, generate a fine-grained
+token with access to only that repository (**Contents: Read and write**) and add it here
 under **Settings → Secrets and variables → Actions** as `RELEASES_TOKEN`.
 
 **Each release**
@@ -270,14 +267,14 @@ tagged version, then installs it on a real Windows PC, waits for a popup over an
 Done, updates over the running copy and uninstalls, before it's attached to the release. The
 version is in `Windows/Directory.Build.props` and has to match the tag.
 
-Data is in `%APPDATA%\Dayglim` (what's in `%APPDATA%\DailyOS` moves there when it first opens): `dailyos.json`, `settings.json` and automatic backups. A backup made
-on a Mac can be restored on Windows, and the other way round.
+Data is in `%APPDATA%\Dayglim`: one file with the reminders, habits and history, `settings.json` and
+automatic backups. A backup made on a Mac can be restored on Windows, and the other way round.
 
 ## Backup and export
 
 **Settings → Backup & Export**, or **File → Back Up… / Restore from Backup… / Export History**.
 
-- **Back Up Now** saves one `.dayglimbackup` file (older ones, `.dailyosbackup`, open too): readable JSON (`format`, `version`,
+- **Back Up Now** saves one `.dayglimbackup` file (ones from before 1.3.0 open too): readable JSON (`format`, `version`,
   `reminders`, `logs`, `habits`, `habitEntries`, `preferences`). Copy it anywhere, such as
   iCloud Drive, to move Dayglim to another Mac.
 - **Restore** reads a backup and shows what it contains (dates, counts, history range) and
@@ -309,13 +306,13 @@ private repository each minute on a Mac counts as ten of the month's free minute
 changes and run it once, before a release. Building in Xcode on your own Mac costs nothing.
 
 1. Builds the app, the widget extension and the test bundle, then runs the unit tests.
-   **Bundle checks** confirm the widget extension is embedded, the `dailyos` URL scheme is
+   **Bundle checks** confirm the widget extension is embedded, the `dayglim` URL scheme is
    registered and the App Intents metadata was generated.
    **Translations** gathers every text Xcode finds in the code and fails if one has no Bangla
    translation, or if its numbers and names don't match (`scripts/check-translations.py`).
 2. **Launch checks.** Launches Dayglim normally and in menu-bar-only mode, and checks the Dock
    policy, window, status item and shortcut. It then opens, closes and reopens the main window
-   as the panel's button would. Finally it sends itself a `dailyos://habits` link as an Apple
+   as the panel's button would. Finally it sends itself a `dayglim://habits` link as an Apple
    event, as macOS would, and checks that Habits opens in the existing window. It also backs
    up the sample data, restores it into a fresh store, checks the two match exactly, and
    checks that restoring the same backup again adds nothing.
@@ -362,8 +359,12 @@ DayglimWidgets/   The WidgetKit extension: Today and Habits widgets and their ti
 DayglimTests/     XCTest suites for scheduling, validation, streaks, planning, insights,
                   menu bar status, shortcuts, smart timing, widget snapshots and backups
 Config/           Entitlements (App Sandbox, App Group) and Info.plist additions
-                  (dailyos:// scheme, widget extension point)
+                  (dayglim:// scheme, widget extension point)
 ```
+
+**Names that stay.** The bundle identifier, the Swift module, the data store, the backup format, one
+link scheme and one Shortcuts action keep the app's first name. People's reminders, backups and
+shortcuts are found by them, so don't rename them.
 
 **Architecture.** Views are declarative and send user actions to `AppModel`. `AppModel` calls
 the stores (`ReminderStore`, `HabitStore`) for persistence and `ReminderPopupCenter`
@@ -407,13 +408,13 @@ History (`ReminderLog`) is kept when a reminder is deleted, so the report stays 
 - [ ] Quit Dayglim, click Done in the widget, relaunch: the reminder is done
 - [ ] Shortcuts app: find the Dayglim actions; run What's Next and Complete Next Reminder with a category
 - [ ] Siri: "What's next in Dayglim", "Log Hydration in Dayglim", "Log *habit name* in Dayglim"
-- [ ] Terminal: `open dailyos://habits` opens Habits in the existing window
+- [ ] Terminal: `open dayglim://habits` opens Habits in the existing window
 - [ ] Back Up Now, then Erase all data, then Restore that file with **Replace**: everything is back, including history
 - [ ] Restore the same file again with **Add what's missing**: it says there's nothing to add
 - [ ] Restore a file that isn't a backup (any .json): a clear message, nothing changes
 - [ ] Export reminder and habit history and open both in Numbers or Excel
 - [ ] Automatic backups: after launch, **Show in Finder** shows today's backup
-- [ ] First launch (delete the app's container, or run `defaults delete com.dailyos.DailyOS hasSeenWelcome` with no data): the welcome appears, and finishing it adds the chosen reminders
+- [ ] First launch (delete the app's container, or delete `hasSeenWelcome` from its settings with no data): the welcome appears, and finishing it adds the chosen reminders
 - [ ] Dayglim → About Dayglim shows the version and build
 - [ ] Publish a version higher than the installed one, then reopen Dayglim: within a few seconds the update popup appears, and Download Update then Quit and Install opens the DMG
 - [ ] Skip This Version: it isn't shown again until a newer one, or Check for Updates…

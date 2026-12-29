@@ -6,10 +6,8 @@
 ## Install
 **Mac** (macOS 14 Sonoma or later, Apple silicon or Intel)
 
-1. **If you have DailyOS**, quit it first: right-click its icon in the menu bar and choose **Quit DailyOS**.
-2. Open `Dayglim.dmg` and drag Dayglim to Applications.
-3. Open Dayglim from Applications. This build isn't notarized by Apple, so macOS says it can't check it for malicious software. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Dayglim.
-4. Everything you had in DailyOS is there. Move the old DailyOS from Applications to the Trash.
+1. Open `Dayglim.dmg` and drag Dayglim to Applications.
+2. Open Dayglim from Applications. This build isn't notarized by Apple, so macOS says it can't check it for malicious software. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Dayglim.
 
 **Windows** (Windows 10 or 11, 64-bit)
 
