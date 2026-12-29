@@ -64,11 +64,11 @@ def on_windows(size):
 
 
 if __name__ == "__main__":
-    folder = ROOT / "DailyOS/Resources/Assets.xcassets/AppIcon.appiconset"
+    folder = ROOT / "Dayglim/Resources/Assets.xcassets/AppIcon.appiconset"
     for points in (16, 32, 128, 256, 512):
         on_mac(points).save(folder / f"icon_{points}x{points}.png", optimize=True)
         on_mac(points * 2).save(folder / f"icon_{points}x{points}@2x.png", optimize=True)
-    assets = ROOT / "Windows/src/DailyOS/Assets"
+    assets = ROOT / "Windows/src/Dayglim/Assets"
     sizes = (16, 20, 24, 32, 40, 48, 64, 128, 256)
     pictures = [on_windows(size) for size in sizes]
     pictures[-1].save(assets / "Dayglim.png", optimize=True)

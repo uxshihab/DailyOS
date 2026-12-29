@@ -9,8 +9,9 @@ SwiftData, Swift Charts and native macOS APIs. No web views.
 Windows 10 and 11. See [Download and install](#download-and-install) for the first launch.
 Dayglim tells you when a newer version is out.
 
-Until 1.3.0 it was called DailyOS. The folders, the Xcode project and the app's identifier
-(`com.dailyos.DailyOS`) keep that name: the identifier is how macOS finds the reminders people already have.
+Until 1.3.0 it was called DailyOS. A few names in the code stay as they were, because people's reminders,
+backups, links and shortcuts are found by them: the identifier `com.dailyos.DailyOS` (and the Swift module),
+the `DailyOS` data store, the `DailyOS Backup` format, `dailyos://` links and `OpenDailyOSIntent`.
 
 This page is about the Mac app. The [Windows app](#windows) is its own native app in `Windows/`,
 with the same screens, texts and backup files.
@@ -22,13 +23,13 @@ with the same screens, texts and backup files.
 
 ## Run
 
-1. Open `DailyOS.xcodeproj` in Xcode.
-2. Select the **DailyOS** scheme and **My Mac**.
+1. Open `Dayglim.xcodeproj` in Xcode.
+2. Select the **Dayglim** scheme and **My Mac**.
 3. Press **⌘R**.
 
 The project signs with *Sign to Run Locally*, so no Apple developer team is needed. To use
 **widgets**, **Launch at login** reliably, or to distribute the app, set your team under
-*Signing & Capabilities* for both the **DailyOS** and **DailyOSWidgets** targets. A free
+*Signing & Capabilities* for both the **Dayglim** and **DayglimWidgets** targets. A free
 Apple ID added in Xcode → Settings → Accounts is enough for widgets on your own Mac.
 
 On first launch Dayglim is empty. Choose **Add Recommended Reminders** on Today, or start from
@@ -38,11 +39,11 @@ example history for exploring Habits, Schedule and Report.
 Command line:
 
 ```bash
-xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=macOS' build
+xcodebuild -project Dayglim.xcodeproj -scheme Dayglim -destination 'platform=macOS' build
 ```
 
 ```bash
-xcodebuild -project DailyOS.xcodeproj -scheme DailyOS -destination 'platform=macOS' test
+xcodebuild -project Dayglim.xcodeproj -scheme Dayglim -destination 'platform=macOS' test
 ```
 
 ## Features
@@ -158,7 +159,7 @@ contents) and the display mirror set.
 
 ## Widgets and Shortcuts
 
-**Widgets** live in a WidgetKit extension (`DailyOSWidgets/`). The extension doesn't open the
+**Widgets** live in a WidgetKit extension (`DayglimWidgets/`). The extension doesn't open the
 database. Dayglim writes a small JSON snapshot of today's and tomorrow's reminders and
 today's habits to a shared App Group folder whenever something changes, and at midnight and
 on wake. It then asks WidgetKit to reload. The widget plans its own updates for each time a
@@ -176,7 +177,7 @@ its own team ID without asking. An ad-hoc signed build (the project default, and
 team, so widgets can't work there: Settings leaves them out, and CI takes the extension out of
 the DMG. They come back on their own in a build signed with a team. Everything else works without.
 
-**Shortcuts and Siri** use App Intents in the app itself (`DailyOS/Intents/`). The actions run
+**Shortcuts and Siri** use App Intents in the app itself (`Dayglim/Intents/`). The actions run
 inside Dayglim against your real data; if Dayglim isn't running, macOS starts it. They share
 one rule with the widgets: they act on the earliest reminder whose time has come
 (`WidgetSnapshot.actionable`), and say what's next when nothing is due yet. Phrases include "What's next in
@@ -209,10 +210,10 @@ when you build in Xcode, and it holds the Bangla translations.
 ## Publishing an update
 
 Installed copies look for a newer release in this repository, `uxshihab/Dayglim`, and in
-`uxshihab/DailyOS-Releases` (`DailyOSUpdateRepositories` in `Config/DailyOS-Info.plist`), and
+`uxshihab/DailyOS-Releases` (`DayglimUpdateRepositories` in `Config/Dayglim-Info.plist`), and
 offer the highest version that has a disk image. An app can only read **public** repositories,
 so one of the two has to be public. (It was called
-`uxshihab/DailyOS` before, and both names are on the list. Don't make a new repository with the old name:
+`uxshihab/DailyOS` before 1.4.0, and both names are on the list. Don't make a new repository with the old name:
 GitHub would stop sending the old address here.) There's nothing to set up while this one is.
 
 **Only if this repository goes private again:** updates then come from `DailyOS-Releases`,
@@ -248,19 +249,19 @@ widgets, macOS notifications, and hiding the Dock icon.
 
 | Folder | What's in it |
 | --- | --- |
-| `src/DailyOS.Core` | Schedules, planning, popups' rules, smart timing, streaks, insights, backups and update rules. No interface, and the same behaviour as the Swift code. Texts come from the Mac's `DailyOSShared/Localizable.xcstrings`; `Texts.windows.json` adds the Bangla for those that mention a PC |
-| `src/DailyOS` | The interface. `AppState` runs everything, `Popups` the cards and breaks, `Today`, `Reminders`, `Schedule`, `Pages`, `Insights`, `Editors` and `Settings` the window, `Pictures` the pixel art, `TrayPanel` the panel, and `Platform` everything asked of Windows itself |
-| `tests/DailyOS.Tests` | Tests, including that every text has a Bangla translation |
+| `src/Dayglim.Core` | Schedules, planning, popups' rules, smart timing, streaks, insights, backups and update rules. No interface, and the same behaviour as the Swift code. Texts come from the Mac's `DayglimShared/Localizable.xcstrings`; `Texts.windows.json` adds the Bangla for those that mention a PC |
+| `src/Dayglim` | The interface. `AppState` runs everything, `Popups` the cards and breaks, `Today`, `Reminders`, `Schedule`, `Pages`, `Insights`, `Editors` and `Settings` the window, `Pictures` the pixel art, `TrayPanel` the panel, and `Platform` everything asked of Windows itself |
+| `tests/Dayglim.Tests` | Tests, including that every text has a Bangla translation |
 | `installer` | The NSIS installer, and a script that tries it on a real PC |
 
 On Windows, Linux or a Mac with .NET 10:
 
 ```bash
-dotnet run --project Windows/tests/DailyOS.Tests
+dotnet run --project Windows/tests/Dayglim.Tests
 ```
 
 ```bash
-dotnet run --project Windows/src/DailyOS -- --shots pictures
+dotnet run --project Windows/src/Dayglim -- --shots pictures
 ```
 
 The second one draws every screen with example data. `Windows/build.sh` makes
@@ -334,7 +335,7 @@ sample data, no notification prompts), `--snapshots`, `--launch-check`, `--sched
 ## Project structure
 
 ```
-DailyOS/
+Dayglim/
 ├── App/          App entry and delegate (including dayglim:// links), AppModel (state + actions), root split view, sidebar,
 │                 menu commands, Debug snapshot and launch-check runner
 ├── Core/         Design system (spacing, type, colours, card/hover styles), persistence, sidebar items
@@ -344,7 +345,7 @@ DailyOS/
 ├── Services/     RecurrenceEngine, NotificationPlanner, InsightsCalculator, HabitProgress,
 │                 ReminderPopupCenter, NotificationService, SoundService, LaunchAtLoginService, MenuBarController,
 │                 HotKeyService, PresenceMonitor, WidgetBridge, BackupService, stores, sample data
-├── Pixels/       The pixel art: friends, card scenes and the six moving views, with the same maths as `Windows/src/DailyOS.Core`
+├── Pixels/       The pixel art: friends, card scenes and the six moving views, with the same maths as `Windows/src/Dayglim.Core`
 ├── Features/     Today, Reminders, Habits, Schedule, Insights (Report), Settings, Alerts, MenuBar
 ├── Components/   Reusable views: SymbolTile, ProgressRing, StatTile,
 │                 SectionHeader/PageHeader, WeekdayPicker, TileLayout,
@@ -353,12 +354,12 @@ DailyOS/
 ├── Intents/      Shortcuts and Siri actions (App Intents), their parameter types and phrases
 ├── Resources/    Asset catalog (app icon, made for both apps by `scripts/make-app-icon.py`; accent colour)
 └── Utilities/    Date and formatting helpers
-DailyOSShared/    Compiled into both the app and the widget extension: categories, habit
+DayglimShared/    Compiled into both the app and the widget extension: categories, habit
                   colours, WidgetSnapshot (what widgets show, plus the "what's next" rule),
                   the shared folder store, widget button actions, widget layouts, deep links
                   and `Localizable.xcstrings`, every text with its Bangla translation
-DailyOSWidgets/   The WidgetKit extension: Today and Habits widgets and their timeline
-DailyOSTests/     XCTest suites for scheduling, validation, streaks, planning, insights,
+DayglimWidgets/   The WidgetKit extension: Today and Habits widgets and their timeline
+DayglimTests/     XCTest suites for scheduling, validation, streaks, planning, insights,
                   menu bar status, shortcuts, smart timing, widget snapshots and backups
 Config/           Entitlements (App Sandbox, App Group) and Info.plist additions
                   (dailyos:// scheme, widget extension point)
