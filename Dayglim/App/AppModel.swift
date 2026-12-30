@@ -130,7 +130,15 @@ final class AppModel {
         }
         widgets = WidgetBridge(app: self)
         popups.shouldWait = { [weak self] late in self?.shouldPopupWait(overdueBy: late) ?? false }
-        popups.onDue = { [weak self] items in self?.popUp(items) }
+        popups.onLook = { [weak self] in self?.clearLeftoverNotifications() }
+        popups.onDue = { [weak self] items in
+            self?.popUp(items)
+            // One from macOS would come this very moment, and not always before the look above.
+            for seconds in [1.0, 3] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { self?.clearLeftoverNotifications() }
+            }
+        }
+        notifications.showsOwnCards = { [weak self] in self?.usesPopups ?? false }
         popups.onShow = { [weak self] card in if let sound = card.sound { self?.play(sound) } }
         popupHost.app = self
     }
@@ -180,6 +188,14 @@ final class AppModel {
                 self?.widgets?.processInbox()
                 self?.scheduleNotificationRefresh()
                 await self?.notifications.refreshAuthorization()
+            }
+        })
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let opened = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard opened?.bundleIdentifier == Bundle.main.bundleIdentifier else { return }
+            Task { @MainActor in
+                OldCopy.quitOlder()
+                self?.scheduleNotificationRefresh()
             }
         })
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -325,6 +341,15 @@ final class AppModel {
     /// Dayglim's own popups, which need nothing from macOS.
     private var usesPopups: Bool { Prefs.delivery(from: defaults) == .popup }
 
+    private func clearLeftoverNotifications() {
+        guard usesPopups else { return }
+        Task { [weak self] in
+            // Settings may have switched to macOS notifications in the meantime.
+            guard let self, usesPopups else { return }
+            await notifications.clearLeftovers()
+        }
+    }
+
     /// Called when Settings switches between Dayglim popups and macOS notifications.
     func deliveryChanged() async {
         snoozesWithdrawn = true
@@ -377,7 +402,7 @@ final class AppModel {
         // macOS, which can take its time to answer about notifications, or never answer.
         if usesPopups {
             planPopups()
-            await notifications.removeAllPending()
+            await notifications.clearLeftovers()
             return
         }
         popups.removeAllPending()

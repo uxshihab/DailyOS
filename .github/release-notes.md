@@ -1,7 +1,6 @@
 ## What's new
-- **One reminder at a time.** When several are due together, their cards come one after the other, each with its own sound. One that waits for your answer, such as medicine, lets the others go first and then comes back
-- **Three card designs.** Choose under Settings → Reminders → Card design: a small scene, all pixel, or a friend sitting on top of the card
-- **Water has the Bottle sound.** The water drops are gone, and reminders that had them play Bottle
+- **Mac: no more old notifications beside the cards.** Reminders that an earlier version had left with macOS are taken back, and an older copy that opens is asked to quit
+- **Windows:** the window for saving a backup shows the app's name
 
 ## Install
 **Mac** (macOS 14 Sonoma or later, Apple silicon or Intel)

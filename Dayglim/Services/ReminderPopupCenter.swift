@@ -18,6 +18,8 @@ final class ReminderPopupCenter {
 
     /// Called with reminders that have just come due.
     @ObservationIgnored var onDue: (([PopupItem]) -> Void)?
+    /// Called at least once a minute while something waits, and just as it comes due.
+    @ObservationIgnored var onLook: (() -> Void)?
     /// Called with a card when it shows for the first time.
     @ObservationIgnored var onShow: ((PopupCard) -> Void)?
     /// Asked, with how late the earliest one is, before anything due pops up.
@@ -124,6 +126,7 @@ final class ReminderPopupCenter {
         let delay = late < 0 ? min(max(-late, 0.05), 60) : (late < TypingPause.longestWait ? 1 : 15)
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             Task { @MainActor in
+                self?.onLook?()
                 self?.fireDue()
                 self?.arm()
             }

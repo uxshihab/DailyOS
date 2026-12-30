@@ -51,6 +51,9 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
     /// Return `true` if the alert was shown in-app so the system banner is suppressed.
     var onPresent: (@MainActor (UUID, Date) -> Bool)?
 
+    /// Whether Dayglim shows its own cards. A reminder macOS brings then is a leftover, and stays away.
+    var showsOwnCards: (@MainActor () -> Bool)?
+
     private let center: UNUserNotificationCenter?
     private let sounds: SoundService
     private let logger = Logger(subsystem: "com.dailyos.DailyOS", category: "Notifications")
@@ -220,6 +223,20 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
         }
     }
 
+    /// While Dayglim shows its own cards, macOS should have nothing of ours. An earlier version, or an
+    /// older copy, planned a week ahead, and those can outlive it: takes back what's waiting and what's on screen.
+    @MainActor
+    func clearLeftovers() async {
+        guard let center else { return }
+        center.removeAllPendingNotificationRequests()
+        let shown = await center.deliveredNotifications().map(\.request.identifier).filter(Self.isReminder)
+        if !shown.isEmpty { center.removeDeliveredNotifications(withIdentifiers: shown) }
+    }
+
+    static func isReminder(_ identifier: String) -> Bool {
+        [NotificationPlanner.occurrencePrefix, NotificationPlanner.snoozePrefix, catchUpPrefix].contains { identifier.hasPrefix($0) }
+    }
+
     @MainActor
     func removeAllPending() async {
         center?.removeAllPendingNotificationRequests()
@@ -266,7 +283,9 @@ final class NotificationService: NSObject, ObservableObject, UNUserNotificationC
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let parsed = Self.parse(notification.request.content.userInfo)
+        let isReminder = Self.isReminder(notification.request.identifier)
         Task { @MainActor [weak self] in
+            if isReminder, self?.showsOwnCards?() == true { return completionHandler([]) }
             var handled = false
             if let parsed, let onPresent = self?.onPresent {
                 handled = onPresent(parsed.id, parsed.occurrence)

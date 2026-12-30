@@ -96,4 +96,22 @@ final class UpdateTests: XCTestCase {
         XCTAssertNil(found("/Applications/Dayglim.app"))
         XCTAssertNil(found("/Users/someone/.Trash/DailyOS.app", "/Volumes/DailyOS/DailyOS.app"))
     }
+
+    func testOnlyAnOlderCopyIsAskedToQuit() {
+        XCTAssertTrue(OldCopy.isOlder(name: "DailyOS.app", version: nil, than: "1.4.1"))
+        XCTAssertTrue(OldCopy.isOlder(name: "DailyOS 2.app", version: "1.1.0", than: "1.4.1"))
+        XCTAssertTrue(OldCopy.isOlder(name: "Dayglim.app", version: "1.9.0", than: "1.10.0"))
+        XCTAssertFalse(OldCopy.isOlder(name: "Dayglim.app", version: "1.4.1", than: "1.4.1"))
+        XCTAssertFalse(OldCopy.isOlder(name: "Dayglim.app", version: "1.5.0", than: "1.4.1"))
+        XCTAssertFalse(OldCopy.isOlder(name: "Dayglim 2.app", version: nil, than: "1.4.1"))
+    }
+
+    func testRemindersFromMacOSAreToldApart() {
+        let id = UUID()
+        XCTAssertTrue(NotificationService.isReminder(NotificationPlanner.identifier(for: id, occurrence: .now)))
+        XCTAssertTrue(NotificationService.isReminder(NotificationPlanner.snoozeIdentifier(for: id, occurrence: .now)))
+        XCTAssertTrue(NotificationService.isReminder(NotificationService.catchUpPrefix + "x"))
+        XCTAssertFalse(NotificationService.isReminder(NotificationService.weeklyIdentifier))
+        XCTAssertFalse(NotificationService.isReminder("test.x"))
+    }
 }
