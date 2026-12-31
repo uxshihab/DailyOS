@@ -169,15 +169,11 @@ public static class Ui
             Child = Icon(symbol, size * 0.6, Brushes.White, filled: true),
         };
     }
-    /// <summary>A tick on a solid circle: alone it looks thin beside the other icons, which are solid.</summary>
-    public static Border TickTile(Color tint, double size = 28)
+    /// <summary>A pixel icon on the same tile. Each of its squares is one unit, so they stay sharp.</summary>
+    public static Border Tile(PixelIcon icon, double size = 22)
     {
-        var tile = Tile(Symbol.Checkmark, tint, size);
-        tile.Child = new Panel
-        {
-            Width = size * 0.625, Height = size * 0.625, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Children = { new Border { Background = Brushes.White, CornerRadius = new(size) }, Icon(Symbol.Checkmark, size * 0.42, Fill(tint), filled: true) },
-        };
+        var tile = Tile(Symbol.Checkmark, Hex((uint)icon.Tint), size);
+        tile.Child = new PixelView(_ => icon.Art(), () => 0) { Width = 14, Height = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         return tile;
     }
     public static Border Tile(ReminderCategory category, double size = 28) => Tile(IconOf(category), Of(category), size);

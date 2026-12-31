@@ -7,21 +7,30 @@ struct SymbolTile: View {
     var size: CGFloat = 28
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
         Image(systemName: symbol)
             .font(.system(size: size * 0.52, weight: .semibold))
             .foregroundStyle(.white)
             // Keeps the symbol clear on the lighter colours.
             .shadow(color: .black.opacity(0.18), radius: size * 0.02, y: size * 0.02)
             .frame(width: size, height: size)
-            .background {
-                shape.fill(tint.asTile)
-                // Lit from above.
-                shape.fill(LinearGradient(colors: [.white.opacity(0.2), .clear, .black.opacity(0.12)],
-                                          startPoint: .top, endPoint: .bottom))
-            }
-            .overlay(shape.strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+            .background(TileBackground(tint: tint.asTile, size: size))
             .accessibilityHidden(true)
+    }
+}
+
+/// The solid rounded square behind an icon, lit from above.
+struct TileBackground: View {
+    let tint: Color
+    let size: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+        ZStack {
+            shape.fill(tint)
+            shape.fill(LinearGradient(colors: [.white.opacity(0.2), .clear, .black.opacity(0.12)],
+                                      startPoint: .top, endPoint: .bottom))
+        }
+        .overlay(shape.strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
     }
 }
 

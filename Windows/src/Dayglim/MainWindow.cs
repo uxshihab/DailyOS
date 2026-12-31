@@ -123,10 +123,10 @@ public sealed class MainWindow : Window
         sidebar.Children.Clear();
         var counts = app.Prefs.Flag("showSidebarCounts");
         var here = Pages.Contains(PageName) ? PageName : "reminders";
-        void Item(string name, string title, Symbol symbol, Color tint, int count = 0)
+        void Item(string name, string title, PixelIcon icon, int count = 0)
         {
             var on = name == here;
-            var row = Ui.Tap(Ui.Bar(symbol == Symbol.Checkmark ? Ui.TickTile(tint, 24) : Ui.Tile(symbol, tint, 24), Ui.Text(title, 13.5, on ? FontWeight.SemiBold : FontWeight.Medium), counts && count > 0 ? Ui.Text(L.N(count), 12, color: Ui.Secondary) : null, 10), () => Go(name), name: title);
+            var row = Ui.Tap(Ui.Bar(Ui.Tile(icon), Ui.Text(title, 13.5, on ? FontWeight.SemiBold : FontWeight.Medium), counts && count > 0 ? Ui.Text(L.N(count), 12, color: Ui.Secondary) : null, 10), () => Go(name), name: title);
             (row.Padding, row.CornerRadius) = (new(8, 6, 10, 6), new(8));
             Ui.Shade(row, step => Ui.Fill(Ui.Dark ? 0xFFFFFFu : 0x14203Du, (on, step) switch { (true, 0) => 0.1, (true, 1) => 0.13, (true, _) => 0.16, (_, 0) => 0, (_, 1) => 0.055, _ => 0.1 }));
             sidebar.Children.Add(row);
@@ -134,12 +134,12 @@ public sealed class MainWindow : Window
         foreach (var name in Pages)
             switch (name)
             {
-                case "today": Item(name, L.T("Today"), Symbol.WeatherSunny, Ui.Hex(0xFF9500)); break;
-                case "reminders": Item(name, L.T("Reminders"), Symbol.Alert, Ui.Hex(0x007AFF), app.Store.Reminders.Count(r => r.IsEnabled)); break;
-                case "schedule": Item(name, L.T("Schedule"), Symbol.Calendar, Ui.Hex(0xFF3B30)); break;
-                case "habits": Item(name, L.T("Habits"), Symbol.Checkmark, Ui.Hex(0x2FBF55), app.Store.Habits.Count(h => !h.IsArchived)); break;
-                case "insights": Item(name, L.T("Report"), Symbol.DataBarVertical, Ui.Hex(0xAF52DE)); break;
-                default: Item(name, L.T("Settings"), Symbol.Settings, Ui.Hex(0x8E8E93)); break;
+                case "today": Item(name, L.T("Today"), PixelIcon.Today); break;
+                case "reminders": Item(name, L.T("Reminders"), PixelIcon.Reminders, app.Store.Reminders.Count(r => r.IsEnabled)); break;
+                case "schedule": Item(name, L.T("Schedule"), PixelIcon.Schedule); break;
+                case "habits": Item(name, L.T("Habits"), PixelIcon.Habits, app.Store.Habits.Count(h => !h.IsArchived)); break;
+                case "insights": Item(name, L.T("Report"), PixelIcon.Report); break;
+                default: Item(name, L.T("Settings"), PixelIcon.Settings); break;
             }
     }
 

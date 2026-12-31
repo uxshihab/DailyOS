@@ -91,6 +91,14 @@ final class PixelTests: XCTestCase {
         .other: "1uz/1uz/1uz/1uz/1uz/1uz/4PH/5vT/1uz/2e7/7/f/3vD/1uz/1uz/1uz/2e7/3vD/2+7/1uz/1uz/1uz/1uz/1uz/1uz/1uz/1uz/5d3Y5dfL1uz/1uz/97nG+b108bAt8aof8MJv6s3bs8KI96kW2pUW2pUW96kWxr+VfspylL5dlL5dlL5dlL5dfspy",
     ]
 
+    func testSidebarIconsAreFourteenByFourteen() {
+        for icon in PixelIcon.allCases {
+            let rows = icon.rows.split(separator: "|")
+            XCTAssertEqual(rows.count, 14, "\(icon)")
+            XCTAssertTrue(rows.allSatisfy { $0.count == 14 }, "\(icon)")
+        }
+    }
+
     private static let banners: [Friend: String] = [
         .water: "v+T/pNL/v+T/v+T/v+T/v+T/v+T/xuf/xuf/v+T/weX/yun/wuX/v+T/xef/x+f/v+T/wOX/yun/wuX/kM38SZHxhsD3ltD8l9H8ks77l9H8ks77m9P8ntP8m9L8mtH8k877l9H8k8/7m9P8ntP8m9L8mNH8k877",
         .eyes: "ruHgtOTjqd7dsOLhsuPjrN/frN/fruHgteTkqd7dsOLhsuPirODfq9/eruHgteTkqd7dsOLhseLiruHgkdfVesbMbMzKndrSlNbJoNvVldfKn9rUldfKnNnRnNnRldfKn9rUldfKoNvVlNbJndrSm9nQltfLndrS",

@@ -70,7 +70,7 @@ struct SidebarRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 9) {
-                SymbolTile(symbol: item.symbolName, tint: item.tint, size: size)
+                PixelTile(icon: item.icon, size: size)
                 Text(item.title).font(.system(size: 13, weight: isSelected ? .semibold : .medium)).lineLimit(1)
                 Spacer(minLength: 0)
                 if count > 0 { Text(Formatters.number(count)).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit() }
@@ -94,7 +94,8 @@ struct SidebarRow: View {
         switch rowSize {
         case .small: 18
         case .large: 24
-        default: 21
+        // An even number leaves the same space on all sides of the icon.
+        default: 22
         }
     }
 
@@ -126,14 +127,14 @@ struct SidebarRow: View {
 }
 
 private extension SidebarItem {
-    var tint: Color {
+    var icon: PixelIcon {
         switch self {
-        case .today: .orange
-        case .reminders, .friend: .blue
-        case .schedule: .red
-        case .habits: .green
-        case .insights: .purple
-        case .settings: .gray
+        case .today: .today
+        case .reminders, .friend: .reminders
+        case .schedule: .schedule
+        case .habits: .habits
+        case .insights: .report
+        case .settings: .settings
         }
     }
 }
