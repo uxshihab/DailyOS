@@ -30,21 +30,33 @@ public sealed partial class AppState
     {
         if (IsDemo) return;
         await Task.Delay(TimeSpan.FromSeconds(10));
+        checksForUpdates = true;
         for (var isLaunch = true; ; isLaunch = false)
         {
-            if (Prefs.Flag("automaticUpdateChecks") && (isLaunch || UpdatePolicy.IsCheckDue(Prefs.Moment("lastUpdateCheck"), Now)))
-            {
-                try
-                {
-                    // Like reminders, the window waits while you're away, presenting or paused.
-                    if (await FindUpdate() is { } release && Hold is null && !IsPaused && Break is null && UpdateWindow is null
-                        && UpdatePolicy.ShouldPrompt(release.Tag, Prefs.Text("skippedUpdateVersion"), Prefs.Text("remindUpdateVersion"), Prefs.Moment("remindUpdateUntil"), Now))
-                        ShowUpdate(release, activate: false);
-                }
-                catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { } // Offline: tried again later.
-            }
+            if (isLaunch || UpdatePolicy.IsCheckDue(Prefs.Moment("lastUpdateCheck"), Now)) await LookForUpdate();
             await Task.Delay(TimeSpan.FromMinutes(15));
         }
+    }
+
+    bool checksForUpdates;
+
+    /// <summary>The window came forward. In the tray Dayglim runs for days, so a new version could wait for hours.</summary>
+    async void LookForUpdateOnOpening()
+    {
+        if (checksForUpdates && !(Prefs.Moment("lastUpdateCheck") is { } last && Now >= last && Now - last < TimeSpan.FromMinutes(10))) await LookForUpdate();
+    }
+
+    async Task LookForUpdate()
+    {
+        if (!Prefs.Flag("automaticUpdateChecks") || IsCheckingForUpdates) return;
+        try
+        {
+            // Like reminders, the window waits while you're away, presenting or paused.
+            if (await FindUpdate() is { } release && Hold is null && !IsPaused && Break is null && UpdateWindow is null
+                && UpdatePolicy.ShouldPrompt(release.Tag, Prefs.Text("skippedUpdateVersion"), Prefs.Text("remindUpdateVersion"), Prefs.Moment("remindUpdateUntil"), Now))
+                ShowUpdate(release, activate: false);
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { } // Offline: tried again later.
     }
 
     async Task<Release?> FindUpdate()
@@ -132,7 +144,7 @@ public sealed class UpdateWindow : Window
 
     void Set(params Control[] controls) { actions.Children.Clear(); actions.Children.AddRange(controls); }
 
-    void Ask() => Set(Ui.Button(L.T("Download Update"), Start, Ui.Kind.Primary, fill: true),
+    void Ask() => Set(Ui.Button(L.T("Update Now"), Start, Ui.Kind.Primary, fill: true),
         Ui.Columns(8, [Ui.Button(L.T("Skip This Version"), () => { app.Prefs.Set("skippedUpdateVersion", release.Tag); Close(); }, tall: Ui.Tall, fill: true), Ui.Button(L.T("Remind Me Later"), Close, tall: Ui.Tall, fill: true)]));
 
     async void Start()
@@ -142,13 +154,10 @@ public sealed class UpdateWindow : Window
         try
         {
             var path = await AppState.Download(release, value => Dispatcher.UIThread.Post(() => bar.Value = value));
-            (title.Text, detail.Text) = (L.T("Ready to install"), L.T("Your reminders, habits, history and settings are kept."));
             // The installer waits for Dayglim to close, replaces it and opens it again.
-            Set(Ui.Button(L.T("Quit and Install"), () =>
-            {
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path, "/S /RESTART") { UseShellExecute = true }); app.Quit(); }
-                catch (System.ComponentModel.Win32Exception) { Fail(L.T("Windows didn't start the installer.")); }
-            }, Ui.Kind.Primary, fill: true), Ui.Button(L.T("Later"), Close, tall: Ui.Tall, fill: true));
+            Set(Ui.Text(L.T("Updating…"), 13));
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path, "/S /RESTART") { UseShellExecute = true }); app.Quit(); }
+            catch (System.ComponentModel.Win32Exception) { Fail(L.T("Windows didn't start the installer.")); }
         }
         catch (Exception error) when (error is HttpRequestException or IOException or TaskCanceledException or InvalidDataException) { Fail(error is InvalidDataException ? error.Message : L.T("The download didn't finish. Check your connection and try again.")); }
     }

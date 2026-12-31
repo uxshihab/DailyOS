@@ -116,7 +116,7 @@ public class UiTests
             window.Confirm("t", "m", "OK", () => { }, danger: false); Check(window, "A message", "OK"); window.CloseSheet();
             app.PauseFor(PauseOption.Hour);
             var panel = new TrayPanel(app); panel.Show(); Check(panel, "Panel", "Resume now"); panel.Close(); app.Resume();
-            var update = new UpdateWindow(app, new("v9", null, "", new("https://github.com"), false, false, [])); update.Show(); Check(update, "Update", "Download Update"); update.Close();
+            var update = new UpdateWindow(app, new("v9", null, "", new("https://github.com"), false, false, [])); update.Show(); Check(update, "Update", "Update Now"); update.Close();
         }
         App.ApplyTheme("system");
     });

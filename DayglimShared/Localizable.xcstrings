@@ -2737,16 +2737,6 @@
         }
       }
     },
-    "Download Update" : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আপডেট ডাউনলোড করুন"
-          }
-        }
-      }
-    },
     "Downloading…" : {
       "localizations" : {
         "bn" : {
@@ -7587,6 +7577,16 @@
         }
       }
     },
+    "The update is installed. Quit Dayglim and open it again." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপডেট ইনস্টল হয়েছে। Dayglim বন্ধ করে আবার খুলুন।"
+          }
+        }
+      }
+    },
     "The update isn't hosted where Dayglim publishes its releases, so it wasn't downloaded." : {
       "localizations" : {
         "bn" : {
@@ -8097,6 +8097,16 @@
         }
       }
     },
+    "Update Now" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখনই আপডেট করুন"
+          }
+        }
+      }
+    },
     "Updates" : {
       "localizations" : {
         "bn" : {
@@ -8113,6 +8123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপডেট…"
+          }
+        }
+      }
+    },
+    "Updating…" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপডেট হচ্ছে…"
           }
         }
       }

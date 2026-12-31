@@ -28,6 +28,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { await SnapshotRunner(app: app).run() }
         } else if LaunchOptions.checksLaunch {
             Task { await LaunchCheck(app: app).run() }
+        } else if LaunchOptions.installsUpdate {
+            Task {
+                guard let release = try? await UpdateService.latestRelease(), let asset = release.diskImage, let version = release.tag.split(separator: "v").last else {
+                    print("UPDATE-CHECK no release"); return NSApp.terminate(nil)
+                }
+                let done = await app.installUpdate(asset, version: String(version))
+                print("UPDATE-CHECK installed=\(done) version=\(version)")
+                if !done { NSApp.terminate(nil) }
+            }
         } else if LaunchOptions.checksSchedule {
             Task { await ScheduleCheck(app: app).run() }
         }

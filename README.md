@@ -226,12 +226,16 @@ under **Settings → Secrets and variables → Actions** as `RELEASES_TOKEN`.
    notes can stay empty: CI fills them in.
 3. CI builds that version and attaches `Dayglim.dmg`. From then on installed copies offer it.
 
-Installed copies check when they open and every 6 hours after that. The popup comes forward
-without taking the keyboard, and waits while you're away, in a full-screen video, call or presentation, or mirroring. It shows the notes
-up to the "Install" heading. **Download Update** saves the DMG to Downloads, and **Quit and
-Install** opens it: drag Dayglim onto Applications and choose Replace. Data and settings are
-kept. Dayglim can't replace itself, because it's sandboxed, and until builds are notarized
-macOS asks for **Open Anyway** on each new version.
+Installed copies check when they open, every 6 hours after that, and when the window comes forward. The popup
+comes forward without taking the keyboard, and waits while you're away, in a full-screen video, call or
+presentation, or mirroring. It shows the notes up to the "Install" heading. **Update Now** installs the new
+version and opens it. Data and settings are kept.
+
+Dayglim is sandboxed, so it can't replace itself, and macOS marks what it saves as downloaded. An XPC service
+inside it (`DayglimUpdater/`), which isn't sandboxed, does that one job: it downloads the disk image from this
+repository's releases, checks it against GitHub's SHA-256 fingerprint, the bundle identifier, the version and the
+code signature, and swaps the two apps. When it can't (opened from the disk image, or macOS doesn't allow it),
+the disk image is saved to Downloads, to drag onto Applications by hand.
 
 Only a higher version counts, so tag every release above the last. Drafts and pre-releases are
 ignored. Copies from before 1.1.0 have no update check and need one manual install. The rules
@@ -356,6 +360,7 @@ DayglimShared/    Compiled into both the app and the widget extension: categorie
                   the shared folder store, widget button actions, widget layouts, deep links
                   and `Localizable.xcstrings`, every text with its Bangla translation
 DayglimWidgets/   The WidgetKit extension: Today and Habits widgets and their timeline
+DayglimUpdater/   The XPC service that puts a new version in the old one's place
 DayglimTests/     XCTest suites for scheduling, validation, streaks, planning, insights,
                   menu bar status, shortcuts, smart timing, widget snapshots and backups
 Config/           Entitlements (App Sandbox, App Group) and Info.plist additions
@@ -416,7 +421,7 @@ History (`ReminderLog`) is kept when a reminder is deleted, so the report stays 
 - [ ] Automatic backups: after launch, **Show in Finder** shows today's backup
 - [ ] First launch (delete the app's container, or delete `hasSeenWelcome` from its settings with no data): the welcome appears, and finishing it adds the chosen reminders
 - [ ] Dayglim → About Dayglim shows the version and build
-- [ ] Publish a version higher than the installed one, then reopen Dayglim: within a few seconds the update popup appears, and Download Update then Quit and Install opens the DMG
+- [ ] Publish a version higher than the installed one, then reopen Dayglim: within a few seconds the update popup appears, and Update Now installs it and opens it again
 - [ ] Skip This Version: it isn't shown again until a newer one, or Check for Updates…
 - [ ] With macOS notifications chosen, turn Dayglim off in System Settings: Today and the menu bar panel show "Notifications are blocked", and the card goes away when you turn them back on and return to Dayglim
 - [ ] Set the alert style to Banners: Today shows the Persistent tip; Not Now hides it

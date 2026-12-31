@@ -401,6 +401,7 @@ public sealed partial class AppState
         Window.Show();
         if (Window.WindowState == WindowState.Minimized) Window.WindowState = WindowState.Normal;
         Window.Activate();
+        LookForUpdateOnOpening();
     }
 
     public TrayPanel? Panel { get; private set; }

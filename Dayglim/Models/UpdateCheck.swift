@@ -36,9 +36,11 @@ struct ReleaseInfo: Decodable, Equatable, Identifiable {
         let name: String
         let downloadURL: URL
         let size: Int
+        /// GitHub's fingerprint of the file: "sha256:…".
+        var digest: String?
 
         enum CodingKeys: String, CodingKey {
-            case name, size
+            case name, size, digest
             case downloadURL = "browser_download_url"
         }
     }
@@ -85,6 +87,8 @@ enum UpdateDecision: Equatable {
 enum UpdatePolicy {
     /// While Dayglim is running it checks this often (and once at every launch).
     static let interval: TimeInterval = 6 * 3600
+    /// Opening Dayglim's window looks again too, unless it just did.
+    static let intervalWhenOpened: TimeInterval = 10 * 60
     /// "Remind Me Later" waits this long before showing the same version again.
     static let remindLater: TimeInterval = 24 * 3600
 
@@ -105,7 +109,7 @@ enum UpdatePolicy {
         return .available(release)
     }
 
-    static func isCheckDue(lastCheck: Date?, now: Date) -> Bool {
+    static func isCheckDue(lastCheck: Date?, now: Date, interval: TimeInterval = UpdatePolicy.interval) -> Bool {
         guard let lastCheck else { return true }
         return now.timeIntervalSince(lastCheck) >= interval || now < lastCheck
     }

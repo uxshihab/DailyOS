@@ -187,6 +187,7 @@ final class AppModel {
                 self?.lookForOldCopy()
                 self?.widgets?.processInbox()
                 self?.scheduleNotificationRefresh()
+                self?.checkForUpdatesOnOpening()
                 await self?.notifications.refreshAuthorization()
             }
         })

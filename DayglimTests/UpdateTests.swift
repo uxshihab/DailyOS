@@ -83,6 +83,15 @@ final class UpdateTests: XCTestCase {
         XCTAssertEqual(ReleaseNotes.lines(""), [])
     }
 
+    func testOpeningTheWindowLooksAgainSoonerThanTheTimer() {
+        let now = Date()
+        func isDue(_ minutes: Double) -> Bool {
+            UpdatePolicy.isCheckDue(lastCheck: now.addingTimeInterval(-minutes * 60), now: now, interval: UpdatePolicy.intervalWhenOpened)
+        }
+        XCTAssertFalse(isDue(2))
+        XCTAssertTrue(isDue(11))
+    }
+
     func testRepositoryName() {
         XCTAssertTrue(UpdatePolicy.isValidRepository("uxshihab/DailyOS-Releases"))
         XCTAssertFalse(UpdatePolicy.isValidRepository("Dayglim"))

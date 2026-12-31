@@ -1,7 +1,6 @@
 ## What's new
-- **Mac: no more old notifications beside the cards.** Reminders that an earlier version had left with macOS are taken back, and an older copy that opens is asked to quit
-- **Pixel icons in the sidebar,** the same on Mac and Windows
-- **Windows:** the gear in the panel by the clock opens its menu again, and the keyboard shortcut can be changed. The window for saving a backup shows the app's name
+- **Updates in one click.** Press Update Now, and Dayglim installs the new version and opens again. On a Mac there's no dragging any more. This version still has to be installed the old way
+- **New versions are noticed sooner,** also when you open the window
 
 ## Install
 **Mac** (macOS 14 Sonoma or later, Apple silicon or Intel)

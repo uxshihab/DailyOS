@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		DF3E3BA4C5D10E88BDCE1DCF /* DayglimWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B146DDA235DC9C88BD7C560A /* DayglimWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1D0000000000000000000B1 /* DayglimUpdater.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000000B4 /* DayglimUpdater.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +26,13 @@
 			remoteGlobalIDString = FDE6EBB69A45A0B566CBEBE6;
 			remoteInfo = DayglimWidgets;
 		};
+		A1D0000000000000000000B2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1D0000000000000000000B6;
+			remoteInfo = DayglimUpdater;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -39,6 +47,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0000000000000000000B3 /* Embed XPC Services */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/XPCServices";
+			dstSubfolderSpec = 16;
+			files = (
+				A1D0000000000000000000B1 /* DayglimUpdater.xpc in Embed XPC Services */,
+			);
+			name = "Embed XPC Services";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -46,6 +65,7 @@
 		86B3BC083DF59791BE56CFAE /* Dayglim.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Dayglim.entitlements; sourceTree = "<group>"; };
 		858E33F033846B57054E0712 /* DayglimTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DayglimTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B146DDA235DC9C88BD7C560A /* DayglimWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DayglimWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1D0000000000000000000B4 /* DayglimUpdater.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = DayglimUpdater.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -67,6 +87,11 @@
 		8365096005E552B16917350B /* DayglimWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = DayglimWidgets;
+			sourceTree = "<group>";
+		};
+		A1D0000000000000000000B5 /* DayglimUpdater */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DayglimUpdater;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -93,6 +118,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0000000000000000000B8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -102,6 +134,7 @@
 				CE882751F8B3EE4485706ED4 /* Dayglim */,
 				FAC2B4D7CB89BC8EC28C9314 /* DayglimShared */,
 				8365096005E552B16917350B /* DayglimWidgets */,
+				A1D0000000000000000000B5 /* DayglimUpdater */,
 				F850DA3429877D0A2E262956 /* DayglimTests */,
 				7173545D75AC56744F55E81B /* Config */,
 				1BADDC1D73C1A20F347483E1 /* Products */,
@@ -122,6 +155,7 @@
 				81918909E83595C8F4212CCC /* Dayglim.app */,
 				858E33F033846B57054E0712 /* DayglimTests.xctest */,
 				B146DDA235DC9C88BD7C560A /* DayglimWidgets.appex */,
+				A1D0000000000000000000B4 /* DayglimUpdater.xpc */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -137,11 +171,13 @@
 				0248D6DB510EB0F7E9C05175 /* Frameworks */,
 				82A968CB662751220D4DFE2D /* Resources */,
 				661BBF4265566C1219082565 /* Embed Foundation Extensions */,
+				A1D0000000000000000000B3 /* Embed XPC Services */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				E08E5F745E3EB459D340FB15 /* PBXTargetDependency */,
+				A1D0000000000000000000BA /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				CE882751F8B3EE4485706ED4 /* Dayglim */,
@@ -200,6 +236,28 @@
 			productReference = B146DDA235DC9C88BD7C560A /* DayglimWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A1D0000000000000000000B6 /* DayglimUpdater */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1D0000000000000000000BB /* Build configuration list for PBXNativeTarget "DayglimUpdater" */;
+			buildPhases = (
+				A1D0000000000000000000B7 /* Sources */,
+				A1D0000000000000000000B8 /* Frameworks */,
+				A1D0000000000000000000B9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1D0000000000000000000B5 /* DayglimUpdater */,
+			);
+			name = DayglimUpdater;
+			packageProductDependencies = (
+			);
+			productName = DayglimUpdater;
+			productReference = A1D0000000000000000000B4 /* DayglimUpdater.xpc */;
+			productType = "com.apple.product-type.xpc-service";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -216,6 +274,9 @@
 					DFEE19449146DDDB4DD78AD1 = {
 						CreatedOnToolsVersion = 16.0;
 						TestTargetID = 3D4C91345015A4DD0A099400;
+					};
+					A1D0000000000000000000B6 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 					FDE6EBB69A45A0B566CBEBE6 = {
 						CreatedOnToolsVersion = 16.0;
@@ -240,6 +301,7 @@
 				3D4C91345015A4DD0A099400 /* Dayglim */,
 				DFEE19449146DDDB4DD78AD1 /* DayglimTests */,
 				FDE6EBB69A45A0B566CBEBE6 /* DayglimWidgets */,
+				A1D0000000000000000000B6 /* DayglimUpdater */,
 			);
 		};
 /* End PBXProject section */
@@ -260,6 +322,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		7FECE1E688E9E58AE23B2122 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1D0000000000000000000B9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -290,6 +359,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0000000000000000000B7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -302,6 +378,11 @@
 			isa = PBXTargetDependency;
 			target = FDE6EBB69A45A0B566CBEBE6 /* DayglimWidgets */;
 			targetProxy = 210B422B2113C21F0940C07E /* PBXContainerItemProxy */;
+		};
+		A1D0000000000000000000BA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1D0000000000000000000B6 /* DayglimUpdater */;
+			targetProxy = A1D0000000000000000000B2 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -392,7 +473,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOS;
 				PRODUCT_MODULE_NAME = DailyOS;
 				PRODUCT_NAME = Dayglim;
@@ -422,7 +503,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOS;
 				PRODUCT_MODULE_NAME = DailyOS;
 				PRODUCT_NAME = Dayglim;
@@ -439,7 +520,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOSTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -456,7 +537,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOSTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -482,7 +563,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOS.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -508,11 +589,49 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOS.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		A1D0000000000000000000BC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/DayglimUpdater-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dayglim Updater";
+				MARKETING_VERSION = 1.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOS.Updater;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		A1D0000000000000000000BD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/DayglimUpdater-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dayglim Updater";
+				MARKETING_VERSION = 1.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dailyos.DailyOS.Updater;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 			};
 			name = Release;
 		};
@@ -551,6 +670,15 @@
 			buildConfigurations = (
 				1EC8AF65A30EEDEAC4031D15 /* Debug */,
 				E7D6253EB944A0BAB3D864FE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1D0000000000000000000BB /* Build configuration list for PBXNativeTarget "DayglimUpdater" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1D0000000000000000000BC /* Debug */,
+				A1D0000000000000000000BD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

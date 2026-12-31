@@ -14,6 +14,8 @@ enum LaunchOptions {
     static var takesSnapshots: Bool { arguments.contains("--snapshots") }
     static var checksLaunch: Bool { arguments.contains("--launch-check") }
     static var checksSchedule: Bool { arguments.contains("--schedule-check") }
+    /// `--install-update`: installs the latest release over this copy, as Update Now does.
+    static var installsUpdate: Bool { arguments.contains("--install-update") }
     static var isDemo: Bool { arguments.contains("--demo") || takesSnapshots || checksLaunch }
     /// `--menu-bar-only`: start without the Dock icon, without saving that preference.
     /// (Passing `-showInDock NO` instead makes AppKit treat "NO" as a document to open.)
@@ -22,7 +24,7 @@ enum LaunchOptions {
     /// Applies launch-only preference overrides in the volatile argument domain.
     static func applyOverrides() {
         // Each check shows up in the log as it happens, so a hang shows where it stopped.
-        if isDemo || checksSchedule { setvbuf(stdout, nil, _IOLBF, 0) }
+        if isDemo || checksSchedule || installsUpdate { setvbuf(stdout, nil, _IOLBF, 0) }
         // `--language bn`: saves a language as Settings does, for the next launch, and quits.
         if let index = arguments.firstIndex(of: "--language"), arguments.indices.contains(index + 1) {
             (AppLanguage(rawValue: arguments[index + 1]) ?? .system).save()

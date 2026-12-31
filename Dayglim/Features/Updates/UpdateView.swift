@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The update popup: what's new, then download, then how to finish.
+/// The update popup: what's new, then it's installed. If that can't be, the disk image is downloaded, with how to finish.
 struct UpdateView: View {
     enum Phase: Equatable {
         case prompt, downloading, ready(URL), failed(String)
@@ -134,7 +134,7 @@ struct UpdateView: View {
         VStack(spacing: DS.Spacing.s) {
             switch phase {
             case .prompt, .failed:
-                Button(phase == .prompt ? String(localized: "Download Update") : String(localized: "Try Again")) { download() }
+                Button(phase == .prompt ? String(localized: "Update Now") : String(localized: "Try Again")) { download() }
                     .buttonStyle(.app(.primary, fillsWidth: true))
                     .keyboardShortcut(.defaultAction)
                 HStack(spacing: DS.Spacing.s) {
@@ -147,7 +147,7 @@ struct UpdateView: View {
             case .downloading:
                 HStack(spacing: DS.Spacing.s) {
                     ProgressView().controlSize(.small)
-                    Text("Downloading…").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                    Text("Updating…").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                 }
                 // As tall as the buttons it replaces, so the window doesn't jump.
                 .frame(height: 80)
@@ -175,6 +175,7 @@ struct UpdateView: View {
         }
         phase = .downloading
         Task {
+            if await app.installUpdate(asset, version: version) { return }
             do {
                 phase = .ready(try await UpdateService.download(asset, version: version))
             } catch {

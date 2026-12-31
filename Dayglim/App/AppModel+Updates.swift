@@ -21,6 +21,12 @@ extension AppModel {
         }
     }
 
+    /// Dayglim's window came forward. In the menu bar it runs for days, so a new version could wait for hours.
+    func checkForUpdatesOnOpening() {
+        guard updateTask != nil, UpdatePolicy.isCheckDue(lastCheck: lastUpdateCheck, now: Date(), interval: UpdatePolicy.intervalWhenOpened) else { return }
+        Task { await runAutomaticUpdateCheck(isLaunch: true) }
+    }
+
     private func runAutomaticUpdateCheck(isLaunch: Bool) async {
         let store = UserDefaults.standard
         guard store.bool(forKey: Prefs.automaticUpdateChecks), !isCheckingForUpdates else { return }
@@ -117,6 +123,23 @@ extension AppModel {
     func skipUpdate(_ release: ReleaseInfo) {
         UserDefaults.standard.set(release.version?.description, forKey: Prefs.skippedUpdateVersion)
         closeUpdateWindow()
+    }
+
+    /// Puts the new version in this one's place and opens it. Returns whether it could: where the app was
+    /// opened from a disk image, or macOS doesn't allow it, the disk image is still there to do it by hand.
+    func installUpdate(_ asset: ReleaseInfo.Asset, version: String) async -> Bool {
+        do { try await UpdateInstaller.install(asset, version: version) } catch {
+            updateLogger.error("Couldn't update in place: \(error.localizedDescription, privacy: .public)")
+            #if DEBUG
+            print("UPDATE-CHECK failed: \(error.localizedDescription)")
+            #endif
+            return false
+        }
+        Relauncher.relaunch { [weak self] error in
+            self?.closeUpdateWindow()
+            self?.showError(String(localized: "The update is installed. Quit Dayglim and open it again."), error)
+        }
+        return true
     }
 
     /// Opens the downloaded disk image, then quits so the old copy can be replaced.
