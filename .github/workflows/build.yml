@@ -83,7 +83,9 @@ jobs:
           echo "Bundle checks passed"
 
       # A copy that says it's 1.0.0 updates itself to the latest release, as Update Now does.
+      # Not for a release: that one is the latest by then, and has no disk image until this run has made it.
       - name: Update check
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: |
           APP=/Applications/Dayglim.app
           cp -R build/Build/Products/Debug/Dayglim.app "$APP"
