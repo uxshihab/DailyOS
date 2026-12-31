@@ -274,6 +274,15 @@ version is in `Windows/Directory.Build.props` and has to match the tag.
 Data is in `%APPDATA%\Dayglim`: one file with the reminders, habits and history, `settings.json` and
 automatic backups. A backup made on a Mac can be restored on Windows, and the other way round.
 
+### Microsoft Store
+
+`Windows/store` makes the package for the Microsoft Store, which signs it, so Windows shows no
+warning when it's installed from there. The **Microsoft Store** workflow builds `Dayglim.msix` on
+Windows, installs it with a test certificate, uses it and removes it. The copy from the Store leaves
+updates to the Store, asks Windows itself to open at sign-in, and keeps its data in its own package
+folder, where it first copies what the other copy had. `identity.json` has to hold the name and
+publisher that Partner Center shows under **Product identity**.
+
 ## Backup and export
 
 **Settings → Backup & Export**, or **File → Back Up… / Restore from Backup… / Export History**.

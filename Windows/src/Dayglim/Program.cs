@@ -7,11 +7,13 @@ namespace Dayglim;
 public static class Program
 {
     static string[] arguments = [];
-    public static bool StartsMinimized => arguments.Contains("--minimized") || IsCheck;
-    static bool IsCheck => arguments is ["--check", _];
+    public static bool StartsMinimized => arguments.Contains("--minimized") || IsCheck || StorePackage.IsAtSignIn;
+    static bool IsCheck => arguments is ["--check" or "--check-store", _];
     /// <summary>A check has data of its own.</summary>
     public static string DataFolder => folder.Value;
-    static readonly Lazy<string> folder = new(() => IsCheck ? Path.Combine(Path.GetTempPath(), "Dayglim-check") : Store.FolderIn(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)));
+    static readonly Lazy<string> folder = new(() => IsCheck ? Path.Combine(Path.GetTempPath(), "Dayglim-check")
+        : StorePackage.Folder is { } own ? Store.FolderForStore(own, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData))
+        : Store.FolderIn(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)));
     static EventWaitHandle? wake, quit;
 
     [STAThread]
@@ -57,6 +59,7 @@ public static class Program
             app.Say(L.T("Something went wrong, but Dayglim is still running. Try again."));
         };
         if (arguments is ["--check", var report]) Checks.Run(app, report);
+        if (arguments is ["--check-store", var storeReport]) Checks.RunStore(app, storeReport);
     }
 
     /// <summary>Keeps the last problem in Dayglim's folder. Nothing is sent anywhere.</summary>

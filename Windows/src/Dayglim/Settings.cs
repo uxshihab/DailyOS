@@ -32,7 +32,7 @@ public sealed class SettingsPage(AppState app) : Page(app)
         var language = Prefs.Text("language") is { Length: > 0 } saved ? saved : "system";
         return Form.Group(L.T("General"), null, Form.Row(L.T("Your name"), name),
             Form.Row(L.T("Language"), Ui.Pick([("system", L.T("Same as Windows")), ("en", "English"), ("bn", "বাংলা")], language, choice => { Prefs.Set("language", choice); L.Use(choice); Dayglim.App.ApplyFont(); App.Window?.Rebuild(); App.Plan(); }, L.T("Language"))),
-            Form.Row(L.T("Open Dayglim when you sign in"), Ui.Switch(Platform.Current.OpensAtLogin, on => { if (!App.IsDemo) Platform.Current.OpensAtLogin = on; }, L.T("Open Dayglim when you sign in")), L.T("It starts in the tray, so reminders keep coming after a restart.")));
+            Form.Row(L.T("Open Dayglim when you sign in"), Ui.Switch(Platform.Current.OpensAtLogin, on => { if (App.IsDemo) return; Platform.Current.OpensAtLogin = on; if (Platform.Current.OpensAtLogin != on) Refresh(); }, L.T("Open Dayglim when you sign in")), L.T("It starts in the tray, so reminders keep coming after a restart.")));
     }
 
     Control Reminders()
@@ -182,7 +182,9 @@ public sealed class SettingsPage(AppState app) : Page(app)
     Control Data() => Form.Group(L.T("Data"), null, Form.Row(L.T("Recommended reminders"), Ui.Button(L.T("Add"), App.AddRecommended), L.T("Adds a gentle starter set for water, eyes, movement, lunch, breathing and wind-down.")),
         Form.Row(L.T("Erase all data"), Ui.Button(L.T("Erase…"), () => Window.Confirm(L.T("Erase all Dayglim data?"), L.T("All reminders, habits and history will be permanently deleted. This can't be undone."), L.T("Erase All Data"), App.EraseAll), Ui.Kind.Danger)));
 
-    Control Updates() => Form.Group(L.T("Updates"), L.T("Dayglim asks GitHub for its newest version when it opens and every few hours. Nothing about you or your data is sent."), Toggle(L.T("Check for updates automatically"), "automaticUpdateChecks"),
+    Control Updates() => StorePackage.IsIn
+        ? Form.Group(L.T("Updates"), null, Form.Row(L.T("Version %@", AppState.Version), Ui.Button(L.T("Open Microsoft Store"), () => Platform.Current.Open("ms-windows-store://downloadsandupdates")), L.T("The Microsoft Store keeps Dayglim up to date by itself.")))
+        : Form.Group(L.T("Updates"), L.T("Dayglim asks GitHub for its newest version when it opens and every few hours. Nothing about you or your data is sent."), Toggle(L.T("Check for updates automatically"), "automaticUpdateChecks"),
         Ui.Bar(null, Ui.Caption(Prefs.Moment("lastUpdateCheck") is { } checkedAt ? L.T("Version %@. Last checked %@", AppState.Version, $"{Fmt.ShortDate(Cal.Day(checkedAt))}, {Fmt.Time(checkedAt)}") : L.T("Version %@", AppState.Version)), Ui.Button(L.T("Check Now"), App.CheckForUpdates)));
 
     Control About() => Ui.Card(Ui.Bar(Dayglim.App.Logo(52), Ui.Col(3, Ui.Head("Dayglim", 16), Ui.Caption(L.T("Gentle reminders and habits for water, movement, eye breaks, meals and rest."), wrap: true), Ui.Caption(L.T("No account, no analytics, no tracking.")),

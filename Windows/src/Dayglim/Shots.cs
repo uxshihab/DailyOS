@@ -227,4 +227,27 @@ public static class Checks
         }
         catch (Exception error) { Say($"FAIL {error}"); }
     }
+
+    /// <summary>What's different in the copy from the Microsoft Store: opening at sign-in, its folder and its updates.</summary>
+    public static async void RunStore(AppState app, string report)
+    {
+        void Say(string text) => File.AppendAllText(report, $"{DateTime.Now:HH:mm:ss} {text}\n");
+        try
+        {
+            Say($"START {AppState.Version}, in a package: {StorePackage.IsIn}, folder {StorePackage.Folder}");
+            if (!StorePackage.IsIn) { Say("FAIL it doesn't know it came from the Store"); return; }
+            foreach (var on in new[] { true, false, true })
+            {
+                Platform.Current.OpensAtLogin = on;
+                await Task.Delay(300);
+                if (Platform.Current.OpensAtLogin != on) { Say($"FAIL opening at sign-in didn't turn {(on ? "on" : "off")}"); return; }
+                Say($"SIGNIN {(on ? "on" : "off")}");
+            }
+            app.ShowWindow("settings");
+            await Task.Delay(1500);
+            if (!app.Window!.GetVisualDescendants().OfType<Button>().Any(b => Avalonia.Automation.AutomationProperties.GetName(b) == L.T("Open Microsoft Store"))) { Say("FAIL Settings doesn't mention the Store"); return; }
+            Say("PASS");
+        }
+        catch (Exception error) { Say($"FAIL {error}"); }
+    }
 }

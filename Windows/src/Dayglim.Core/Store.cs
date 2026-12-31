@@ -23,6 +23,29 @@ public sealed class Store
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return old; }
     }
 
+    /// <summary>The Store's copy of Dayglim keeps its data in a folder of its own. The first time, it takes along
+    /// what the copy from the website left behind, which stays where it is.</summary>
+    public static string FolderForStore(string own, string roaming)
+    {
+        var folder = Path.Combine(own, "Dayglim");
+        if (Directory.Exists(folder)) return folder;
+        if (new[] { "Dayglim", "DailyOS" }.Select(name => Path.Combine(roaming, name)).FirstOrDefault(Directory.Exists) is not { } from) return folder;
+        var half = folder + ".part"; // So that a copy that was cut short isn't taken for all of it.
+        try
+        {
+            if (Directory.Exists(half)) Directory.Delete(half, recursive: true);
+            foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+            {
+                var to = Path.Combine(half, Path.GetRelativePath(from, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                File.Copy(file, to);
+            }
+            if (Directory.Exists(half)) Directory.Move(half, folder);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        return folder;
+    }
+
     public Store(string? path = null)
     {
         this.path = path;

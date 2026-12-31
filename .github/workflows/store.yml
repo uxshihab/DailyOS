@@ -1,0 +1,51 @@
+name: Microsoft Store
+
+# The package to upload in Partner Center. For a tagged version, or when started by hand.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: store-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the package
+        shell: pwsh
+        run: |
+          dotnet publish Windows/src/Dayglim -c Release -r win-x64 -o Windows/out/app
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Windows/store/pack.ps1 -App Windows/out/app -Out Windows/out/Dayglim.msix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayglim-Store
+          path: Windows/out/Dayglim.msix
+          compression-level: 0
+          retention-days: 30
+      # Windows PowerShell, since the commands for packages belong to it.
+      - name: Install, use and uninstall
+        shell: powershell
+        run: Windows/store/check.ps1 -Package Windows/out/Dayglim.msix -Out pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-pictures
+          path: pictures
+          retention-days: 7

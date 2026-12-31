@@ -396,6 +396,22 @@ public sealed class NewNameTests : IDisposable
         Assert.True(Directory.Exists(Path.Combine(roaming, "DailyOS")));
     }
 
+    [Fact] public void TheStoresCopyTakesTheOldDataAlongOnce()
+    {
+        var own = Path.Combine(roaming, "package");
+        Assert.Equal(Path.Combine(own, "Dayglim"), Store.FolderForStore(own, Path.Combine(roaming, "nobody")));
+        Assert.False(Directory.Exists(Path.Combine(own, "Dayglim")));
+
+        Directory.CreateDirectory(Path.Combine(roaming, "Dayglim", "Backups"));
+        File.WriteAllText(Path.Combine(roaming, "Dayglim", "Backups", "one.txt"), "kept");
+        var folder = Store.FolderForStore(own, roaming);
+        Assert.Equal("kept", File.ReadAllText(Path.Combine(folder, "Backups", "one.txt")));
+        Assert.True(File.Exists(Path.Combine(roaming, "Dayglim", "Backups", "one.txt"))); // The other copy keeps its own.
+
+        File.WriteAllText(Path.Combine(roaming, "Dayglim", "Backups", "one.txt"), "changed later");
+        Assert.Equal("kept", File.ReadAllText(Path.Combine(Store.FolderForStore(own, roaming), "Backups", "one.txt")));
+    }
+
     [Fact] public void SomeoneNewStartsWithTheNewName() => Assert.Equal(Path.Combine(roaming, "Dayglim"), Store.FolderIn(roaming));
 }
 

@@ -28,7 +28,7 @@ public sealed partial class AppState
 
     async void StartUpdateChecks()
     {
-        if (IsDemo) return;
+        if (IsDemo || StorePackage.IsIn) return; // The Store brings its own updates.
         await Task.Delay(TimeSpan.FromSeconds(10));
         checksForUpdates = true;
         for (var isLaunch = true; ; isLaunch = false)

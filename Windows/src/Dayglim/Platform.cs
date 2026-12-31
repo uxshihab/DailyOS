@@ -97,9 +97,15 @@ public sealed partial class WindowsPlatform : Platform
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public override bool OpensAtLogin
     {
-        get { using var key = Registry.CurrentUser.OpenSubKey(RunKey); return key?.GetValue("Dayglim") is string; }
+        get { if (StorePackage.IsIn) return StorePackage.OpensAtSignIn; using var key = Registry.CurrentUser.OpenSubKey(RunKey); return key?.GetValue("Dayglim") is string; }
         set
         {
+            if (StorePackage.IsIn)
+            {
+                // Turned off in Task Manager, only the person can turn it on again, there or in Windows' settings.
+                if (!StorePackage.OpenAtSignIn(value)) Open("ms-settings:startupapps");
+                return;
+            }
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
             if (value) key.SetValue("Dayglim", $"\"{Environment.ProcessPath}\" --minimized"); else key.DeleteValue("Dayglim", throwOnMissingValue: false);
         }
