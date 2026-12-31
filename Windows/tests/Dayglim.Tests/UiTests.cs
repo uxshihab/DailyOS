@@ -1,3 +1,4 @@
+using Avalonia.LogicalTree;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -506,6 +507,30 @@ public class UiTests
         app.Store.EraseAll();
         UseEverything(app, Sheet(app, w => { app.Store.EraseAll(); w.ShowWelcome(); }));
         UseEverything(app, Sheet(app, w => { app.Store.EraseAll(); w.ShowWelcome(); Settle(); Press(w, "Continue"); }));
+    });
+
+    [Fact] public Task ThePanelsGearOpensSettings() => On(app =>
+    {
+        app.TogglePanel();
+        Settle();
+        var before = Ui.LastMenu;
+        Press(app.Panel!, "Settings and Quit");
+        Assert.NotSame(before, Ui.LastMenu);
+        Ui.LastMenu!.Items.OfType<MenuItem>().First(m => m.Header as string == "Settings…").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Settle();
+        Assert.Equal("settings", app.Window!.PageName);
+        Assert.Null(app.Panel);
+    });
+
+    [Fact] public Task TheShortcutButtonListens() => On(app =>
+    {
+        app.ShowWindow("settings");
+        Settle();
+        var button = app.Window!.GetVisualDescendants().OfType<Button>().First(b => Says(b, app.ShortcutText));
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Settle();
+        Assert.True(Says(button, "Press the keys…"));
+        static bool Says(Button button, string text) => button.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == text);
     });
 
     [Fact] public Task EverythingInThePanelAndPopupsWorks() => On(app =>

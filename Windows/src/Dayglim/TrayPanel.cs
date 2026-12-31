@@ -87,8 +87,8 @@ public sealed class TrayPanel : Window
                 body.Children.Add(new Border { Padding = new(4, 0), Child = Ui.Row(7, Ui.Text(L.T("Quiet for"), 13), Rest(L.T("30 min"), PauseOption.HalfHour), Rest(L.T("1 hour"), PauseOption.Hour), Rest(L.T("Rest of today"), PauseOption.UntilTomorrow)) });
         }
 
-        var gear = Ui.IconButton(Symbol.Settings, L.T("Settings and Quit"), () => { }, 30, Ui.Primary);
-        gear.Click += (_, _) => OpenMenu(gear, [new(L.T("Settings…"), () => Go("settings"), Symbol.Settings), Ui.MenuEntry.Divider, new(L.T("Quit Dayglim"), app.Quit, Symbol.Power)]);
+        Button gear = null!;
+        gear = Ui.IconButton(Symbol.Settings, L.T("Settings and Quit"), () => OpenMenu(gear, [new(L.T("Settings…"), () => Go("settings"), Symbol.Settings), Ui.MenuEntry.Divider, new(L.T("Quit Dayglim"), app.Quit, Symbol.Power)]), 30, Ui.Primary);
         var open = Ui.Button(L.T("Open Dayglim"), () => Go(null), Ui.Kind.Quiet, tall: 30);
         ((TextBlock)open.Content!).FontWeight = FontWeight.SemiBold;
         var footer = Ui.Bar(open, new Panel(), Ui.Row(4, Ui.IconButton(Symbol.Add, L.T("New Reminder"), New, 30, Ui.Primary), gear));

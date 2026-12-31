@@ -1,7 +1,7 @@
 ## What's new
 - **Mac: no more old notifications beside the cards.** Reminders that an earlier version had left with macOS are taken back, and an older copy that opens is asked to quit
 - **Pixel icons in the sidebar,** the same on Mac and Windows
-- **Windows:** the window for saving a backup shows the app's name
+- **Windows:** the gear in the panel by the clock opens its menu again, and the keyboard shortcut can be changed. The window for saving a backup shows the app's name
 
 ## Install
 **Mac** (macOS 14 Sonoma or later, Apple silicon or Intel)

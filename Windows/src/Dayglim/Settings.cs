@@ -138,10 +138,10 @@ public sealed class SettingsPage(AppState app) : Page(app)
     Control Tray()
     {
         var on = Prefs.Text("windowsShortcutOff") == "";
-        var recorder = Ui.Button(App.ShortcutText, () => { });
         var recording = false;
+        Button recorder = null!;
+        recorder = Ui.Button(App.ShortcutText, () => { recording = true; Show(L.T("Press the keys…")); recorder.Focus(); });
         void Show(string text) => ((TextBlock)recorder.Content!).Text = text;
-        recorder.Click += (_, _) => { recording = true; Show(L.T("Press the keys…")); recorder.Focus(); };
         recorder.LostFocus += (_, _) => { recording = false; Show(App.ShortcutText); };
         recorder.AddHandler(KeyDownEvent, (_, e) =>
         {
