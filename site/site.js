@@ -50,7 +50,18 @@
   }
 
   // One sentence, a line at a time
-  { const lines = $$('.lit span'), light = () => { const y = innerHeight * .62; let k = 0; lines.forEach((l, i) => { if (l.getBoundingClientRect().top < y) k = i; }); lines.forEach((l, i) => l.classList.toggle('on', i === k)); }; light(); addEventListener('scroll', light, { passive: true }); }
+  // Each word turns from grey to ink as the page scrolls, and back again on the way up
+  if (!calm) {
+    const lit = $('.lit');
+    $$('span', lit).forEach(line => [...line.childNodes].forEach(n => { if (n.nodeType === 3) n.replaceWith(...n.data.split(/(\s+)/).filter(Boolean).map(w => { if (!w.trim()) return w; const i = document.createElement('i'); i.textContent = w; return i; })); }));
+    const words = $$('i, .e', lit), soft = 4;
+    const light = () => {
+      const r = lit.getBoundingClientRect(), from = innerHeight * .86, to = innerHeight * .46;
+      const p = Math.max(0, Math.min(1, (from - r.top) / (from - to + r.height))) * (words.length + soft);
+      words.forEach((w, i) => { const l = Math.max(0, Math.min(1, (p - i) / soft)); w.style.setProperty('--l', l.toFixed(3)); if (w.matches('.e')) w.classList.toggle('on', l > .5); });
+    };
+    light(); addEventListener('scroll', light, { passive: true }); addEventListener('resize', light);
+  }
 
   // Starter set
   {
