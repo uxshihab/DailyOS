@@ -228,6 +228,37 @@ public static class Checks
         catch (Exception error) { Say($"FAIL {error}"); }
     }
 
+    /// <summary>Writes one of everything and reads it back. Parts of .NET are left out of the app, and a file is
+    /// where a missing one would show.</summary>
+    static string? FilesProblem(AppState app)
+    {
+        app.Store.AddSamples(app.Now);
+        var written = app.MakeBackup().Encode();
+        if (Archive.Decode(written).Encode() != written) return "a backup came back different";
+        if (app.Store.Reminders.Count < 5 || app.Store.Habits.Count == 0) return "there was too little to write";
+        var folder = Path.Combine(Path.GetTempPath(), $"dayglim-files-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        string data = Path.Combine(folder, "data.json"), settings = Path.Combine(folder, "settings.json");
+        new Store(data).AddSamples(app.Now);
+        var again = new Store(data);
+        if (again.Reminders.Count != app.Store.Reminders.Count || again.Habits.Count != app.Store.Habits.Count) return $"saved data came back with {again.Reminders.Count} reminders and {again.Habits.Count} habits";
+        var prefs = new Preferences(settings);
+        (string Key, object Value)[] some = [("userName", "Someone"), ("cardSeconds", 8), ("keepReport", true), ("lastUpdateCheck", app.Now)];
+        foreach (var (key, value) in some) prefs.Set(key, value);
+        prefs = new Preferences(settings);
+        return prefs.Text("userName") == "Someone" && prefs.Number("cardSeconds") == 8 && prefs.Flag("keepReport") && prefs.Moment("lastUpdateCheck") is not null ? null : "settings came back different";
+    }
+
+    /// <summary>`--check-files report`: only that, without a desktop.</summary>
+    public static int Files(string report)
+    {
+        Program.Configure().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+        string? problem;
+        try { problem = FilesProblem(new AppState(new Store(), new Preferences(), isDemo: true)); } catch (Exception error) { problem = error.ToString(); }
+        File.WriteAllText(report, problem ?? "PASS");
+        return problem is null ? 0 : 1;
+    }
+
     /// <summary>What's different in the copy from the Microsoft Store: opening at sign-in, its folder and its updates.</summary>
     public static async void RunStore(AppState app, string report)
     {
@@ -243,6 +274,8 @@ public static class Checks
                 if (Platform.Current.OpensAtLogin != on) { Say($"FAIL opening at sign-in didn't turn {(on ? "on" : "off")}"); return; }
                 Say($"SIGNIN {(on ? "on" : "off")}");
             }
+            if (FilesProblem(app) is { } problem) { Say($"FAIL {problem}"); return; }
+            Say("FILES saved and read back");
             app.ShowWindow("settings");
             await Task.Delay(1500);
             if (!app.Window!.GetVisualDescendants().OfType<Button>().Any(b => Avalonia.Automation.AutomationProperties.GetName(b) == L.T("Open Microsoft Store"))) { Say("FAIL Settings doesn't mention the Store"); return; }

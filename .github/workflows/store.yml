@@ -39,6 +39,45 @@ jobs:
           path: Windows/out/Dayglim.msix
           compression-level: 0
           retention-days: 30
+      # The same file in four, for a slow connection: GitHub's downloads can't continue where they stopped.
+      - name: Split the package
+        shell: pwsh
+        run: |
+          $bytes = [IO.File]::ReadAllBytes("$pwd/Windows/out/Dayglim.msix")
+          $size = [int][Math]::Ceiling($bytes.Length / 4)
+          New-Item -ItemType Directory Windows/out/parts | Out-Null
+          foreach ($n in 1..4) {
+            $from = ($n - 1) * $size; $part = [byte[]]::new([Math]::Min($size, $bytes.Length - $from))
+            [Array]::Copy($bytes, $from, $part, 0, $part.Length)
+            [IO.File]::WriteAllBytes("$pwd/Windows/out/parts/Dayglim.msix.00$n", $part)
+          }
+          cmd /c "copy /b Windows\out\parts\Dayglim.msix.001+Windows\out\parts\Dayglim.msix.002+Windows\out\parts\Dayglim.msix.003+Windows\out\parts\Dayglim.msix.004 joined.msix" | Out-Null
+          if ((Get-FileHash joined.msix).Hash -ne (Get-FileHash Windows/out/Dayglim.msix).Hash) { throw "The parts don't make the same file" }
+          Write-Host "SHA256 $((Get-FileHash joined.msix).Hash), $($bytes.Length) bytes"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayglim-part-1
+          path: Windows/out/parts/Dayglim.msix.001
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayglim-part-2
+          path: Windows/out/parts/Dayglim.msix.002
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayglim-part-3
+          path: Windows/out/parts/Dayglim.msix.003
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayglim-part-4
+          path: Windows/out/parts/Dayglim.msix.004
+          compression-level: 0
+          retention-days: 30
       # Windows PowerShell, since the commands for packages belong to it.
       - name: Install, use and uninstall
         shell: powershell

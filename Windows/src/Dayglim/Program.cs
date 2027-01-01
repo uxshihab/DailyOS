@@ -21,6 +21,7 @@ public static class Program
     {
         arguments = args;
         if (args is ["--shots", var folder, .. var only]) return Shots.Run(folder, only);
+        if (args is ["--check-files", var file]) return Checks.Files(file);
 
         // Opening Dayglim again brings forward the one that's running.
         using var single = new Mutex(true, "Dayglim.Running", out var isFirst);
