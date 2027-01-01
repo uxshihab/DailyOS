@@ -437,3 +437,7 @@ History (`ReminderLog`) is kept when a reminder is deleted, so the report stays 
 - [ ] VoiceOver (⌘F5): every button on Today, Habits and Schedule is announced by name, and VO-Space on a month day opens it
 - [ ] Full Keyboard Access (System Settings → Keyboard): Tab reaches the month days and the row buttons
 - [ ] The downloaded `Dayglim.dmg` installs and opens after **Open Anyway**
+
+## Website
+
+The website is in `site`: plain HTML, CSS and JavaScript with no build step. Vercel puts every push to `main` online.
