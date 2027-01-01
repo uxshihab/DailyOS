@@ -43,6 +43,22 @@ jobs:
       - name: Install, use and uninstall
         shell: powershell
         run: Windows/store/check.ps1 -Package Windows/out/Dayglim.msix -Out pictures
+      # The Windows App Certification Kit, which the Store runs as well. Only reported, since a server isn't an ordinary PC.
+      - name: Microsoft's own certification test
+        continue-on-error: true
+        timeout-minutes: 7
+        shell: powershell
+        run: |
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          if (-not (Test-Path $kit)) { Write-Host 'The kit is not on this machine'; exit 0 }
+          & $kit reset | Out-Null
+          & $kit test -appxpackagepath (Join-Path ([IO.Path]::GetTempPath()) 'dayglim-signed.msix') -reportoutputpath "$pwd\pictures\certification.xml" | Out-Null
+          $report = [xml](Get-Content pictures\certification.xml)
+          Write-Host "RESULT $($report.REPORT.OVERALL_RESULT)"
+          foreach ($test in $report.SelectNodes('//TEST')) {
+            Write-Host "TEST $($test.RESULT.InnerText.Trim()) $($test.NAME)"
+            if ($test.RESULT.InnerText.Trim() -ne 'PASS') { foreach ($m in $test.SelectNodes('.//MESSAGE')) { Write-Host "     $($m.TEXT)" } }
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
